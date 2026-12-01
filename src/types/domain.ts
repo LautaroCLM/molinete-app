@@ -150,6 +150,7 @@ export interface Caja {
 }
 
 export type CategoriaProducto = "bebidas" | "suplementos" | "snacks" | "merchandising" | "accesorios"
+export type UbicacionProducto = "heladera" | "mostrador"
 
 export interface Producto {
   id: ID
@@ -161,6 +162,8 @@ export interface Producto {
   stock: number
   stockMinimo: number
   activo: boolean
+  visibleSocios: boolean
+  ubicacion: UbicacionProducto
 }
 
 export interface MovimientoStock {

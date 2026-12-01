@@ -22,6 +22,7 @@ import {
   cargarHistorial,
   cargarProgreso,
   cargarMusculos,
+  cargarProductos,
   cargarRecords,
   cargarBiblioteca,
   guardarRutinaPropia,
@@ -303,6 +304,7 @@ export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: 
             onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)}
             onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}
             onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
+            onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}
             onCrearRutina={() => abrirEditor(vista, null)}
             onEditarRutina={(rutina) => abrirEditor(vista, rutina)}
             onEliminarRutina={async (rutina) => {

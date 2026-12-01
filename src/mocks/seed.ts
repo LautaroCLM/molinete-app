@@ -457,7 +457,7 @@ if (ultimaDemo > HOY) {
 }
 
 // ---------- Productos ----------
-const CATALOGO: Omit<Producto, "id" | "gym_id" | "stock" | "activo">[] = [
+const CATALOGO: Omit<Producto, "id" | "gym_id" | "stock" | "activo" | "visibleSocios" | "ubicacion">[] = [
   { nombre: "Agua mineral 500 ml", categoria: "bebidas", costo: 450, precio: 1200, stockMinimo: 24 },
   { nombre: "Agua mineral 1,5 L", categoria: "bebidas", costo: 900, precio: 2000, stockMinimo: 12 },
   { nombre: "Powerade 500 ml", categoria: "bebidas", costo: 1300, precio: 2500, stockMinimo: 12 },
@@ -475,7 +475,7 @@ const CATALOGO: Omit<Producto, "id" | "gym_id" | "stock" | "activo">[] = [
 ]
 const STOCK_ACTUAL = [62, 9, 18, 4, 11, 35, 7, 5, 2, 6, 3, 8, 14, 1]
 CATALOGO.forEach((c, idx) => {
-  productos.push({ ...c, id: id("prd"), gym_id: GYM_ID, stock: STOCK_ACTUAL[idx], activo: true })
+  productos.push({ ...c, id: id("prd"), gym_id: GYM_ID, stock: STOCK_ACTUAL[idx], activo: true, visibleSocios: true, ubicacion: c.categoria === "bebidas" ? "heladera" : "mostrador" })
 })
 
 // Ventas de productos e ingresos de mercadería

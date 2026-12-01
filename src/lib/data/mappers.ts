@@ -3,6 +3,7 @@ import type {
   Caja,
   CategoriaMovimiento,
   CategoriaProducto,
+  UbicacionProducto,
   Gym,
   MedioPago,
   Movimiento,
@@ -114,6 +115,8 @@ export const mapProducto = (p: Fila<"productos">): Producto => ({
   stock: p.stock,
   stockMinimo: p.stock_minimo,
   activo: p.activo,
+  visibleSocios: p.visible_socios,
+  ubicacion: p.ubicacion as UbicacionProducto,
 })
 
 export const mapMovimientoStock = (m: Fila<"movimientos_stock">): MovimientoStock => ({

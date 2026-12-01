@@ -205,6 +205,8 @@ export async function guardarProducto(datos: unknown, id?: string): Promise<Resu
       costo: r.data.costo,
       precio: r.data.precio,
       stock_minimo: r.data.stockMinimo,
+      visible_socios: r.data.visibleSocios,
+      ubicacion: r.data.ubicacion,
     }
     if (id) {
       const { error } = await sb.from("productos").update(fila).eq("id", id)

@@ -213,6 +213,8 @@ async function main() {
       stock: p.stock,
       stock_minimo: p.stockMinimo,
       activo: p.activo,
+      visible_socios: p.visibleSocios,
+      ubicacion: p.ubicacion,
     })),
   )
   await insertar(

@@ -1,6 +1,7 @@
 import type {
   CategoriaMovimiento,
   CategoriaProducto,
+  UbicacionProducto,
   EstadoCuota,
   MedioPago,
   Rol,
@@ -33,6 +34,11 @@ export const CATEGORIAS_PRODUCTO: Record<CategoriaProducto, string> = {
   snacks: "Snacks",
   merchandising: "Merchandising",
   accesorios: "Accesorios",
+}
+
+export const UBICACIONES_PRODUCTO: Record<UbicacionProducto, string> = {
+  heladera: "Heladera",
+  mostrador: "Mostrador",
 }
 
 export const TIPOS_PLAN: Record<TipoPlan, { label: string; descripcion: string }> = {

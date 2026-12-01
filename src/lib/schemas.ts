@@ -73,6 +73,8 @@ export const productoSchema = z.object({
   precio: z.coerce.number().positive("Ingresá el precio de venta."),
   stock: z.coerce.number().int("Usá números enteros.").min(0, "No puede ser negativo."),
   stockMinimo: z.coerce.number().int("Usá números enteros.").min(0, "No puede ser negativo."),
+  visibleSocios: z.boolean(),
+  ubicacion: z.enum(["heladera", "mostrador"]),
 })
 
 export const ajusteStockSchema = z.object({

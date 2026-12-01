@@ -233,11 +233,21 @@
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
+@keyframes prod-next {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes prod-prev {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
 
 @layer utilities {
   /* Entrada suave de un bloque */
   .enter { animation: enter-up 280ms var(--ease-out) both; }
   .enter-fade { animation: enter-fade 180ms ease-out both; }
+  .prod-next { animation: prod-next 240ms var(--ease-out) both; }
+  .prod-prev { animation: prod-prev 240ms var(--ease-out) both; }
   .bar-in { transform-origin: center; animation: bar-in 220ms var(--ease-out) both; }
   /* Hijos que entran en cascada (máx. 12, 45 ms entre cada uno) */
   .stagger > * { animation: enter-up 320ms var(--ease-out) both; }

@@ -435,6 +435,27 @@ export async function eliminarRutinaPropia(token: string, dispositivo: string, p
   return { ok: true }
 }
 
+export type ProductoSocio = { nombre: string; categoria: string; precio: number; ubicacion: "heladera" | "mostrador" }
+export type ResultadoProductos = { ok: true; productos: ProductoSocio[] } | { ok: false; codigo: string; mensaje: string }
+
+/** Precios de los productos que el gimnasio decidió mostrar (solo consulta). */
+export async function cargarProductos(token: string, dispositivo: string, pin: string): Promise<ResultadoProductos> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_productos", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as (CrudoPerfil & { productos?: Record<string, unknown>[] }) | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  return {
+    ok: true,
+    productos: (r.productos ?? []).map((p) => ({
+      nombre: String(p.nombre),
+      categoria: String(p.categoria),
+      precio: Number(p.precio),
+      ubicacion: p.ubicacion === "heladera" ? "heladera" : "mostrador",
+    })),
+  }
+}
+
 /** Biblioteca del gimnasio: sugiere ejercicios y trae sus videos al armar una rutina propia. */
 export async function cargarBiblioteca(token: string, dispositivo: string, pin: string): Promise<ResultadoBiblioteca> {
   if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }

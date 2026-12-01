@@ -6,16 +6,18 @@ import { Search, PackagePlus, Pencil, ArrowDownUp, TriangleAlert } from "lucide-
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, PrefijoPesos } from "@/components/shared/field"
 import { ajustarStock, guardarProducto } from "@/lib/actions"
 import { ajusteStockSchema, productoSchema } from "@/lib/schemas"
-import { CATEGORIAS_PRODUCTO } from "@/lib/labels"
+import { CATEGORIAS_PRODUCTO, UBICACIONES_PRODUCTO } from "@/lib/labels"
 import { normalizar, pesos } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { CategoriaProducto, Producto } from "@/types/domain"
+import type { CategoriaProducto, Producto, UbicacionProducto } from "@/types/domain"
 
 export function ProductosTabla({
   productos,
@@ -240,6 +242,8 @@ function ProductoForm({ producto, cerrar }: { producto: Producto | null; cerrar:
     precio: String(producto?.precio ?? ""),
     stock: String(producto?.stock ?? "0"),
     stockMinimo: String(producto?.stockMinimo ?? "5"),
+    visibleSocios: producto?.visibleSocios ?? false,
+    ubicacion: producto?.ubicacion ?? ("mostrador" as UbicacionProducto),
   })
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [pendiente, start] = useTransition()
@@ -297,6 +301,31 @@ function ProductoForm({ producto, cerrar }: { producto: Producto | null; cerrar:
         <Field label="Stock mínimo" htmlFor="prod-min" error={errores.stockMinimo} hint="Te avisamos cuando quede esto o menos.">
           <Input id="prod-min" inputMode="numeric" value={d.stockMinimo} onChange={num("stockMinimo")} className="tabular-nums" />
         </Field>
+      </div>
+      <div className="flex flex-col gap-3 rounded-lg border p-3">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <Label htmlFor="prod-visible">Mostrar el precio a los socios</Label>
+            <p className="text-xs text-muted-foreground">Aparece en la sección «Productos» de su celular. Solo se ve el precio, no se puede comprar.</p>
+          </div>
+          <Switch id="prod-visible" checked={d.visibleSocios} onCheckedChange={(v) => setD((x) => ({ ...x, visibleSocios: v }))} />
+        </div>
+        {d.visibleSocios && (
+          <Field label="¿Dónde está?" htmlFor="prod-ubic">
+            <Select value={d.ubicacion} onValueChange={(v) => setD((x) => ({ ...x, ubicacion: v as UbicacionProducto }))}>
+              <SelectTrigger id="prod-ubic" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(UBICACIONES_PRODUCTO) as UbicacionProducto[]).map((u) => (
+                  <SelectItem key={u} value={u}>
+                    {UBICACIONES_PRODUCTO[u]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={cerrar}>

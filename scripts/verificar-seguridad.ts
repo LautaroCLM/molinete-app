@@ -478,6 +478,22 @@ async function main() {
   chequeo("con PIN incorrecto no la ve", (await rpc7(bJ, "qr_biblioteca", { p_pin: "0000" })).error === "PIN_INCORRECTO")
   await admin.from("biblioteca_ejercicios").delete().eq("id", bib.data as string)
 
+  // Productos visibles para el socio (solo consulta)
+  const pv = await admin.from("productos").insert([
+    { gym_id: gymDemo.id, nombre: "Test visible", categoria: "bebidas", costo: 100, precio: 250, stock: 7, activo: true, visible_socios: true, ubicacion: "heladera" },
+    { gym_id: gymDemo.id, nombre: "Test oculto", categoria: "snacks", costo: 100, precio: 300, stock: 3, activo: true, visible_socios: false, ubicacion: "mostrador" },
+    { gym_id: gymDemo.id, nombre: "Test inactivo", categoria: "snacks", costo: 100, precio: 300, stock: 3, activo: false, visible_socios: true, ubicacion: "mostrador" },
+  ]).select("id")
+  const prodJ = (await rpc7(bJ, "qr_productos", { p_pin: "4821" })) as unknown as { ok?: boolean; error?: string; productos?: Record<string, unknown>[] }
+  const lista = prodJ.productos ?? []
+  chequeo("el socio ve solo los productos marcados como visibles y activos", prodJ.ok === true && lista.some((p) => p.nombre === "Test visible") && !lista.some((p) => p.nombre === "Test oculto" || p.nombre === "Test inactivo"))
+  chequeo("ve nombre, categoría, precio y ubicación", lista.some((p) => p.nombre === "Test visible" && Number(p.precio) === 250 && p.ubicacion === "heladera" && p.categoria === "bebidas"))
+  chequeo("nunca recibe costo ni stock", lista.every((p) => !("costo" in p) && !("stock" in p)))
+  chequeo("los productos exigen el PIN", (await rpc7(bJ, "qr_productos", { p_pin: "0000" })).error === "PIN_INCORRECTO")
+  chequeo("sin sesión de socio (token inválido) no devuelve nada", (await rpc7({ p_token: "x", p_dispositivo: vJ.dispositivo }, "qr_productos", { p_pin: "4821" })).ok !== true)
+  chequeo("la base rechaza una ubicación inválida", (await admin.from("productos").update({ ubicacion: "patio" }).eq("id", pv.data?.[0]?.id ?? "")).error !== null)
+  await admin.from("productos").delete().in("id", (pv.data ?? []).map((x) => x.id))
+
   // Récords
   const id7 = (n: number) => `00000000-0000-4000-8000-0000000003${String(n).padStart(2, "0")}`
   const ses7 = (cliente: string, peso: number, reps: number, rutina?: string) => ({ cliente_id: cliente, rutina_id: rutina, rutina_nombre: "X", dia_nombre: "D", ejercicios: [{ nombre: "Press de banca", series: [{ peso, reps }] }] })

@@ -387,14 +387,14 @@ isOneToOne: false
                   ]
                 },"productos": {
                   Row: {
-                    "activo": boolean,"categoria": string,"costo": number,"created_at": string,"gym_id": string,"id": string,"nombre": string,"precio": number,"stock": number,"stock_minimo": number
+                    "activo": boolean,"categoria": string,"costo": number,"created_at": string,"gym_id": string,"id": string,"nombre": string,"precio": number,"stock": number,"stock_minimo": number,"ubicacion": string,"visible_socios": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"categoria": string,"costo"?: number,"created_at"?: string,"gym_id": string,"id"?: string,"nombre": string,"precio": number,"stock"?: number,"stock_minimo"?: number
+                    "activo"?: boolean,"categoria": string,"costo"?: number,"created_at"?: string,"gym_id": string,"id"?: string,"nombre": string,"precio": number,"stock"?: number,"stock_minimo"?: number,"ubicacion"?: string,"visible_socios"?: boolean
                   }
                   Update: {
-                    "activo"?: boolean,"categoria"?: string,"costo"?: number,"created_at"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"precio"?: number,"stock"?: number,"stock_minimo"?: number
+                    "activo"?: boolean,"categoria"?: string,"costo"?: number,"created_at"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"precio"?: number,"stock"?: number,"stock_minimo"?: number,"ubicacion"?: string,"visible_socios"?: boolean
                   }
                   Relationships: [
                     {
@@ -787,6 +787,9 @@ isOneToOne: false
 { Args: { "p_dispositivo": string,"p_token": string }; Returns: Json
                            },
 "qr_pin_crear":
+{ Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"qr_productos":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_progreso":
