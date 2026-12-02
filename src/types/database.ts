@@ -191,6 +191,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"errores_app": {
+                  Row: {
+                    "digest": string | null,"fecha": string,"gym_id": string | null,"id": number,"mensaje": string,"navegador": string | null,"origen": string,"ruta": string | null,"tipo": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "digest"?: string | null,"fecha"?: string,"gym_id"?: string | null,"id"?: never,"mensaje": string,"navegador"?: string | null,"origen": string,"ruta"?: string | null,"tipo"?: string | null
+                  }
+                  Update: {
+                    "digest"?: string | null,"fecha"?: string,"gym_id"?: string | null,"id"?: never,"mensaje"?: string,"navegador"?: string | null,"origen"?: string,"ruta"?: string | null,"tipo"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "errores_app_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"gym_qr_secretos": {
                   Row: {
                     "gym_id": string,"secreto": string
@@ -893,6 +913,9 @@ isOneToOne: false
                            },
 "registrar_aviso":
 { Args: { "p_socio": string,"p_tipo": string }; Returns: undefined
+                           },
+"registrar_error":
+{ Args: { "p_digest"?: string,"p_mensaje": string,"p_navegador"?: string,"p_origen": string,"p_ruta"?: string,"p_tipo"?: string }; Returns: undefined
                            },
 "registrar_movimiento":
 { Args: { "p_categoria": string,"p_descripcion": string,"p_medio": string,"p_monto": number,"p_sin_caja"?: boolean,"p_tipo": string }; Returns: string

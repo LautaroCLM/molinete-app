@@ -1,11 +1,13 @@
 "use client"
 
 import { useEffect } from "react"
+import { reportarError } from "@/lib/reportar-error"
 
 /** Último recurso si falla el layout raíz: documento propio, sin los estilos globales (por eso van en línea). */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error)
+    reportarError(error)
   }, [error])
 
   return (

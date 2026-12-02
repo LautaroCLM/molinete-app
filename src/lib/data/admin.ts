@@ -71,3 +71,53 @@ export async function getGimnasioAdmin(id: string) {
   ])
   return { gym, usuarios: perfiles ?? [], socios: socios.count ?? 0 }
 }
+
+// ---------- Monitoreo de errores ----------
+export interface ErrorAgrupado {
+  mensaje: string
+  origen: "servidor" | "navegador"
+  veces: number
+  ultima: string
+  ruta: string | null
+  tipo: string | null
+  digest: string | null
+  gimnasios: string[]
+}
+
+/** Errores de los últimos días agrupados por mensaje (los más recientes primero) y el total de las últimas 24 h. */
+export async function listarErrores(dias = 7): Promise<{ grupos: ErrorAgrupado[]; ultimas24: number }> {
+  await exigirSuperadmin()
+  const sa = supabaseAdmin()
+  const desde = new Date(Date.now() - dias * 86400e3).toISOString()
+  const [{ data, error }, { data: gyms }] = await Promise.all([
+    sa.from("errores_app").select("fecha, origen, mensaje, digest, ruta, tipo, gym_id").gte("fecha", desde).order("fecha", { ascending: false }).limit(2000),
+    sa.from("gyms").select("id, nombre"),
+  ])
+  if (error) throw error
+  const nombreGym = new Map((gyms ?? []).map((g) => [g.id, g.nombre]))
+  const grupos = new Map<string, ErrorAgrupado>()
+  const hace24 = Date.now() - 86400e3
+  let ultimas24 = 0
+  for (const e of data ?? []) {
+    if (new Date(e.fecha).getTime() >= hace24) ultimas24++
+    const clave = `${e.origen}|${e.mensaje}`
+    const g = grupos.get(clave)
+    const gym = e.gym_id ? (nombreGym.get(e.gym_id) ?? null) : null
+    if (g) {
+      g.veces++
+      if (gym && !g.gimnasios.includes(gym)) g.gimnasios.push(gym)
+    } else {
+      grupos.set(clave, {
+        mensaje: e.mensaje,
+        origen: e.origen as ErrorAgrupado["origen"],
+        veces: 1,
+        ultima: e.fecha,
+        ruta: e.ruta,
+        tipo: e.tipo,
+        digest: e.digest,
+        gimnasios: gym ? [gym] : [],
+      })
+    }
+  }
+  return { grupos: [...grupos.values()], ultimas24 }
+}

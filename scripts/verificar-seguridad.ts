@@ -730,6 +730,16 @@ async function main() {
   await admin.from("socios").delete().in("id", [borrable.id, vuelve.data?.id ?? borrable.id])
   await admin.from("auditoria").delete().eq("gym_id", gymDemo.id).eq("accion", "Prueba")
 
+  console.log("\nMonitoreo de errores")
+  const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
+  chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)
+  chequeo("rechaza un origen inventado sin guardar nada", !(await anon.rpc("registrar_error", { p_origen: "hacker", p_mensaje: "x" })).error)
+  chequeo("nadie lee los errores sin la clave secreta", ((await anon.from("errores_app" as never).select("*")).data ?? []).length === 0 && ((await dueno.from("errores_app" as never).select("*")).data ?? []).length === 0)
+  const guardados = (await admin.from("errores_app").select("origen, mensaje, ruta").eq("mensaje", "Error de prueba E2E")).data ?? []
+  chequeo("el error queda guardado para el administrador", guardados.length === 1 && guardados[0].origen === "navegador" && guardados[0].ruta === "/prueba")
+  chequeo("el origen inventado no se guardó", ((await admin.from("errores_app").select("id").eq("origen", "hacker" as never)).data ?? []).length === 0)
+  await admin.from("errores_app").delete().eq("mensaje", "Error de prueba E2E")
+
   // Limpieza del gimnasio de prueba
   if (nuevo.data) await admin.from("gyms").delete().eq("id", nuevo.data)
   const u = (await otro.auth.getUser()).data.user

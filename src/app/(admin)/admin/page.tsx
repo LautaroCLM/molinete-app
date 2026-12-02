@@ -1,24 +1,31 @@
 import Link from "next/link"
-import { Building2, Plus } from "lucide-react"
+import { Bug, Building2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
-import { listarGimnasios } from "@/lib/data/admin"
+import { listarErrores, listarGimnasios } from "@/lib/data/admin"
 import { fecha, hace, num } from "@/lib/format"
 
 export default async function AdminPage() {
-  const gimnasios = await listarGimnasios()
+  const [gimnasios, { ultimas24 }] = await Promise.all([listarGimnasios(), listarErrores(1)])
   return (
     <>
       <PageHeader
         titulo="Gimnasios"
         descripcion={`${gimnasios.length} ${gimnasios.length === 1 ? "cuenta creada" : "cuentas creadas"}.`}
         acciones={
-          <Button asChild size="lg">
-            <Link href="/admin/nuevo">
-              <Plus /> Nuevo gimnasio
-            </Link>
-          </Button>
+          <>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/admin/errores">
+                <Bug /> Errores{ultimas24 > 0 && <span className="rounded-full bg-bad px-1.5 text-xs font-bold text-white tabular-nums">{ultimas24}</span>}
+              </Link>
+            </Button>
+            <Button asChild size="lg">
+              <Link href="/admin/nuevo">
+                <Plus /> Nuevo gimnasio
+              </Link>
+            </Button>
+          </>
         }
       />
       <Panel contenidoClassName="px-0 pb-0 pt-0">

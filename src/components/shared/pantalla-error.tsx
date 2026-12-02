@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { RotateCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LogoMarca } from "@/components/layout/logo"
+import { reportarError } from "@/lib/reportar-error"
 
 /** Pantalla de error amable con "Reintentar"; muestra el código del error para buscarlo en los registros del servidor. */
 export function PantallaError({ error, retry, inicio }: { error: unknown; retry: () => void; inicio?: { href: string; texto: string } }) {
@@ -11,6 +12,7 @@ export function PantallaError({ error, retry, inicio }: { error: unknown; retry:
 
   useEffect(() => {
     console.error(error)
+    reportarError(error)
   }, [error])
 
   return (
