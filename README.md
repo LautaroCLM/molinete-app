@@ -87,6 +87,15 @@ Al ingresar con ese usuario vas directo a `/admin`. En local, el administrador d
   - Después de 20 DNIs inexistentes en 10 minutos, se frenan los intentos por un rato.
 - **En la recepción:** las llegadas por QR aparecen en Asistencias con la etiqueta "QR".
 
+## Importar socios desde Excel
+
+Solo el dueño, en Socios → **Importar** (`/clientes/importar`).
+
+- Acepta `.xlsx` o `.csv` (hasta 3 MB y 2000 socios por vez). Hay una plantilla para descargar.
+- La primera fila tiene los encabezados; **Nombre y DNI son obligatorios**. Reconoce nombres comunes de columnas: "Apellido y Nombre" o "Nombre completo" (también "Apellido, Nombre" en una celda), "Nro. Documento", "Celular", "Mail", "Plan", "Vto.", "Fecha de alta", "Notas". Los nombres en MAYÚSCULAS se pasan a formato normal.
+- Antes de guardar muestra una vista previa: listos, ya cargados (se saltean sin pisar datos), repetidos en el archivo y con error (con el motivo y la fila). Los planes se emparejan por nombre; a los que no coinciden se les puede asignar uno.
+- Se guarda con `importar_socios` (todo o nada; la base vuelve a validar cada fila). Lector en `src/lib/importar-socios.ts`.
+
 ## Cómo está armado
 
 ### Seguridad

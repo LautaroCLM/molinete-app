@@ -1,7 +1,7 @@
 import { AvisosCuotas } from "@/features/avisos/avisos-cuotas"
 import { aAviso } from "@/features/avisos/a-aviso"
 import Link from "next/link"
-import { UserPlus } from "lucide-react"
+import { FileSpreadsheet, UserPlus } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { SociosTabla } from "@/features/socios/socios-tabla"
@@ -39,6 +39,13 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                   { label: "Inactivos", params: "filtro=inactivos" },
                 ]}
               />
+            )}
+            {puede(usuario.rol, "socios.importar") && (
+              <Button asChild size="lg" variant="outline">
+                <Link href="/clientes/importar">
+                  <FileSpreadsheet /> Importar
+                </Link>
+              </Button>
             )}
             <Button asChild size="lg">
               <Link href="/clientes/nuevo">

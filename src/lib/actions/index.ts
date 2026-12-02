@@ -12,9 +12,11 @@ import type { z } from "zod"
 import { supabaseServer } from "@/lib/supabase/server"
 import { getSesion } from "@/lib/data"
 import { qrSvg, urlIngreso } from "@/lib/qr"
+import { analizarArchivo, type AnalisisImportacion } from "@/lib/importar-socios"
 import { puede, type Permiso } from "@/lib/permissions"
 import {
   ajusteStockSchema,
+  importacionSchema,
   anulacionSchema,
   aperturaCajaSchema,
   cierreCajaSchema,
@@ -41,6 +43,7 @@ const ERRORES: Record<string, string> = {
   GIMNASIO_SUSPENDIDO: "El acceso de tu gimnasio está suspendido.",
   SOCIO_ANONIMIZADO: "Los datos de este socio ya fueron borrados.",
   CONFIRMACION_INVALIDA: "Escribí BORRAR para confirmar.",
+  IMPORTACION_INVALIDA: "Hay datos inválidos en el archivo.",
   SIN_CAJA: "No tenés una caja abierta. Abrí la caja antes de cobrar.",
   CAJA_YA_ABIERTA: "Ya tenés una caja abierta.",
   CAJA_INEXISTENTE: "La caja ya está cerrada o no existe.",
@@ -66,7 +69,7 @@ function traducir(error: { message?: string; code?: string; details?: string | n
     return "Ese dato ya existe."
   }
   if (error.code === "42501") return ERRORES.SIN_PERMISO
-  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO")) && error.details) return error.details
+  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA")) && error.details) return error.details
   const clave = Object.keys(ERRORES).find((k) => msg.includes(k))
   if (clave === "SIN_STOCK" && error.details) return `${ERRORES.SIN_STOCK} de ${error.details}.`
   return clave ? ERRORES[clave] : "Algo salió mal. Probá de nuevo."
@@ -353,6 +356,56 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
+// ---------- Importar socios desde Excel (solo el dueño) ----------
+const IMPORTAR_MAX_BYTES = 3 * 1024 * 1024
+
+/** Lee el archivo y devuelve la vista previa: qué filas se importan, cuáles ya existen y cuáles tienen errores. */
+export async function analizarImportacion(formData: FormData): Promise<ResultadoAccion<AnalisisImportacion>> {
+  const archivo = formData.get("archivo")
+  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, error: "Elegí un archivo." }
+  if (archivo.size > IMPORTAR_MAX_BYTES) return { ok: false, error: "El archivo pesa más de 3 MB." }
+  try {
+    await exigir("socios.importar")
+    const sb = await supabaseServer()
+    const [planes, dnis] = await Promise.all([
+      sb.from("planes").select("id, nombre").eq("activo", true),
+      sb.from("socios").select("dni").range(0, 99999),
+    ])
+    const r = await analizarArchivo(archivo.name, await archivo.arrayBuffer(), new Set((dnis.data ?? []).map((s) => s.dni)), planes.data ?? [])
+    if ("error" in r) return { ok: false, error: r.error }
+    return { ok: true, data: r }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+}
+
+/** Importa las filas válidas de la vista previa. La base vuelve a validar todo y saltea los DNI que ya existen. */
+export async function confirmarImportacion(datos: unknown, planPorDefecto: string | null): Promise<ResultadoAccion<{ creados: number; existentes: number }>> {
+  const r = importacionSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    await exigir("socios.importar")
+    const sb = await supabaseServer()
+    const filas = r.data.map((f) => ({
+      nombre: f.nombre,
+      apellido: f.apellido,
+      dni: f.dni,
+      telefono: f.telefono,
+      email: f.email,
+      observaciones: f.observaciones,
+      fecha_alta: f.fechaAlta,
+      vencimiento: f.vencimiento,
+      plan_id: f.planId ?? planPorDefecto,
+    }))
+    const { data, error } = await sb.rpc("importar_socios", { p_filas: filas })
+    if (error) return { ok: false, error: traducir(error) }
+    refrescar()
+    return { ok: true, data: data as unknown as { creados: number; existentes: number } }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+}
+
 /** Borra los datos personales de un socio a pedido suyo (Ley 25.326). Solo el dueño; irreversible. */
 export async function borrarDatosSocio(socioId: string, confirmacion: string): Promise<ResultadoAccion> {
   try {

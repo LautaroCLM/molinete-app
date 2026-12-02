@@ -830,6 +830,9 @@ isOneToOne: false
 "guardar_rutina":
 { Args: { "p_rutina": Json }; Returns: string
                            },
+"importar_socios":
+{ Args: { "p_filas": Json }; Returns: Json
+                           },
 "mi_gym":
 { Args: Record<PropertyKey, never>; Returns: string
                            },

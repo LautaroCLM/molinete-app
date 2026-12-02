@@ -730,6 +730,27 @@ async function main() {
   await admin.from("socios").delete().in("id", [borrable.id, vuelve.data?.id ?? borrable.id])
   await admin.from("auditoria").delete().eq("gym_id", gymDemo.id).eq("accion", "Prueba")
 
+  console.log("\nImportar socios desde Excel")
+  const dnisImp = ["38111001", "38111002"]
+  await admin.from("socios").delete().eq("gym_id", gymDemo.id).in("dni", dnisImp)
+  const planImp = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).limit(1).single()).data!
+  const filaImp = (dni: string, extra: Record<string, unknown> = {}) => ({ nombre: "Importado", apellido: "Deprueba", dni, telefono: "", email: "", observaciones: "", fecha_alta: null, vencimiento: "2026-12-31", plan_id: planImp.id, ...extra })
+  chequeo("recepción no puede importar socios", !!(await sofia.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0])] })).error)
+  const conError = await dueno.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0]), filaImp("12")] })
+  chequeo("una fila inválida frena todo, con el número de fila", !!conError.error && /Fila 2/.test(conError.error.details ?? ""), conError.error?.details ?? undefined)
+  chequeo("y no queda nada guardado a medias", ((await admin.from("socios").select("id").eq("gym_id", gymDemo.id).in("dni", dnisImp)).data ?? []).length === 0)
+  const planAjeno = (await otro.from("planes").select("id").limit(1).maybeSingle()).data
+  if (planAjeno) chequeo("no acepta un plan de otro gimnasio", !!(await dueno.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0], { plan_id: planAjeno.id })] })).error)
+  const imp = await dueno.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0]), filaImp(dnisImp[1]), filaImp("40112908")] })
+  const resImp = imp.data as unknown as { creados?: number; existentes?: number }
+  chequeo("el dueño importa y los DNI ya cargados se saltean", !imp.error && resImp?.creados === 2 && resImp?.existentes === 1, imp.error?.message ?? JSON.stringify(resImp))
+  const juanSigue = (await admin.from("socios").select("nombre").eq("gym_id", gymDemo.id).eq("dni", "40112908").single()).data
+  chequeo("al saltear no se pisan los datos del socio existente", juanSigue?.nombre === "Juan")
+  const imp1 = (await admin.from("socios").select("vencimiento, plan_id").eq("gym_id", gymDemo.id).eq("dni", dnisImp[0]).single()).data
+  chequeo("se guarda el plan y el vencimiento del archivo", imp1?.vencimiento === "2026-12-31" && imp1?.plan_id === planImp.id)
+  chequeo("el otro gimnasio no ve los socios importados", ((await otro.from("socios").select("id").in("dni", dnisImp)).data ?? []).length === 0)
+  await admin.from("socios").delete().eq("gym_id", gymDemo.id).in("dni", dnisImp)
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

@@ -13,6 +13,7 @@ export const PERMISOS = {
   "usuarios.gestionar": ["dueno"],
   "auditoria.ver": ["dueno"],
   "socios.eliminar": ["dueno"],
+  "socios.importar": ["dueno"],
   "productos.editar": ["dueno"],
   "productos.ver_costos": ["dueno"],
 } as const satisfies Record<string, readonly Rol[]>

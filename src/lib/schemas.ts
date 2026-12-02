@@ -26,6 +26,25 @@ export const socioSchema = z.object({
 })
 export type SocioInput = z.input<typeof socioSchema>
 
+const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()
+/** Filas de la importación desde Excel (ya revisadas en la vista previa; la base vuelve a validar). */
+export const importacionSchema = z
+  .array(
+    z.object({
+      nombre: z.string().trim().min(1).max(80),
+      apellido: z.string().trim().min(1).max(80),
+      dni: z.string().regex(/^\d{7,8}$/),
+      telefono: z.string().max(40),
+      email: z.string().max(120),
+      observaciones: z.string().max(500),
+      fechaAlta: fechaIso,
+      vencimiento: fechaIso,
+      planId: z.string().uuid().nullable(),
+    }),
+  )
+  .min(1, "No hay socios para importar.")
+  .max(2000, "Se pueden importar hasta 2000 socios por vez.")
+
 export const cobroSchema = z.object({
   socioId: z.string().min(1, "Elegí un socio."),
   planId: z.string().min(1, "Elegí qué cobrar."),
