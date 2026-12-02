@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 import { ejercicioPorNombre } from "@/lib/catalogo-ejercicios"
 import { Miniatura } from "@/components/shared/selector-ejercicio"
 
-/** Pantalla del PIN: elegirlo (primera vez, dos veces) o ingresarlo. */
+/** Pantalla del PIN: elegirlo (primera vez: código de alta de recepción y el PIN dos veces) o ingresarlo. */
 export function PinPantalla({
   modo,
   error,
@@ -30,24 +30,34 @@ export function PinPantalla({
   error?: string
   bloqueado: boolean
   pendiente: boolean
-  onEnviar: (pin: string) => void
+  onEnviar: (pin: string, codigo?: string) => void
   onVolver?: () => void
 }) {
   const [pin, setPin] = useState("")
   const [primero, setPrimero] = useState<string | null>(null)
+  const [codigo, setCodigo] = useState<string | null>(null)
+  const pideCodigo = modo === "crear" && codigo === null
+  const largo = pideCodigo ? 6 : 4
   const [aviso, setAviso] = useState<string | undefined>()
   const deshabilitado = pendiente || bloqueado
 
   function digito(d: string) {
     if (deshabilitado) return
     setAviso(undefined)
-    setPin((p) => (p.length < 4 ? p + d : p))
+    setPin((p) => (p.length < largo ? p + d : p))
   }
   const borrar = () => !deshabilitado && setPin((p) => p.slice(0, -1))
 
-  // Con 4 dígitos se envía solo (o se pide repetir al crear el PIN).
+  // Completo se envía solo (al crear: primero el código, después el PIN y su repetición).
   useEffect(() => {
-    if (pin.length !== 4) return
+    if (pin.length !== largo) return
+    if (pideCodigo) {
+      const t = setTimeout(() => {
+        setCodigo(pin)
+        setPin("")
+      }, 150)
+      return () => clearTimeout(t)
+    }
     if (modo === "crear" && primero === null) {
       const t = setTimeout(() => {
         setPrimero(pin)
@@ -64,7 +74,7 @@ export function PinPantalla({
       return () => clearTimeout(t)
     }
     const t = setTimeout(() => {
-      onEnviar(pin)
+      onEnviar(pin, codigo ?? undefined)
       setPin("")
     }, 150)
     return () => clearTimeout(t)
@@ -80,9 +90,9 @@ export function PinPantalla({
     window.addEventListener("keydown", alTeclear)
     return () => window.removeEventListener("keydown", alTeclear)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deshabilitado])
+  }, [deshabilitado, largo])
 
-  const titulo = modo === "entrar" ? "Ingresá tu PIN" : primero === null ? "Elegí tu PIN" : "Repetí tu PIN"
+  const titulo = modo === "entrar" ? "Ingresá tu PIN" : pideCodigo ? "Ingresá tu código" : primero === null ? "Elegí tu PIN" : "Repetí tu PIN"
   const mensaje = error ?? aviso
 
   return (
@@ -99,14 +109,16 @@ export function PinPantalla({
         </span>
         <h1 className="mt-4 font-display text-4xl leading-tight font-semibold tracking-tight">{titulo}</h1>
         <p className="mt-2 text-muted-foreground">
-          {modo === "crear"
+          {pideCodigo
+            ? "Te lo dan en recepción la primera vez. Son 6 números y vale 48 horas."
+            : modo === "crear"
             ? "Son 4 números. Con este PIN vas a ver tu perfil; solo lo sabés vos."
             : "Es el PIN que elegiste la primera vez."}
         </p>
       </div>
 
-      <div className="mt-8 flex justify-center gap-4" role="status" aria-label={`${pin.length} de 4 dígitos`}>
-        {[0, 1, 2, 3].map((i) => (
+      <div className="mt-8 flex justify-center gap-4" role="status" aria-label={`${pin.length} de ${largo} dígitos`}>
+        {Array.from({ length: largo }, (_, i) => (
           <span key={i} className={cn("size-4 rounded-full border-2 transition-colors", i < pin.length ? "border-primary bg-primary" : "border-muted-foreground/40")} />
         ))}
       </div>

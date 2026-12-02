@@ -37,6 +37,10 @@ const MENSAJES: Record<string, string> = {
   SIN_PIN: "Todavía no elegiste un PIN.",
   YA_TIENE_PIN: "Ya elegiste un PIN. Ingresalo para entrar.",
   PIN_INVALIDO: "El PIN son 4 números.",
+  CODIGO_INVALIDO: "El código son 6 números.",
+  SIN_CODIGO: "Para elegir tu PIN necesitás un código. Pedilo en recepción (vale 48 horas).",
+  CODIGO_INCORRECTO: "El código no es correcto. Revisalo.",
+  CODIGO_BLOQUEADO: "Hubo demasiados intentos con ese código. Pedí uno nuevo en recepción.",
 }
 
 interface Crudo {
@@ -270,12 +274,13 @@ export async function estadoPerfil(token: string, dispositivo: string): Promise<
   return { ok: true, tienePin: !!r.tiene_pin, bloqueadoHasta: r.bloqueado_hasta ?? null }
 }
 
-/** Primera vez: elige su PIN y entra. */
-export async function crearPin(token: string, dispositivo: string, pin: string): Promise<ResultadoPerfil> {
+/** Primera vez: con el código de alta que le dio recepción, elige su PIN y entra. */
+export async function crearPin(token: string, dispositivo: string, pin: string, codigo: string): Promise<ResultadoPerfil> {
   if (!esDispositivo(dispositivo)) return aPerfil({ ok: false, error: "DISPOSITIVO_DESCONOCIDO" })
   if (!/^\d{4}$/.test(pin)) return aPerfil({ ok: false, error: "PIN_INVALIDO" })
+  if (!/^\d{6}$/.test(codigo)) return aPerfil({ ok: false, error: "CODIGO_INVALIDO" })
   const sb = await supabaseServer()
-  const { data, error } = await sb.rpc("qr_pin_crear", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const { data, error } = await sb.rpc("qr_pin_crear", { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_codigo: codigo })
   return aPerfil(error ? null : (data as unknown as CrudoPerfil))
 }
 

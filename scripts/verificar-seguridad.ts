@@ -51,6 +51,17 @@ async function main() {
   const prod = (await sofia.from("productos").select("id, stock").limit(1).single()).data!
   const stk = await sofia.from("productos").update({ stock: 999 }).eq("id", prod.id).select()
   chequeo("no puede editar productos ni stock", !!stk.error || (stk.data ?? []).length === 0)
+  chequeo("recepción no puede leer el costo de los productos", !!(await sofia.from("productos").select("costo").limit(1)).error)
+  chequeo("ni pidiendo todas las columnas", !!(await sofia.from("productos").select("*").limit(1)).error)
+  chequeo("la función de costos no le devuelve nada a recepción", ((await sofia.rpc("productos_costos")).data ?? []).length === 0)
+  const costosDueno = (await dueno.rpc("productos_costos")).data ?? []
+  chequeo("el dueño sí ve los costos", costosDueno.length > 0 && costosDueno.every((c) => Number(c.costo) >= 0))
+  const gymId = "00000000-0000-4000-8000-000000000001"
+  chequeo("el dueño no puede cambiar el token del QR a mano", !!(await dueno.from("gyms").update({ qr_token: "facil" }).eq("id", gymId)).error)
+  chequeo("ni poner un logo de otro sitio", !!(await dueno.from("gyms").update({ logo_url: "https://evil.example/x.png" }).eq("id", gymId)).error)
+  chequeo("ni un logo de la carpeta de otro gimnasio", !!(await dueno.from("gyms").update({ logo_url: "https://x.supabase.co/storage/v1/object/public/logos/00000000-0000-4000-8000-000000000999/logo.webp" }).eq("id", gymId)).error)
+  chequeo("ni cambiar el rol de un empleado", !!(await dueno.from("perfiles").update({ rol: "dueno" }).eq("id", sofiaId)).error)
+  chequeo("ni el email de un perfil", !!(await dueno.from("perfiles").update({ email: "x@x.com" }).eq("id", sofiaId)).error)
   const plan = await sofia.from("planes").insert({ gym_id: "00000000-0000-4000-8000-000000000001", nombre: "Trucho", tipo: "mensual", precio: 1 })
   chequeo("no puede crear planes", !!plan.error)
   const mov = movs.data ? (await sofia.from("movimientos").select("id").limit(1).single()).data : null
@@ -121,6 +132,8 @@ async function main() {
   const desconocido = await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "11111111" })
   chequeo("un DNI inexistente no revela nada", (desconocido.data as { error?: string })?.error === "NO_ENCONTRADO")
   const juan = (await admin.from("socios").select("id").eq("dni", "40112908").single()).data!
+  /** Código de alta que da recepción para que el socio elija su PIN (si ya tenía PIN, se lo restablece). */
+  const codigoAlta = async (socioId: string) => (await sofia.rpc("socio_codigo_alta", { p_socio: socioId })).data as string
   await admin.from("asistencias").delete().eq("socio_id", juan.id).gte("fecha", new Date(Date.now() - 4 * 3600e3).toISOString())
   const antes = (await admin.from("asistencias").select("id", { count: "exact", head: true }).eq("socio_id", juan.id)).count ?? 0
   const vinc = (await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "40.112.908" })).data as Record<string, unknown>
@@ -156,6 +169,10 @@ async function main() {
   chequeo("el dueño genera un QR nuevo y el viejo deja de funcionar", !nuevoQR.error && conViejo.length === 0, nuevoQR.error?.message)
 
   console.log("\nPIN del socio (perfil desde el QR)")
+  // Arranca limpio aunque una prueba manual haya dejado PIN, celulares o códigos de Juan.
+  await admin.from("socio_pins").delete().eq("socio_id", juan.id)
+  await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+  await admin.from("socio_codigos_alta").delete().eq("socio_id", juan.id)
   const tokenNuevo = nuevoQR.data as string
   const vinc2 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const arg = { p_token: tokenNuevo, p_dispositivo: vinc2.dispositivo }
@@ -163,8 +180,23 @@ async function main() {
   const llamar = async (fn: string, extra: Record<string, unknown> = {}) => (await anon.rpc(fn as never, { ...arg, ...extra } as never)).data as unknown as Resp
   chequeo("al principio no tiene PIN", (await llamar("qr_perfil_estado")).tiene_pin === false)
   chequeo("sin PIN elegido no se puede entrar al perfil", (await llamar("qr_perfil", { p_pin: "1234" })).error === "SIN_PIN")
-  chequeo("rechaza un PIN que no son 4 números", (await llamar("qr_pin_crear", { p_pin: "12a4" })).error === "PIN_INVALIDO")
-  const crea = await llamar("qr_pin_crear", { p_pin: "4821" })
+  chequeo("rechaza un PIN que no son 4 números", (await llamar("qr_pin_crear", { p_pin: "12a4", p_codigo: "000000" })).error === "PIN_INVALIDO")
+  chequeo("sin código de recepción no se puede elegir el PIN (el DNI no alcanza)", (await llamar("qr_pin_crear", { p_pin: "4821", p_codigo: "123456" })).error === "SIN_CODIGO")
+  chequeo("sin sesión no se genera un código", !!(await anon.rpc("socio_codigo_alta", { p_socio: juan.id })).error)
+  chequeo("el dueño de otro gimnasio no genera códigos para este socio", !!(await otro.rpc("socio_codigo_alta", { p_socio: juan.id })).error)
+  const cod1 = await codigoAlta(juan.id)
+  chequeo("recepción genera un código de 6 números", /^\d{6}$/.test(cod1 ?? ""))
+  const codGuardado = (await admin.from("socio_codigos_alta").select("codigo_hash").eq("socio_id", juan.id).single()).data!.codigo_hash
+  chequeo("el código se guarda cifrado", codGuardado !== cod1 && codGuardado.startsWith("$2"))
+  const otroCod = cod1 === "111111" ? "222222" : "111111"
+  chequeo("un código incorrecto no sirve", (await llamar("qr_pin_crear", { p_pin: "4821", p_codigo: otroCod })).error === "CODIGO_INCORRECTO")
+  for (let i = 0; i < 3; i++) await llamar("qr_pin_crear", { p_pin: "4821", p_codigo: otroCod })
+  chequeo("al quinto intento el código queda inutilizado", (await llamar("qr_pin_crear", { p_pin: "4821", p_codigo: otroCod })).error === "CODIGO_BLOQUEADO")
+  chequeo("y ni el correcto sirve después", (await llamar("qr_pin_crear", { p_pin: "4821", p_codigo: cod1 })).error === "CODIGO_BLOQUEADO")
+  const cod2 = await codigoAlta(juan.id)
+  await admin.from("socio_codigos_alta").update({ vence: new Date(Date.now() - 60e3).toISOString() }).eq("socio_id", juan.id)
+  chequeo("un código vencido no sirve", (await llamar("qr_pin_crear", { p_pin: "4821", p_codigo: cod2 })).error === "SIN_CODIGO")
+  const crea = await llamar("qr_pin_crear", { p_pin: "4821", p_codigo: await codigoAlta(juan.id) })
   chequeo("el socio elige su PIN y ve su perfil", crea.ok === true && typeof crea.nombre === "string")
   const perfilJson = JSON.stringify(crea)
   chequeo("el perfil no trae montos ni precios", !/monto|precio/i.test(perfilJson))
@@ -174,7 +206,8 @@ async function main() {
     typeof crea.dni === "string" && !crea.dni.includes(datosJuan.dni) && String(crea.dni).endsWith(datosJuan.dni.slice(-3)) &&
       (!crea.telefono || String(crea.telefono).includes("•")) && (!crea.email || String(crea.email).includes("•")),
   )
-  chequeo("no se puede pisar un PIN ya elegido", (await llamar("qr_pin_crear", { p_pin: "9999" })).error === "YA_TIENE_PIN")
+  chequeo("el código se usa una sola vez", ((await admin.from("socio_codigos_alta").select("socio_id").eq("socio_id", juan.id)).data ?? []).length === 0)
+  chequeo("no se puede pisar un PIN ya elegido", (await llamar("qr_pin_crear", { p_pin: "9999", p_codigo: "000000" })).error === "YA_TIENE_PIN")
   const hash = (await admin.from("socio_pins").select("pin_hash").eq("socio_id", juan.id).single()).data!.pin_hash
   chequeo("el PIN se guarda cifrado", hash !== "4821" && hash.startsWith("$2"))
   const pinsAnon = await anon.from("socio_pins").select("pin_hash")
@@ -222,7 +255,7 @@ async function main() {
   // Perfil del socio: qué día le toca hoy por rotación de asistencias
   const vinc3 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const arg3 = { p_token: tokenNuevo, p_dispositivo: vinc3.dispositivo }
-  const perfil3 = ((await anon.rpc("qr_pin_crear" as never, { ...arg3, p_pin: "4821" } as never)).data as unknown) as { ok?: boolean; rutinas?: { id: string; hoy: number; dias: { nombre: string; ejercicios: unknown[] }[] }[] }
+  const perfil3 = ((await anon.rpc("qr_pin_crear" as never, { ...arg3, p_pin: "4821", p_codigo: await codigoAlta(juan.id) } as never)).data as unknown) as { ok?: boolean; rutinas?: { id: string; hoy: number; dias: { nombre: string; ejercicios: unknown[] }[] }[] }
   chequeo("el perfil trae la rutina asignada con sus días", perfil3?.ok === true && perfil3.rutinas?.[0]?.id === rutinaId && perfil3.rutinas[0].dias.length === 3 && perfil3.rutinas[0].dias[0].ejercicios.length === 1)
   await admin.from("socio_rutinas").update({ asignada_en: new Date(Date.now() - 400 * 86400e3).toISOString() }).eq("socio_id", juan.id).eq("rutina_id", rutinaId)
   const fechas = ((await admin.from("asistencias").select("fecha").eq("socio_id", juan.id)).data ?? []).map((a) => a.fecha)
@@ -253,7 +286,7 @@ async function main() {
   const base5 = { p_token: tokenNuevo, p_dispositivo: vinc5.dispositivo }
   type R5 = Record<string, unknown> & { ok?: boolean; error?: string; records?: string[]; id?: string; repetido?: boolean; restantes?: number; series?: number }
   const llamar5 = async (fn: string, extra: Record<string, unknown> = {}) => (await anon.rpc(fn as never, { ...base5, ...extra } as never)).data as unknown as R5
-  await llamar5("qr_pin_crear", { p_pin: "4821" })
+  await llamar5("qr_pin_crear", { p_pin: "4821", p_codigo: await codigoAlta(juan.id) })
   const sesion = (cliente: string, press: [number, number][], sentadilla: [number, number][]) => ({
     cliente_id: cliente, rutina_nombre: "Rutina de prueba", dia_nombre: "Día A",
     ejercicios: [
@@ -313,7 +346,7 @@ async function main() {
   const base6 = { p_token: tokenNuevo, p_dispositivo: vinc6.dispositivo }
   type R6 = Record<string, unknown> & { ok?: boolean; error?: string; racha_semanas?: number; ejercicios?: { nombre: string; puntos: { fecha: string; peso: number; e1rm: number }[] }[] }
   const llamar6 = async (fn: string, extra: Record<string, unknown> = {}) => (await anon.rpc(fn as never, { ...base6, ...extra } as never)).data as unknown as R6
-  await llamar6("qr_pin_crear", { p_pin: "4821" })
+  await llamar6("qr_pin_crear", { p_pin: "4821", p_codigo: await codigoAlta(juan.id) })
   const ses6 = (cliente: string, peso: number) => ({
     cliente_id: cliente, rutina_nombre: "Rutina de prueba", dia_nombre: "Día A",
     ejercicios: [{ nombre: "Press de banca", series: [{ peso, reps: 8 }] }, { nombre: "Remo", series: [{ peso: 40, reps: 10 }] }],
@@ -395,7 +428,7 @@ async function main() {
   await sofia.rpc("asignar_rutina", { p_socio: juan.id, p_rutina: idsVid[0] })
   const vinc9 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const base9 = { p_token: tokenNuevo, p_dispositivo: vinc9.dispositivo }
-  await anon.rpc("qr_pin_crear" as never, { ...base9, p_pin: "4821" } as never)
+  await anon.rpc("qr_pin_crear" as never, { ...base9, p_pin: "4821", p_codigo: await codigoAlta(juan.id) } as never)
   const perfil9 = ((await anon.rpc("qr_perfil" as never, { ...base9, p_pin: "4821" } as never)).data as unknown) as { rutinas?: { dias: { ejercicios: { video: string }[] }[] }[] }
   chequeo("el perfil del socio incluye el video de cada ejercicio", perfil9.rutinas?.[0]?.dias[0]?.ejercicios[0]?.video === "https://www.youtube.com/watch?v=abc123")
 
@@ -428,8 +461,8 @@ async function main() {
   const bA = { p_token: tokenNuevo, p_dispositivo: vA.dispositivo }
   type R7 = Record<string, unknown> & { ok?: boolean; error?: string; detalle?: string; id?: string; rutinas?: { id: string; nombre: string; propia: boolean; hoy: number; dias: unknown[] }[]; ejercicios?: Record<string, unknown>[] }
   const rpc7 = async (base: object, fn: string, extra: Record<string, unknown> = {}) => (await anon.rpc(fn as never, { ...base, ...extra } as never)).data as unknown as R7
-  await rpc7(bJ, "qr_pin_crear", { p_pin: "4821" })
-  await rpc7(bA, "qr_pin_crear", { p_pin: "1357" })
+  await rpc7(bJ, "qr_pin_crear", { p_pin: "4821", p_codigo: await codigoAlta(juan.id) })
+  await rpc7(bA, "qr_pin_crear", { p_pin: "1357", p_codigo: await codigoAlta(ana.id) })
   const mia = (nombre: string) => ({ nombre, descripcion: "", dias: [{ nombre: "Día 1", ejercicios: [{ nombre: "Sentadilla", series: "4", repeticiones: "8", descanso: "90 s", nota: "", video: "" }] }] })
 
   chequeo("el socio crea su propia rutina", (await rpc7(bJ, "qr_rutina_guardar", { p_pin: "4821", p_rutina: mia("Mi rutina de piernas") })).ok === true)

@@ -535,6 +535,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"socio_codigos_alta": {
+                  Row: {
+                    "codigo_hash": string,"creado_por": string | null,"created_at": string,"gym_id": string,"intentos": number,"socio_id": string,"vence": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "codigo_hash": string,"creado_por"?: string | null,"created_at"?: string,"gym_id": string,"intentos"?: number,"socio_id": string,"vence": string
+                  }
+                  Update: {
+                    "codigo_hash"?: string,"creado_por"?: string | null,"created_at"?: string,"gym_id"?: string,"intentos"?: number,"socio_id"?: string,"vence"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "socio_codigos_alta_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "socio_codigos_alta_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "socio_codigos_alta_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: true
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"socio_dispositivos": {
                   Row: {
                     "created_at": string,"gym_id": string,"socio_id": string,"token": string,"ultimo_uso": string
@@ -760,6 +792,11 @@ isOneToOne: false
               "dia": string,"egresos": number,"ingresos": number
             }[]
                            },
+"productos_costos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "costo": number,"id": string
+            }[]
+                           },
 "qr_biblioteca":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
@@ -787,7 +824,7 @@ isOneToOne: false
 { Args: { "p_dispositivo": string,"p_token": string }; Returns: Json
                            },
 "qr_pin_crear":
-{ Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+{ Args: { "p_codigo": string,"p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_productos":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
@@ -832,6 +869,9 @@ isOneToOne: false
 { Args: { "p_desde": string,"p_hasta"?: string }; Returns: {
               "categoria": string,"medio": string,"tipo": string,"total": number
             }[]
+                           },
+"socio_codigo_alta":
+{ Args: { "p_socio": string }; Returns: string
                            },
 "socio_restablecer_pin":
 { Args: { "p_socio": string }; Returns: undefined

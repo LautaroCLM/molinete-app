@@ -349,17 +349,20 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
-export async function restablecerPin(socioId: string): Promise<ResultadoAccion> {
+/** Código de alta (6 números, 48 h) para que el socio elija su PIN. Si ya tenía PIN, se lo restablece. */
+export async function generarCodigoApp(socioId: string): Promise<ResultadoAccion<{ codigo: string }>> {
+  let codigo: string
   try {
     await getSesion()
     const sb = await supabaseServer()
-    const { error } = await sb.rpc("socio_restablecer_pin", { p_socio: socioId })
-    if (error) return { ok: false, error: traducir(error) }
+    const { data, error } = await sb.rpc("socio_codigo_alta", { p_socio: socioId })
+    if (error || !data) return { ok: false, error: error ? traducir(error) : "No se pudo generar el código." }
+    codigo = data
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }
   refrescar()
-  return { ok: true }
+  return { ok: true, data: { codigo } }
 }
 
 // ---------- Rutinas (dueño y recepción) ----------

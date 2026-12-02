@@ -42,7 +42,7 @@ type Vista =
   | { tipo: "cargando" }
   | { tipo: "dni"; error?: string }
   | { tipo: "listo"; r: Listo }
-  | { tipo: "pin"; dispositivo: string; r: Listo | null; modo: "crear" | "entrar"; error?: string; bloqueado: boolean }
+  | { tipo: "pin"; dispositivo: string; r: Listo | null; modo: "crear" | "entrar"; error?: string; bloqueado: boolean; intento?: number }
   | { tipo: "perfil"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string }
   | { tipo: "entrenando"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string; rutina: RutinaPerfil; diaIdx: number; historial: Historial }
   | { tipo: "editando"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string; rutina: RutinaPerfil | null; biblioteca: EjercicioBibliotecaSocio[] }
@@ -146,10 +146,9 @@ export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: 
     })
   }
 
-  function enviarPin(actual: Extract<Vista, { tipo: "pin" }>, pin: string) {
+  function enviarPin(actual: Extract<Vista, { tipo: "pin" }>, pin: string, codigo?: string) {
     start(async () => {
-      const f = actual.modo === "crear" ? crearPin : abrirPerfil
-      const res: ResultadoPerfil = await f(token, actual.dispositivo, pin)
+      const res: ResultadoPerfil = actual.modo === "crear" ? await crearPin(token, actual.dispositivo, pin, codigo ?? "") : await abrirPerfil(token, actual.dispositivo, pin)
       if (res.ok) return setVista({ tipo: "perfil", dispositivo: actual.dispositivo, r: actual.r, perfil: res.perfil, pin })
       if (res.codigo === "DISPOSITIVO_DESCONOCIDO") return sesionPerdida()
       setVista({
@@ -159,6 +158,8 @@ export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: 
         modo: res.codigo === "YA_TIENE_PIN" ? "entrar" : res.codigo === "SIN_PIN" ? "crear" : actual.modo,
         error: res.mensaje,
         bloqueado: res.codigo === "BLOQUEADO",
+        // Vuelve a montar la pantalla: al crear, se reingresa el código desde el principio.
+        intento: (actual.intento ?? 0) + 1,
       })
     })
   }
@@ -279,12 +280,12 @@ export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: 
 
         {vista.tipo === "pin" && (
           <PinPantalla
-            key={`${vista.modo}`}
+            key={`${vista.modo}:${vista.intento ?? 0}`}
             modo={vista.modo}
             error={vista.error}
             bloqueado={vista.bloqueado}
             pendiente={pendiente}
-            onEnviar={(pin) => enviarPin(vista, pin)}
+            onEnviar={(pin, codigo) => enviarPin(vista, pin, codigo)}
             onVolver={vista.r ? () => setVista({ tipo: "listo", r: vista.r! }) : undefined}
           />
         )}

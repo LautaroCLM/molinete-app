@@ -5,6 +5,17 @@ import { COLOR_RE } from "@/lib/color"
 export const dynamic = "force-dynamic"
 
 const TAMANOS = new Set([180, 192, 512])
+const LOGO_MAX = 2 * 1024 * 1024
+
+/** ¿El logo está en el bucket `logos` del Supabase de esta app? */
+function esLogoPropio(url: string) {
+  try {
+    const u = new URL(url)
+    return u.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin && u.pathname.startsWith("/storage/v1/object/public/logos/")
+  } catch {
+    return false
+  }
+}
 
 /**
  * Ícono de la app del socio: el logo del gimnasio sobre su color, siempre en PNG.
@@ -24,8 +35,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const gym = data?.[0]
   if (!gym?.logo_url) return porDefecto()
 
-  const resp = await fetch(gym.logo_url).catch(() => null)
+  // Solo se descarga el logo del Storage propio, con tiempo y tamaño máximos (nunca una URL cualquiera).
+  if (!esLogoPropio(gym.logo_url)) return porDefecto()
+  const resp = await fetch(gym.logo_url, { signal: AbortSignal.timeout(5000) }).catch(() => null)
   if (!resp?.ok || !(resp.headers.get("content-type") ?? "").startsWith("image/")) return porDefecto()
+  if (Number(resp.headers.get("content-length") ?? 0) > LOGO_MAX) return porDefecto()
+  const bytes = await resp.arrayBuffer().catch(() => null)
+  if (!bytes || bytes.byteLength > LOGO_MAX) return porDefecto()
 
   const fondo = gym.color_acento && COLOR_RE.test(gym.color_acento) ? gym.color_acento : "#0b100e"
   const logo = Math.round(lado * (maskable ? 0.6 : 0.82))
@@ -33,7 +49,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
 
   try {
     const esquinas = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${logo}" height="${logo}"><rect width="${logo}" height="${logo}" rx="${radio}" ry="${radio}"/></svg>`)
-    const logoRedondo = await sharp(Buffer.from(await resp.arrayBuffer()))
+    const logoRedondo = await sharp(Buffer.from(bytes), { limitInputPixels: 4096 * 4096 })
       .resize(logo, logo, { fit: "cover" })
       .composite([{ input: esquinas, blend: "dest-in" }])
       .png()

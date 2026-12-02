@@ -536,9 +536,15 @@ export async function getTotales(desde: Date, hasta: Date = new Date()): Promise
 }
 
 // ---------- Inventario ----------
+/** Columnas legibles por todo el personal; el costo solo lo trae el dueño con `productos_costos` (recepción lo ve en 0). */
+const COLUMNAS_PRODUCTO = "id, gym_id, nombre, categoria, precio, stock, stock_minimo, activo, created_at, visible_socios, ubicacion"
+
 export const getProductos = cache(async (): Promise<Producto[]> => {
   const sb = await db()
-  return chequear(await sb.from("productos").select("*").order("nombre")).map(mapProducto)
+  const [{ usuario }, filas] = await Promise.all([getSesion(), sb.from("productos").select(COLUMNAS_PRODUCTO).order("nombre").then(chequear)])
+  const costos = new Map<string, number>()
+  if (usuario.rol === "dueno") for (const c of chequear(await sb.rpc("productos_costos"))) costos.set(c.id, Number(c.costo))
+  return filas.map((f) => mapProducto({ ...f, costo: costos.get(f.id) ?? 0 }))
 })
 
 export async function getMovimientosStock(limite = 200) {
