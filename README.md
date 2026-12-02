@@ -181,6 +181,7 @@ El socio puede instalar su propio acceso: en la pantalla de bienvenida del QR ap
 - Manifest propio por QR: `src/app/q/[token]/manifest.webmanifest/route.ts`.
 - Si el gimnasio regenera el QR (Configuración), las apps ya instaladas muestran "Este QR ya no funciona": el socio tiene que escanear el QR nuevo e instalar de nuevo.
 - Con la app en segundo plano más de 5 minutos, el perfil vuelve a pedir el PIN.
+- **Primer PIN con código de alta**: para elegir su PIN, el socio necesita un código de 6 números que genera recepción en su ficha ("Código para la app"; si ya tenía PIN, "Restablecer"). Vale 48 h, sirve una vez y admite 5 intentos. Así el DNI solo no alcanza para abrir el perfil de otro.
 
 ### Registro de entrenamientos (socio)
 

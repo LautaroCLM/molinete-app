@@ -106,6 +106,8 @@ async function main() {
   chequeo("no crea un gimnasio sin el usuario creado antes", !!sinUsuario.error && sinUsuario.error.message.includes("USUARIO_INEXISTENTE"))
   const anon = createClient<Database>(URL, PUBLICA, { auth: { persistSession: false } })
   const anonS = await anon.from("socios").select("id")
+  const cobroAnon = await anon.rpc("cobrar", { p_socio: "00000000-0000-4000-8000-000000000000", p_plan: "00000000-0000-4000-8000-000000000000", p_monto: 1, p_medio: "efectivo" })
+  chequeo("sin sesión ni siquiera se puede llamar a las funciones de dinero", !!cobroAnon.error && /permission denied/i.test(cobroAnon.error.message), cobroAnon.error?.message)
   chequeo("sin sesión no se ve nada", (anonS.data ?? []).length === 0)
 
   console.log("\nPanel de administración")
