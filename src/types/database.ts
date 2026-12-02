@@ -679,14 +679,14 @@ isOneToOne: false
                   ]
                 },"socios": {
                   Row: {
-                    "activo": boolean,"apellido": string,"clases_restantes": number | null,"created_at": string,"dni": string,"email": string,"fecha_alta": string,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
+                    "activo": boolean,"anonimizado_en": string | null,"apellido": string,"clases_restantes": number | null,"created_at": string,"dni": string,"email": string,"fecha_alta": string,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"apellido": string,"clases_restantes"?: number | null,"created_at"?: string,"dni": string,"email"?: string,"fecha_alta"?: string,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido": string,"clases_restantes"?: number | null,"created_at"?: string,"dni": string,"email"?: string,"fecha_alta"?: string,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Update: {
-                    "activo"?: boolean,"apellido"?: string,"clases_restantes"?: number | null,"created_at"?: string,"dni"?: string,"email"?: string,"fecha_alta"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido"?: string,"clases_restantes"?: number | null,"created_at"?: string,"dni"?: string,"email"?: string,"fecha_alta"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Relationships: [
                     {
@@ -901,6 +901,9 @@ isOneToOne: false
 { Args: { "p_desde": string,"p_hasta"?: string }; Returns: {
               "categoria": string,"medio": string,"tipo": string,"total": number
             }[]
+                           },
+"socio_anonimizar":
+{ Args: { "p_confirmacion": string,"p_socio": string }; Returns: undefined
                            },
 "socio_codigo_alta":
 { Args: { "p_socio": string }; Returns: string

@@ -15,8 +15,10 @@ import { ESTILO_ESTADO, Disco } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
 import { BajaSocioBoton } from "@/features/socios/baja-socio"
+import { BorrarDatosSocio } from "@/features/socios/borrar-datos-socio"
 import { AbrirCobro } from "@/features/cobros/abrir-cobro"
-import { getEntrenamientosSocio, getRutinas, getRutinasDeSocio, getSocio, getUltimosAvisos, socioTienePin } from "@/lib/data"
+import { getEntrenamientosSocio, getRutinas, getRutinasDeSocio, getSesion, getSocio, getUltimosAvisos, socioTienePin } from "@/lib/data"
+import { puede } from "@/lib/permissions"
 import { dni, fecha, fechaHora, hace, pesos } from "@/lib/format"
 import { ESTADOS_CUOTA, MEDIOS_PAGO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
@@ -38,7 +40,8 @@ export default async function SocioPage({
   const data = await getSocio(id)
   if (!data) notFound()
   const { socio, pagos, asistencias, ultimos30 } = data
-  const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos()])
+  const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), getSesion()])
+  const borrado = !!socio.anonimizado
   const e = ESTILO_ESTADO[socio.estado.estado]
   const debe = socio.estado.estado === "vencido" || socio.estado.estado === "en_gracia"
 
@@ -61,20 +64,26 @@ export default async function SocioPage({
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <BotonAvisar socio={aAviso(socio)} ultimoAviso={ultimosAvisos[socio.id]} size="lg" />
-          <BotonAccion accion={{ tipo: "llegada", socioId: socio.id }} variant={debe ? "outline" : "default"} size="lg">
-            <DoorOpen /> Registrar llegada
-          </BotonAccion>
-          <BotonAccion accion={{ tipo: "cobro", socioId: socio.id }} variant={debe ? "default" : "outline"} size="lg">
-            <Banknote /> Cobrar
-          </BotonAccion>
-          <Button asChild variant="outline" size="lg">
-            <Link href={`/clientes/${socio.id}/editar`}>
-              <Pencil /> Editar
-            </Link>
-          </Button>
-        </div>
+        {borrado ? (
+          <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+            Sus datos personales se borraron a pedido. Quedan sus pagos y asistencias, sin datos que lo identifiquen.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <BotonAvisar socio={aAviso(socio)} ultimoAviso={ultimosAvisos[socio.id]} size="lg" />
+            <BotonAccion accion={{ tipo: "llegada", socioId: socio.id }} variant={debe ? "outline" : "default"} size="lg">
+              <DoorOpen /> Registrar llegada
+            </BotonAccion>
+            <BotonAccion accion={{ tipo: "cobro", socioId: socio.id }} variant={debe ? "default" : "outline"} size="lg">
+              <Banknote /> Cobrar
+            </BotonAccion>
+            <Button asChild variant="outline" size="lg">
+              <Link href={`/clientes/${socio.id}/editar`}>
+                <Pencil /> Editar
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
@@ -99,18 +108,22 @@ export default async function SocioPage({
               <Dato icono={<Phone />} etiqueta="Teléfono" valor={socio.telefono || "Sin cargar"} />
               <Dato icono={<Mail />} etiqueta="Email" valor={socio.email || "Sin cargar"} />
               <Dato icono={<CalendarDays />} etiqueta="Alta" valor={fecha(socio.fechaAlta)} />
-              <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />
+              {!borrado && <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />}
               {socio.observaciones && <Dato icono={<StickyNote />} etiqueta="Observaciones" valor={socio.observaciones} />}
             </dl>
           </Panel>
 
-          <RutinasSocio
-            socioId={socio.id}
-            asignadas={rutinasAsignadas}
-            disponibles={rutinasTodas.filter((r) => r.activo).map((r) => ({ id: r.id, nombre: r.nombre }))}
-          />
-
-          <BajaSocioBoton id={socio.id} nombre={`${socio.nombre} ${socio.apellido}`} activo={socio.activo} />
+          {!borrado && (
+            <>
+              <RutinasSocio
+                socioId={socio.id}
+                asignadas={rutinasAsignadas}
+                disponibles={rutinasTodas.filter((r) => r.activo).map((r) => ({ id: r.id, nombre: r.nombre }))}
+              />
+              <BajaSocioBoton id={socio.id} nombre={`${socio.nombre} ${socio.apellido}`} activo={socio.activo} />
+              {puede(usuario.rol, "socios.eliminar") && <BorrarDatosSocio id={socio.id} nombre={socio.nombre} />}
+            </>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">

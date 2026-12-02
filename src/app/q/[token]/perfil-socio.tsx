@@ -336,7 +336,12 @@ export function PerfilVista({
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs text-muted-foreground">Por tu seguridad se muestran ocultos en parte. Para cambiarlos, pedilo en recepción.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Por tu seguridad se muestran ocultos en parte. Para corregirlos o pedir que se borren, hablá con recepción.{" "}
+            <a href="/privacidad" target="_blank" className="underline underline-offset-4">
+              Política de privacidad
+            </a>
+          </p>
         </section>
       )}
 

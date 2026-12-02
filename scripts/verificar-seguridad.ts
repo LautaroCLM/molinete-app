@@ -703,6 +703,33 @@ async function main() {
   chequeo("reactivado, todo vuelve a funcionar", ((await dueno.from("socios").select("id").limit(1)).data ?? []).length === 1 && (await dueno.rpc("gimnasio_suspendido")).data === false)
   await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
 
+  console.log("\nBorrar datos de un socio (Ley 25.326)")
+  const dniBorrable = "39999911"
+  await admin.from("socios").delete().eq("gym_id", gymDemo.id).eq("dni", dniBorrable)
+  const borrable = (await admin.from("socios").insert({ gym_id: gymDemo.id, nombre: "Borrable", apellido: "Deprueba", dni: dniBorrable, telefono: "1155550000", email: "borrable@x.com", observaciones: "nota privada" }).select("id").single()).data!
+  const vincB = (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: dniBorrable })).data as unknown as RQ
+  await admin.from("auditoria").insert({ gym_id: gymDemo.id, usuario_id: (await dueno.auth.getUser()).data.user!.id, accion: "Prueba", detalle: "Borrable Deprueba · Mensual · $ 1" })
+  chequeo("recepción no puede borrar los datos de un socio", !!(await sofia.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
+  chequeo("el dueño de otro gimnasio tampoco", !!(await otro.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
+  const sinConfirmar = await dueno.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "si" })
+  chequeo("sin escribir BORRAR no se borra", !!sinConfirmar.error && sinConfirmar.error.message.includes("CONFIRMACION_INVALIDA"))
+  const borrado = await dueno.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })
+  chequeo("el dueño borra los datos personales", !borrado.error, borrado.error?.message)
+  const fila = (await admin.from("socios").select("nombre, apellido, dni, telefono, email, observaciones, activo, anonimizado_en").eq("id", borrable.id).single()).data!
+  chequeo(
+    "nombre, DNI, teléfono, email y notas quedan anonimizados",
+    fila.nombre === "Socio" && fila.apellido === "eliminado" && fila.dni.startsWith("0") && fila.dni !== dniBorrable && !fila.telefono && !fila.email && !fila.observaciones && !fila.activo && !!fila.anonimizado_en,
+  )
+  chequeo("su celular queda desvinculado", ((await admin.from("socio_dispositivos").select("token").eq("socio_id", borrable.id)).data ?? []).length === 0 && !!vincB.dispositivo)
+  chequeo("su nombre desaparece del historial", ((await admin.from("auditoria").select("id").eq("gym_id", gymDemo.id).like("detalle", "%Borrable Deprueba%")).data ?? []).length === 0)
+  chequeo("las asistencias se conservan (sin datos personales)", ((await admin.from("asistencias").select("id").eq("socio_id", borrable.id)).data ?? []).length > 0)
+  chequeo("no se puede reactivar ni volver a cargarle datos", !!(await dueno.from("socios").update({ activo: true }).eq("id", borrable.id)).error)
+  chequeo("ni borrarlo dos veces", !!(await dueno.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
+  const vuelve = await admin.from("socios").insert({ gym_id: gymDemo.id, nombre: "Vuelve", apellido: "Deprueba", dni: dniBorrable }).select("id").single()
+  chequeo("si vuelve, se lo puede dar de alta con el mismo DNI", !vuelve.error, vuelve.error?.message)
+  await admin.from("socios").delete().in("id", [borrable.id, vuelve.data?.id ?? borrable.id])
+  await admin.from("auditoria").delete().eq("gym_id", gymDemo.id).eq("accion", "Prueba")
+
   // Limpieza del gimnasio de prueba
   if (nuevo.data) await admin.from("gyms").delete().eq("id", nuevo.data)
   const u = (await otro.auth.getUser()).data.user

@@ -77,6 +77,7 @@ export const mapSocio = (s: Fila<"socios">): Socio => ({
   clasesRestantes: s.clases_restantes,
   activo: s.activo,
   ultimaAsistencia: s.ultima_asistencia,
+  anonimizado: !!s.anonimizado_en,
 })
 
 export const mapCaja = (c: Fila<"cajas">): Caja => ({

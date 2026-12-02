@@ -23,6 +23,11 @@ export function AuthLayout({ titulo, bajada, children }: { titulo: string; bajad
           <p className="mt-2 text-muted-foreground">{bajada}</p>
           {children}
           <BotonInstalarApp className="mt-6 w-full" />
+          <p className="mt-8 text-center text-xs text-muted-foreground">
+            <a href="/privacidad" className="underline underline-offset-4 hover:text-foreground">
+              Política de privacidad
+            </a>
+          </p>
         </div>
       </main>
     </div>

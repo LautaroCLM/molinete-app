@@ -146,7 +146,7 @@ export interface SocioIndice {
 
 export async function getIndiceSocios(): Promise<SocioIndice[]> {
   const hoy = startOfDay(new Date())
-  return (await getSociosBase()).map((s) => ({
+  return (await getSociosBase()).filter((s) => !s.anonimizado).map((s) => ({
     id: s.id,
     nombre: s.nombre,
     apellido: s.apellido,

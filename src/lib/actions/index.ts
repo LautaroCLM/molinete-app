@@ -39,6 +39,8 @@ import {
 const ERRORES: Record<string, string> = {
   SIN_SESION: "Tu sesión venció. Volvé a ingresar.",
   GIMNASIO_SUSPENDIDO: "El acceso de tu gimnasio está suspendido.",
+  SOCIO_ANONIMIZADO: "Los datos de este socio ya fueron borrados.",
+  CONFIRMACION_INVALIDA: "Escribí BORRAR para confirmar.",
   SIN_CAJA: "No tenés una caja abierta. Abrí la caja antes de cobrar.",
   CAJA_YA_ABIERTA: "Ya tenés una caja abierta.",
   CAJA_INEXISTENTE: "La caja ya está cerrada o no existe.",
@@ -351,6 +353,20 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
+/** Borra los datos personales de un socio a pedido suyo (Ley 25.326). Solo el dueño; irreversible. */
+export async function borrarDatosSocio(socioId: string, confirmacion: string): Promise<ResultadoAccion> {
+  try {
+    await exigir("socios.eliminar")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("socio_anonimizar", { p_socio: socioId, p_confirmacion: confirmacion })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 /** Código de alta (6 números, 48 h) para que el socio elija su PIN. Si ya tenía PIN, se lo restablece. */
 export async function generarCodigoApp(socioId: string): Promise<ResultadoAccion<{ codigo: string }>> {
   let codigo: string

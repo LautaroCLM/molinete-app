@@ -286,7 +286,12 @@ export function IngresoQR({
               {pendiente ? "Registrando…" : "Registrar ingreso"}
             </Button>
             <p className="mt-auto pt-10 text-center text-xs text-muted-foreground">
-              Solo guardamos en este celular un código para reconocerte. No se registran pagos.
+              Solo guardamos en este celular un código para reconocerte. No se registran pagos. Tus datos los usa el gimnasio solo para gestionar tu
+              membresía:{" "}
+              <a href="/privacidad" target="_blank" className="underline underline-offset-4">
+                política de privacidad
+              </a>
+              .
             </p>
           </form>
         )}

@@ -81,6 +81,8 @@ export interface Socio {
   clasesRestantes: number | null
   activo: boolean
   ultimaAsistencia: string | null
+  /** Sus datos personales se borraron a pedido (Ley 25.326): la fila queda solo para pagos y asistencias. */
+  anonimizado?: boolean
 }
 
 export type EstadoCuota = "al_dia" | "por_vencer" | "en_gracia" | "vencido" | "por_clase" | "inactivo"
