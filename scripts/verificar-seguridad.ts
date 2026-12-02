@@ -659,6 +659,50 @@ async function main() {
   chequeo("sin sesión no se puede guardar un ejercicio", !!(await anon.rpc("guardar_ejercicio_biblioteca", { p_nombre: "Ejercicio Anon E2E", p_grupo: "", p_video: "", p_musculo: "pecho" })).error)
   await admin.from("biblioteca_ejercicios").delete().ilike("nombre", "%E2E")
 
+  console.log("\nQR rotativo (pantalla del gimnasio)")
+  const tokenQRr = (await admin.from("gyms").select("qr_token").eq("id", gymDemo.id).single()).data!.qr_token
+  type RQ = { ok?: boolean; error?: string; dispositivo?: string }
+  const vincQR = async (codigo?: string) => (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: "40112908", ...(codigo ? { p_codigo: codigo } : {}) })).data as unknown as RQ
+  const ingQR = async (disp: string, codigo?: string) => (await anon.rpc("qr_ingresar", { p_token: tokenQRr, p_dispositivo: disp, ...(codigo ? { p_codigo: codigo } : {}) })).data as unknown as RQ
+  chequeo("recepción no puede cambiar el modo del QR", (((await sofia.from("gyms").update({ qr_modo: "pantalla" }).eq("id", gymDemo.id).select("id")).data) ?? []).length === 0)
+  const aPantalla = await dueno.from("gyms").update({ qr_modo: "pantalla" }).eq("id", gymDemo.id).select("qr_modo")
+  chequeo("el dueño pasa el QR a modo pantalla", !aPantalla.error && aPantalla.data?.[0]?.qr_modo === "pantalla", aPantalla.error?.message)
+  try {
+    chequeo("sin sesión no se puede pedir el código de la pantalla", !!(await anon.rpc("qr_codigo_pantalla")).error)
+    const pant = (await sofia.rpc("qr_codigo_pantalla")).data as unknown as { codigo?: string; token?: string; restan?: number }
+    chequeo("recepción ve el QR vigente con su código", /^[0-9a-f]{10}$/.test(pant?.codigo ?? "") && pant?.token === tokenQRr && Number(pant?.restan) > 0 && Number(pant?.restan) <= 30)
+    chequeo("el secreto de los códigos no se puede leer", ((await dueno.from("gym_qr_secretos" as never).select("*")).data ?? []).length === 0)
+    chequeo("en modo pantalla, el cartel fijo (sin código) no registra", (await vincQR()).error === "QR_VENCIDO")
+    chequeo("un código inventado tampoco", (await vincQR("0123456789")).error === "QR_VENCIDO")
+    const conCodigo = await vincQR(pant.codigo)
+    chequeo("con el código de la pantalla registra el ingreso", conCodigo.ok === true && !!conCodigo.dispositivo)
+    if (conCodigo.dispositivo) {
+      chequeo("un celular ya vinculado también necesita el código", (await ingQR(conCodigo.dispositivo)).error === "QR_VENCIDO")
+      chequeo("y con el código entra", (await ingQR(conCodigo.dispositivo, pant.codigo)).ok === true)
+    }
+  } finally {
+    await admin.from("gyms").update({ qr_modo: "fijo" }).eq("id", gymDemo.id)
+  }
+  const dispFijo = (await vincQR()).dispositivo
+  chequeo("vuelto al cartel fijo, se registra sin código", !!dispFijo)
+  await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+
+  console.log("\nSuspensión de gimnasios")
+  chequeo("el dueño no puede suspender ni reactivar su gimnasio", !!(await dueno.from("gyms").update({ suspendido: false }).eq("id", gymDemo.id)).error)
+  await admin.from("gyms").update({ suspendido: true }).eq("id", gymDemo.id)
+  try {
+    chequeo("suspendido, el personal no ve socios", ((await dueno.from("socios").select("id").limit(1)).data ?? []).length === 0)
+    chequeo("ni ve su gimnasio", ((await sofia.from("gyms").select("id")).data ?? []).length === 0)
+    const ventaSusp = await sofia.rpc("vender", { p_items: [{ productoId: prodV.id, cantidad: 1 }], p_medio: "efectivo" })
+    chequeo("ni puede vender (lo frena la base)", !!ventaSusp.error && ventaSusp.error.message.includes("GIMNASIO_SUSPENDIDO"), ventaSusp.error?.message)
+    chequeo("la app sabe que está suspendido para avisarle", (await dueno.rpc("gimnasio_suspendido")).data === true)
+    chequeo("el QR de los socios queda pausado", ((await anon.rpc("qr_gimnasio", { p_token: tokenQRr })).data ?? [])[0]?.activo === false && (await vincQR()).error === "QR_INACTIVO")
+  } finally {
+    await admin.from("gyms").update({ suspendido: false }).eq("id", gymDemo.id)
+  }
+  chequeo("reactivado, todo vuelve a funcionar", ((await dueno.from("socios").select("id").limit(1)).data ?? []).length === 1 && (await dueno.rpc("gimnasio_suspendido")).data === false)
+  await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+
   // Limpieza del gimnasio de prueba
   if (nuevo.data) await admin.from("gyms").delete().eq("id", nuevo.data)
   const u = (await otro.auth.getUser()).data.user

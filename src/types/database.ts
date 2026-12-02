@@ -191,16 +191,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"gyms": {
+                },"gym_qr_secretos": {
                   Row: {
-                    "color_acento": string | null,"created_at": string,"dias_gracia": number,"dias_inactividad": number,"direccion": string,"email": string,"id": string,"localidad": string,"logo_url": string | null,"msg_bienvenida": string | null,"msg_por_vencer": string | null,"msg_vencida": string | null,"nombre": string,"qr_activo": boolean,"qr_token": string,"telefono": string,"venc_dia": number,"venc_dias": number,"venc_tipo": string,"zona_horaria": string
+                    "gym_id": string,"secreto": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_acento"?: string | null,"created_at"?: string,"dias_gracia"?: number,"dias_inactividad"?: number,"direccion"?: string,"email"?: string,"id"?: string,"localidad"?: string,"logo_url"?: string | null,"msg_bienvenida"?: string | null,"msg_por_vencer"?: string | null,"msg_vencida"?: string | null,"nombre": string,"qr_activo"?: boolean,"qr_token"?: string,"telefono"?: string,"venc_dia"?: number,"venc_dias"?: number,"venc_tipo"?: string,"zona_horaria"?: string
+                    "gym_id": string,"secreto"?: string
                   }
                   Update: {
-                    "color_acento"?: string | null,"created_at"?: string,"dias_gracia"?: number,"dias_inactividad"?: number,"direccion"?: string,"email"?: string,"id"?: string,"localidad"?: string,"logo_url"?: string | null,"msg_bienvenida"?: string | null,"msg_por_vencer"?: string | null,"msg_vencida"?: string | null,"nombre"?: string,"qr_activo"?: boolean,"qr_token"?: string,"telefono"?: string,"venc_dia"?: number,"venc_dias"?: number,"venc_tipo"?: string,"zona_horaria"?: string
+                    "gym_id"?: string,"secreto"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_qr_secretos_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: true
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gyms": {
+                  Row: {
+                    "color_acento": string | null,"created_at": string,"dias_gracia": number,"dias_inactividad": number,"direccion": string,"email": string,"id": string,"localidad": string,"logo_url": string | null,"msg_bienvenida": string | null,"msg_por_vencer": string | null,"msg_vencida": string | null,"nombre": string,"qr_activo": boolean,"qr_modo": string,"qr_token": string,"suspendido": boolean,"suspendido_en": string | null,"suspendido_motivo": string | null,"telefono": string,"venc_dia": number,"venc_dias": number,"venc_tipo": string,"zona_horaria": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color_acento"?: string | null,"created_at"?: string,"dias_gracia"?: number,"dias_inactividad"?: number,"direccion"?: string,"email"?: string,"id"?: string,"localidad"?: string,"logo_url"?: string | null,"msg_bienvenida"?: string | null,"msg_por_vencer"?: string | null,"msg_vencida"?: string | null,"nombre": string,"qr_activo"?: boolean,"qr_modo"?: string,"qr_token"?: string,"suspendido"?: boolean,"suspendido_en"?: string | null,"suspendido_motivo"?: string | null,"telefono"?: string,"venc_dia"?: number,"venc_dias"?: number,"venc_tipo"?: string,"zona_horaria"?: string
+                  }
+                  Update: {
+                    "color_acento"?: string | null,"created_at"?: string,"dias_gracia"?: number,"dias_inactividad"?: number,"direccion"?: string,"email"?: string,"id"?: string,"localidad"?: string,"logo_url"?: string | null,"msg_bienvenida"?: string | null,"msg_por_vencer"?: string | null,"msg_vencida"?: string | null,"nombre"?: string,"qr_activo"?: boolean,"qr_modo"?: string,"qr_token"?: string,"suspendido"?: boolean,"suspendido_en"?: string | null,"suspendido_motivo"?: string | null,"telefono"?: string,"venc_dia"?: number,"venc_dias"?: number,"venc_tipo"?: string,"zona_horaria"?: string
                   }
                   Relationships: [
                     
@@ -695,6 +715,12 @@ isOneToOne: false
 "_qr_auth_pin":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
+"_qr_codigo":
+{ Args: { "p_gym": string,"p_ventana": number }; Returns: string
+                           },
+"_qr_codigo_valido":
+{ Args: { "p_codigo": string,"p_gym": Omit<Database["public"]['Tables']["gyms"]['Row'], Database["public"]['Tables']["gyms"]['ComputedFields']> }; Returns: boolean
+                           },
 "_qr_perfil":
 { Args: { "p_socio": string }; Returns: Json
                            },
@@ -775,6 +801,9 @@ isOneToOne: false
 "es_superadmin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"gimnasio_suspendido":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "guardar_ejercicio_biblioteca":
 { Args: { "p_grupo": string,"p_musculo"?: string,"p_nombre": string,"p_video": string }; Returns: string
                            },
@@ -800,6 +829,9 @@ isOneToOne: false
 "qr_biblioteca":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
+"qr_codigo_pantalla":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "qr_desvincular":
 { Args: { "p_dispositivo": string }; Returns: undefined
                            },
@@ -815,7 +847,7 @@ isOneToOne: false
             }[]
                            },
 "qr_ingresar":
-{ Args: { "p_dispositivo": string,"p_token": string }; Returns: Json
+{ Args: { "p_codigo"?: string,"p_dispositivo": string,"p_token": string }; Returns: Json
                            },
 "qr_perfil":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
@@ -848,7 +880,7 @@ isOneToOne: false
 { Args: { "p_dias"?: number,"p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_vincular":
-{ Args: { "p_dni": string,"p_token": string }; Returns: Json
+{ Args: { "p_codigo"?: string,"p_dni": string,"p_token": string }; Returns: Json
                            },
 "quitar_rutina":
 { Args: { "p_rutina": string,"p_socio": string }; Returns: undefined

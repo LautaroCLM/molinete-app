@@ -29,13 +29,14 @@ export interface GimnasioResumen {
   usuariosActivos: number
   socios: number
   ultimoAcceso: string | null
+  suspendido: boolean
 }
 
 export async function listarGimnasios(): Promise<GimnasioResumen[]> {
   await exigirSuperadmin()
   const sa = supabaseAdmin()
   const [{ data: gyms, error }, { data: perfiles }] = await Promise.all([
-    sa.from("gyms").select("id, nombre, localidad, created_at").order("created_at", { ascending: false }),
+    sa.from("gyms").select("id, nombre, localidad, created_at, suspendido").order("created_at", { ascending: false }),
     sa.from("perfiles").select("gym_id, activo, ultimo_acceso"),
   ])
   if (error) throw error
@@ -54,6 +55,7 @@ export async function listarGimnasios(): Promise<GimnasioResumen[]> {
       usuariosActivos: propios.filter((p) => p.activo).length,
       socios: socios[i].count ?? 0,
       ultimoAcceso: accesos.at(-1) ?? null,
+      suspendido: g.suspendido,
     }
   })
 }

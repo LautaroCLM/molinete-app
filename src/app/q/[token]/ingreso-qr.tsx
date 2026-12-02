@@ -77,7 +77,22 @@ export interface MarcaGym {
   bienvenida: string | null
 }
 
-export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: string; gymId: string; gymNombre: string; modoApp: boolean; marca: MarcaGym }) {
+export function IngresoQR({
+  token,
+  gymId,
+  gymNombre,
+  modoApp,
+  codigo,
+  marca,
+}: {
+  token: string
+  gymId: string
+  gymNombre: string
+  modoApp: boolean
+  /** Código del QR rotativo (pantalla del gimnasio); null con el cartel fijo. */
+  codigo: string | null
+  marca: MarcaGym
+}) {
   const [vista, setVista] = useState<Vista>({ tipo: "cargando" })
   const [pendiente, start] = useTransition()
 
@@ -120,7 +135,7 @@ export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: 
         vigente = false
       }
     }
-    const tarea = disp ? ingresarConDispositivo(token, disp) : Promise.resolve(null)
+    const tarea = disp ? ingresarConDispositivo(token, disp, codigo) : Promise.resolve(null)
     tarea.then((r) => {
       if (!vigente) return
       if (r) mostrar(r)
@@ -130,7 +145,7 @@ export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: 
       vigente = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, gymId, modoApp])
+  }, [token, gymId, modoApp, codigo])
 
   /** Si el celular ya no está vinculado (p. ej. el gimnasio restableció el PIN), vuelve a pedir el DNI. */
   function sesionPerdida() {
@@ -244,7 +259,7 @@ export function IngresoQR({ token, gymId, gymNombre, modoApp, marca }: { token: 
             onSubmit={(e) => {
               e.preventDefault()
               const dni = String(new FormData(e.currentTarget).get("dni") ?? "")
-              start(async () => mostrar(await ingresarConDni(token, dni)))
+              start(async () => mostrar(await ingresarConDni(token, dni, codigo)))
             }}
           >
             <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight">Registrá tu ingreso</h1>

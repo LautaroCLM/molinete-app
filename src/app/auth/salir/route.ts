@@ -6,5 +6,6 @@ export async function GET(request: NextRequest) {
   const sb = await supabaseServer()
   await sb.auth.signOut()
   const motivo = request.nextUrl.searchParams.get("motivo")
-  return NextResponse.redirect(new URL(motivo === "inactivo" || motivo === "singym" ? `/login?aviso=${motivo}` : "/login", request.nextUrl))
+  const conAviso = motivo === "inactivo" || motivo === "singym" || motivo === "suspendido"
+  return NextResponse.redirect(new URL(conAviso ? `/login?aviso=${motivo}` : "/login", request.nextUrl))
 }

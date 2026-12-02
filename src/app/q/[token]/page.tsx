@@ -33,10 +33,10 @@ export default async function IngresoQRPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ app?: string }>
+  searchParams: Promise<{ app?: string; c?: string }>
 }) {
   const { token } = await params
-  const { app } = await searchParams
+  const { app, c } = await searchParams
   const gym = await gimnasioDelQR(token)
 
   if (!gym)
@@ -52,6 +52,7 @@ export default async function IngresoQRPage({
       gymId={gym.id}
       gymNombre={gym.nombre}
       modoApp={app === "1"}
+      codigo={typeof c === "string" ? c : null}
       marca={{ logoUrl: gym.logo_url, color: gym.color_acento, bienvenida: gym.msg_bienvenida }}
     />
   )

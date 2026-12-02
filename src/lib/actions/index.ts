@@ -11,6 +11,7 @@ import { redirect } from "next/navigation"
 import type { z } from "zod"
 import { supabaseServer } from "@/lib/supabase/server"
 import { getSesion } from "@/lib/data"
+import { qrSvg, urlIngreso } from "@/lib/qr"
 import { puede, type Permiso } from "@/lib/permissions"
 import {
   ajusteStockSchema,
@@ -37,6 +38,7 @@ import {
 // ---------- Utilidades ----------
 const ERRORES: Record<string, string> = {
   SIN_SESION: "Tu sesión venció. Volvé a ingresar.",
+  GIMNASIO_SUSPENDIDO: "El acceso de tu gimnasio está suspendido.",
   SIN_CAJA: "No tenés una caja abierta. Abrí la caja antes de cobrar.",
   CAJA_YA_ABIERTA: "Ya tenés una caja abierta.",
   CAJA_INEXISTENTE: "La caja ya está cerrada o no existe.",
@@ -576,6 +578,38 @@ export async function cambiarEstadoQR(activo: boolean): Promise<ResultadoAccion>
   }
   refrescar()
   return { ok: true }
+}
+
+/** Cartel impreso (QR fijo) o pantalla con QR que cambia cada 30 s. Solo el dueño. */
+export async function cambiarModoQR(modo: "fijo" | "pantalla"): Promise<ResultadoAccion> {
+  if (modo !== "fijo" && modo !== "pantalla") return { ok: false, error: "Modo inválido." }
+  try {
+    const { gym } = await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.from("gyms").update({ qr_modo: modo }).eq("id", gym.id)
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export type PantallaQR = { svg: string; restan: number; modo: "fijo" | "pantalla"; activo: boolean }
+
+/** QR vigente para la pantalla del gimnasio (cualquier usuario del personal). */
+export async function pantallaQR(): Promise<ResultadoAccion<PantallaQR>> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { data, error } = await sb.rpc("qr_codigo_pantalla")
+    if (error || !data) return { ok: false, error: error ? traducir(error) : "No se pudo generar el QR." }
+    const d = data as { token: string; codigo: string; restan: number; modo: "fijo" | "pantalla"; activo: boolean }
+    const url = `${await urlIngreso(d.token)}?c=${d.codigo}`
+    return { ok: true, data: { svg: await qrSvg(url), restan: Number(d.restan), modo: d.modo, activo: d.activo } }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
 }
 
 export async function regenerarQR(): Promise<ResultadoAccion> {

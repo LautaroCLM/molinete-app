@@ -4,7 +4,7 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 
 ## Implementado
 - **Panel** (dueño y recepción): inicio, socios, asistencias, caja, inventario, reportes (solo dueño) y configuración (solo dueño). Modo claro y oscuro, desktop-first, preparado para PWA (manifest e ícono).
-- **Base de datos** (Supabase): esquema multi-gimnasio con RLS, reglas de dinero y stock en funciones SQL atómicas, auditoría automática. Migraciones en `supabase/migrations` (24, todas aplicadas en local y en la nube).
+- **Base de datos** (Supabase): esquema multi-gimnasio con RLS, reglas de dinero y stock en funciones SQL atómicas, auditoría automática. Migraciones en `supabase/migrations` (25, todas aplicadas en local y en la nube).
 - **Autenticación**: login, recuperación de contraseña, invitación de usuarios por email. **Sin registro público**: el administrador de la plataforma crea gimnasios, dueños y empleados (con contraseña) desde el panel `/admin`; el dueño no crea usuarios, solo los ve y los desactiva.
 - **Ingreso con QR**: página pública `/q/<token>`, celular recordado, solo nombre de pila y estado de cuota; configuración y cartel imprimible (con el logo del gimnasio) en Configuración → Ingreso con QR.
 - **Accesibilidad**: pantallas del socio y selector de ejercicios auditados con axe (sin violaciones en celular, tema oscuro y claro), objetivos táctiles de 40 px o más y foco atrapado en los diálogos.
@@ -30,6 +30,8 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 - **Productos para el socio**: escena 2D de heladera y mostrador en su celular, solo precios (sin compra). El dueño elige qué productos se ven y dónde están (`productos.visible_socios`, `ubicacion`); `qr_productos` nunca devuelve costo ni stock.
 - **Endurecimiento de seguridad** (análisis del 2026-12-02): recepción no puede leer el costo de los productos (solo el dueño, con `productos_costos`); el personal solo escribe las columnas de `gyms` y `perfiles` que usa la app; el logo tiene que ser el del Storage propio; el primer PIN del socio exige un código de alta de recepción; los anónimos no pueden llamar a las funciones del personal.
 - **Pantallas de error** propias (panel, app del socio y error global) con "Reintentar".
+- **QR rotativo**: además del cartel fijo, el gimnasio puede mostrar en una tablet o TV (`/pantalla-qr`) un QR que cambia cada 30 s; en ese modo el ingreso exige un código de los últimos ~3,5 minutos (HMAC con secreto por gimnasio). Se elige en Configuración → Ingreso con QR.
+- **Suspensión de gimnasios** (administrador de la plataforma, en `/admin/<id>`): suspendido, su personal no ve ni escribe nada (RLS y funciones) y ve un aviso al ingresar; el QR queda pausado. Los datos se conservan.
 - **CI en GitHub Actions** (`.github/workflows/ci.yml`): typecheck y lint en cada push a `main`.
 
 ## Publicación
@@ -49,10 +51,8 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 - Dominio propio (hoy `molinete-pi.vercel.app`); al cambiarlo, actualizar `site_url` en `config.toml` y aplicarlo.
 - El freno de intentos del QR es por gimnasio, no por IP.
 - Pendientes del análisis del 2026-12-02 (requieren decisión de producto):
-  - QR fijo: se puede marcar asistencia desde cualquier lado o por otro socio con su DNI (opciones: QR rotativo en pantalla, o recepción escanea al socio).
   - Publicación desde la PC con `vercel deploy` (sube archivos locales, no el commit): conviene conectar Vercel al repo de GitHub.
   - Sin monitoreo de errores en producción.
-  - La plataforma no puede suspender un gimnasio (no hay estado de suscripción en `gyms`).
   - El administrador elige la contraseña del dueño al dar el alta; no hay doble factor.
   - Ley 25.326: falta borrar o anonimizar un socio a pedido, y una política de privacidad.
   - El panel carga todos los socios (con DNI) en cada pantalla: revisar al pasar de ~2.000 socios.

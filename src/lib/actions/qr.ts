@@ -30,6 +30,7 @@ export type ResultadoQR =
 const MENSAJES: Record<string, string> = {
   QR_INVALIDO: "Este QR ya no funciona. Pedí el nuevo en recepción.",
   QR_INACTIVO: "El ingreso con QR está pausado. Avisá en recepción que llegaste.",
+  QR_VENCIDO: "Este QR ya cambió. Escaneá de nuevo el que está en la pantalla del gimnasio.",
   NO_ENCONTRADO: "No encontramos ese DNI. Revisalo o consultá en recepción.",
   DEMASIADOS_INTENTOS: "Hubo demasiados intentos. Esperá unos minutos o avisá en recepción.",
   DISPOSITIVO_DESCONOCIDO: "Necesitamos tu DNI de nuevo.",
@@ -107,20 +108,23 @@ function traducir(r: Crudo | null): ResultadoQR {
   }
 }
 
-export async function ingresarConDni(token: string, dni: string): Promise<ResultadoQR> {
+/** Código del QR rotativo (viene en la URL de la pantalla del gimnasio); en modo cartel fijo no hace falta. */
+const codigoQR = (c?: string | null) => (c && /^[0-9a-f]{10}$/.test(c) ? c : undefined)
+
+export async function ingresarConDni(token: string, dni: string, codigo?: string | null): Promise<ResultadoQR> {
   const limpio = dni.replace(/\D/g, "")
   if (limpio.length < 7 || limpio.length > 8) return { ok: false, codigo: "DNI", mensaje: "Ingresá tu DNI sin puntos (7 u 8 números)." }
   const sb = await supabaseServer()
-  const { data, error } = await sb.rpc("qr_vincular", { p_token: token, p_dni: limpio })
+  const { data, error } = await sb.rpc("qr_vincular", { p_token: token, p_dni: limpio, p_codigo: codigoQR(codigo) })
   if (error) return traducir(null)
   revalidatePath("/", "layout")
   return traducir(data as unknown as Crudo)
 }
 
-export async function ingresarConDispositivo(token: string, dispositivo: string): Promise<ResultadoQR> {
+export async function ingresarConDispositivo(token: string, dispositivo: string, codigo?: string | null): Promise<ResultadoQR> {
   if (!/^[0-9a-f-]{36}$/i.test(dispositivo)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
   const sb = await supabaseServer()
-  const { data, error } = await sb.rpc("qr_ingresar", { p_token: token, p_dispositivo: dispositivo })
+  const { data, error } = await sb.rpc("qr_ingresar", { p_token: token, p_dispositivo: dispositivo, p_codigo: codigoQR(codigo) })
   if (error) return traducir(null)
   revalidatePath("/", "layout")
   return traducir(data as unknown as Crudo)

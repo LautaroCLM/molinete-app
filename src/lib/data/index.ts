@@ -73,7 +73,10 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   if (!perfil || !perfil.gym) {
     // El administrador de la plataforma no tiene gimnasio: va a su panel.
     const { data: esAdmin } = await sb.rpc("es_superadmin")
-    redirect(esAdmin === true ? "/admin" : "/auth/salir?motivo=singym")
+    if (esAdmin === true) redirect("/admin")
+    // Gimnasio suspendido por la plataforma: la base ya no le muestra nada; se explica en el login.
+    const { data: suspendido } = await sb.rpc("gimnasio_suspendido")
+    redirect(suspendido === true ? "/auth/salir?motivo=suspendido" : "/auth/salir?motivo=singym")
   }
   if (!perfil.activo) redirect("/auth/salir?motivo=inactivo")
 
@@ -702,7 +705,7 @@ export type { Gym }
 export async function getConfigQR() {
   const sb = await db()
   const { gym } = await getSesion()
-  const { data, error } = await sb.from("gyms").select("qr_token, qr_activo").eq("id", gym.id).single()
+  const { data, error } = await sb.from("gyms").select("qr_token, qr_activo, qr_modo").eq("id", gym.id).single()
   if (error) throw error
   const hoy = startOfDay(new Date())
   const { count } = await sb
@@ -710,5 +713,5 @@ export async function getConfigQR() {
     .select("id", { count: "exact", head: true })
     .eq("origen", "qr")
     .gte("fecha", hoy.toISOString())
-  return { token: data.qr_token, activo: data.qr_activo, ingresosHoy: count ?? 0 }
+  return { token: data.qr_token, activo: data.qr_activo, modo: data.qr_modo as "fijo" | "pantalla", ingresosHoy: count ?? 0 }
 }

@@ -7,6 +7,7 @@ const AVISOS: Record<string, string> = {
   inactivo: "Tu usuario fue desactivado. Hablá con el dueño del gimnasio.",
   singym: "Tu usuario no está asociado a ningún gimnasio. Pedile el acceso a quien te dio el servicio.",
   enlace: "El enlace venció o ya se usó. Pedí uno nuevo.",
+  suspendido: "El acceso de tu gimnasio está suspendido. El dueño tiene que comunicarse con Molinete para reactivarlo.",
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ volver?: string; aviso?: string }> }) {

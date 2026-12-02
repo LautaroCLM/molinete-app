@@ -6,6 +6,7 @@ import { getGimnasioAdmin } from "@/lib/data/admin"
 import { fecha, num } from "@/lib/format"
 import type { Rol } from "@/types/domain"
 import { UsuariosAdmin } from "./usuarios-admin"
+import { SuspensionAdmin } from "./suspension-admin"
 
 export default async function GimnasioAdminPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -39,6 +40,7 @@ export default async function GimnasioAdminPage({ params }: { params: Promise<{ 
             ))}
           </dl>
         </Panel>
+        <SuspensionAdmin gymId={gym.id} nombre={gym.nombre} suspendido={gym.suspendido} motivo={gym.suspendido_motivo} desde={gym.suspendido_en} />
         <UsuariosAdmin
           gymId={gym.id}
           usuarios={usuarios.map((u) => ({

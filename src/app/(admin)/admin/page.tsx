@@ -46,6 +46,7 @@ export default async function AdminPage() {
                     <Link href={`/admin/${g.id}`} className="font-semibold hover:underline">
                       {g.nombre}
                     </Link>
+                    {g.suspendido && <span className="ml-2 rounded-full bg-bad-soft px-2 py-0.5 text-xs font-semibold text-bad">Suspendido</span>}
                     {g.localidad && <p className="text-xs text-muted-foreground">{g.localidad}</p>}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{num(g.socios)}</TableCell>

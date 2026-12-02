@@ -122,6 +122,20 @@ export async function restablecerContrasenaAdmin(usuarioId: string, datos: unkno
   return { ok: true }
 }
 
+/** Suspende o reactiva un gimnasio: suspendido, su personal no puede entrar y el QR queda pausado. Los datos no se tocan. */
+export async function cambiarSuspensionAdmin(gymId: string, suspendido: boolean, motivo = ""): Promise<ResultadoAccion> {
+  await exigirSuperadmin()
+  const m = motivo.trim().slice(0, 200)
+  const { error } = await supabaseAdmin()
+    .from("gyms")
+    .update({ suspendido, suspendido_motivo: suspendido ? m || null : null, suspendido_en: suspendido ? new Date().toISOString() : null })
+    .eq("id", gymId)
+  if (error) return { ok: false, error: "No se pudo actualizar el gimnasio." }
+  revalidatePath("/admin")
+  revalidatePath(`/admin/${gymId}`)
+  return { ok: true }
+}
+
 export async function cambiarEstadoUsuarioAdmin(gymId: string, usuarioId: string, activo: boolean): Promise<ResultadoAccion> {
   await exigirSuperadmin()
   const { error } = await supabaseAdmin().from("perfiles").update({ activo }).eq("id", usuarioId).eq("gym_id", gymId)
