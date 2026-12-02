@@ -84,6 +84,42 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   return { usuario: mapUsuario(resto), gym: mapGym(gym) }
 })
 
+// ---------- Aumentos de precios ----------
+/** Aplica los aumentos programados que ya llegaron a su fecha (una vez por pedido; sin nada pendiente no hace nada). */
+export const ponerPreciosAlDia = cache(async () => {
+  const sb = await db()
+  await sb.rpc("aplicar_aumentos_pendientes")
+})
+
+export interface AumentoPrecios {
+  id: string
+  porcentaje: number
+  redondeo: number
+  planes: string[]
+  categorias: string[]
+  desde: string
+  estado: "pendiente" | "aplicado" | "cancelado"
+  resumen: string | null
+  aplicadoEn: string | null
+}
+
+/** Aumentos pendientes y los últimos aplicados o cancelados (solo el dueño los ve). */
+export async function getAumentos(): Promise<AumentoPrecios[]> {
+  const sb = await db()
+  const filas = chequear(await sb.from("aumentos_precios").select("*").order("created_at", { ascending: false }).limit(20))
+  return filas.map((a) => ({
+    id: a.id,
+    porcentaje: Number(a.porcentaje),
+    redondeo: a.redondeo,
+    planes: a.planes,
+    categorias: a.categorias,
+    desde: a.aplicar_desde,
+    estado: a.estado as AumentoPrecios["estado"],
+    resumen: a.resumen,
+    aplicadoEn: a.aplicado_en,
+  }))
+}
+
 // ---------- Planes ----------
 export const getPlanes = cache(async (): Promise<Plan[]> => {
   const sb = await db()

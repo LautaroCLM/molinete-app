@@ -26,6 +26,21 @@ export const socioSchema = z.object({
 })
 export type SocioInput = z.input<typeof socioSchema>
 
+/** Aumento masivo de precios (planes y categorías de productos), ahora o desde una fecha. */
+export const aumentoSchema = z
+  .object({
+    porcentaje: z.coerce
+      .number({ error: "Ingresá el porcentaje." })
+      .min(-50, "El porcentaje va de -50 % a 200 %.")
+      .max(200, "El porcentaje va de -50 % a 200 %.")
+      .refine((n) => n !== 0, "El porcentaje no puede ser 0."),
+    redondeo: z.coerce.number().refine((n) => [1, 10, 50, 100, 500, 1000].includes(n), "Elegí el redondeo."),
+    planes: z.array(z.string().uuid()),
+    categorias: z.array(z.enum(["bebidas", "suplementos", "snacks", "merchandising", "accesorios"])),
+    desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí la fecha."),
+  })
+  .refine((d) => d.planes.length + d.categorias.length > 0, { message: "Elegí al menos un plan o una categoría de productos.", path: ["planes"] })
+
 const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()
 /** Filas de la importación desde Excel (ya revisadas en la vista previa; la base vuelve a validar). */
 export const importacionSchema = z

@@ -81,6 +81,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"aumentos_precios": {
+                  Row: {
+                    "aplicado_en": string | null,"aplicar_desde": string,"categorias": (string)[],"creado_por": string | null,"created_at": string,"estado": string,"gym_id": string,"id": string,"planes": (string)[],"porcentaje": number,"redondeo": number,"resumen": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aplicado_en"?: string | null,"aplicar_desde": string,"categorias"?: (string)[],"creado_por"?: string | null,"created_at"?: string,"estado"?: string,"gym_id": string,"id"?: string,"planes"?: (string)[],"porcentaje": number,"redondeo": number,"resumen"?: string | null
+                  }
+                  Update: {
+                    "aplicado_en"?: string | null,"aplicar_desde"?: string,"categorias"?: (string)[],"creado_por"?: string | null,"created_at"?: string,"estado"?: string,"gym_id"?: string,"id"?: string,"planes"?: (string)[],"porcentaje"?: number,"redondeo"?: number,"resumen"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aumentos_precios_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aumentos_precios_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"biblioteca_ejercicios": {
                   Row: {
                     "created_at": string,"grupo": string,"gym_id": string,"id": string,"musculo": string | null,"nombre": string,"video_url": string
@@ -729,8 +755,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_caja_abierta":
+            "_aplicar_aumentos":
+{ Args: { "p_gym": string }; Returns: number
+                           },
+"_caja_abierta":
 { Args: { "p_usuario": string }; Returns: string
+                           },
+"_precio_aumentado":
+{ Args: { "p_porcentaje": number,"p_precio": number,"p_redondeo": number }; Returns: number
                            },
 "_qr_auth_pin":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
@@ -786,6 +818,9 @@ isOneToOne: false
 "anular_movimiento":
 { Args: { "p_motivo": string,"p_movimiento": string }; Returns: undefined
                            },
+"aplicar_aumentos_pendientes":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "archivar_rutina":
 { Args: { "p_activo": boolean,"p_rutina": string }; Returns: undefined
                            },
@@ -799,6 +834,9 @@ isOneToOne: false
                            },
 "calcular_vencimiento":
 { Args: { "p_actual": string,"p_duracion": number,"p_hoy": string,"p_tipo": string,"p_venc_dia": number,"p_venc_dias": number,"p_venc_tipo": string }; Returns: string
+                           },
+"cancelar_aumento":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "cerrar_caja":
 { Args: { "p_caja": string,"p_monto_contado": number,"p_observaciones"?: string }; Returns: number
@@ -848,6 +886,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "costo": number,"id": string
             }[]
+                           },
+"programar_aumento":
+{ Args: { "p_categorias": (string)[],"p_desde": string,"p_planes": (string)[],"p_porcentaje": number,"p_redondeo": number }; Returns: string
                            },
 "qr_biblioteca":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json

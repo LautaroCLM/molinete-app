@@ -4,7 +4,7 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 
 ## Implementado
 - **Panel** (dueño y recepción): inicio, socios, asistencias, caja, inventario, reportes (solo dueño) y configuración (solo dueño). Modo claro y oscuro, desktop-first, preparado para PWA (manifest e ícono).
-- **Base de datos** (Supabase): esquema multi-gimnasio con RLS, reglas de dinero y stock en funciones SQL atómicas, auditoría automática. Migraciones en `supabase/migrations` (28, todas aplicadas en local y en la nube).
+- **Base de datos** (Supabase): esquema multi-gimnasio con RLS, reglas de dinero y stock en funciones SQL atómicas, auditoría automática. Migraciones en `supabase/migrations` (29, todas aplicadas en local y en la nube).
 - **Autenticación**: login, recuperación de contraseña, invitación de usuarios por email. **Sin registro público**: el administrador de la plataforma crea gimnasios, dueños y empleados (con contraseña) desde el panel `/admin`; el dueño no crea usuarios, solo los ve y los desactiva.
 - **Ingreso con QR**: página pública `/q/<token>`, celular recordado, solo nombre de pila y estado de cuota; configuración y cartel imprimible (con el logo del gimnasio) en Configuración → Ingreso con QR.
 - **Accesibilidad**: pantallas del socio y selector de ejercicios auditados con axe (sin violaciones en celular, tema oscuro y claro), objetivos táctiles de 40 px o más y foco atrapado en los diálogos.
@@ -35,6 +35,7 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 - **Ley 25.326 (datos personales)**: página pública `/privacidad` (enlazada desde el login, el QR y el perfil del socio) y, en la ficha del socio, "Borrar datos personales" (solo el dueño, irreversible): anonimiza nombre, DNI, contacto y notas, borra celulares, PIN, entrenamientos, rutinas propias y avisos, y quita su nombre del historial; pagos y asistencias quedan sin datos personales. Revisar el texto de la política con un abogado; cada gimnasio debería inscribir su base en el Registro Nacional de Bases de Datos (AAIP).
 - **Monitoreo de errores propio** (sin servicios externos): los errores del servidor (`onRequestError` en `src/instrumentation.ts`) y los que ven los usuarios (pantallas de error → `/api/errores`) se guardan en `errores_app` (máx. 300 por hora, 30 días). Se ven agrupados en `/admin/errores`, con el conteo de las últimas 24 h en `/admin`.
 - **Importar socios desde Excel** (solo el dueño, Socios → Importar): .xlsx o .csv con plantilla descargable; reconoce encabezados comunes ("Apellido y Nombre", "Nro. Documento", "Celular", "Vto."…), muestra una vista previa (listos, ya cargados, repetidos, con error) y deja asignar un plan a los que no coinciden. `importar_socios` es todo o nada, hasta 2000 por vez, y saltea los DNI existentes sin pisarlos.
+- **Aumento masivo de precios** (solo el dueño, Configuración → Aumento de precios): porcentaje (de -50 % a 200 %) con redondeo, sobre los planes y categorías de productos elegidos, ahora o desde una fecha, con vista previa. Los programados (`aumentos_precios`) se aplican solos el primer uso del sistema de ese día (layout del panel y `qr_productos`), en la zona horaria del gimnasio; se pueden cancelar mientras estén pendientes.
 - **CI en GitHub Actions** (`.github/workflows/ci.yml`): typecheck y lint en cada push a `main`.
 
 ## Publicación

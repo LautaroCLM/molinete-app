@@ -17,6 +17,7 @@ import { puede, type Permiso } from "@/lib/permissions"
 import {
   ajusteStockSchema,
   importacionSchema,
+  aumentoSchema,
   anulacionSchema,
   aperturaCajaSchema,
   cierreCajaSchema,
@@ -44,6 +45,8 @@ const ERRORES: Record<string, string> = {
   SOCIO_ANONIMIZADO: "Los datos de este socio ya fueron borrados.",
   CONFIRMACION_INVALIDA: "Escribí BORRAR para confirmar.",
   IMPORTACION_INVALIDA: "Hay datos inválidos en el archivo.",
+  AUMENTO_INVALIDO: "Revisá los datos del aumento.",
+  AUMENTO_INEXISTENTE: "Ese aumento ya no está pendiente.",
   SIN_CAJA: "No tenés una caja abierta. Abrí la caja antes de cobrar.",
   CAJA_YA_ABIERTA: "Ya tenés una caja abierta.",
   CAJA_INEXISTENTE: "La caja ya está cerrada o no existe.",
@@ -69,7 +72,7 @@ function traducir(error: { message?: string; code?: string; details?: string | n
     return "Ese dato ya existe."
   }
   if (error.code === "42501") return ERRORES.SIN_PERMISO
-  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA")) && error.details) return error.details
+  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO")) && error.details) return error.details
   const clave = Object.keys(ERRORES).find((k) => msg.includes(k))
   if (clave === "SIN_STOCK" && error.details) return `${ERRORES.SIN_STOCK} de ${error.details}.`
   return clave ? ERRORES[clave] : "Algo salió mal. Probá de nuevo."
@@ -356,6 +359,41 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
+// ---------- Aumento masivo de precios (solo el dueño) ----------
+export async function programarAumento(datos: unknown): Promise<ResultadoAccion> {
+  const r = aumentoSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("programar_aumento", {
+      p_porcentaje: r.data.porcentaje,
+      p_redondeo: r.data.redondeo,
+      p_planes: r.data.planes,
+      p_categorias: r.data.categorias,
+      p_desde: r.data.desde,
+    })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function cancelarAumento(id: string): Promise<ResultadoAccion> {
+  try {
+    await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("cancelar_aumento", { p_id: id })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 // ---------- Importar socios desde Excel (solo el dueño) ----------
 const IMPORTAR_MAX_BYTES = 3 * 1024 * 1024
 

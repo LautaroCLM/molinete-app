@@ -751,6 +751,51 @@ async function main() {
   chequeo("el otro gimnasio no ve los socios importados", ((await otro.from("socios").select("id").in("dni", dnisImp)).data ?? []).length === 0)
   await admin.from("socios").delete().eq("gym_id", gymDemo.id).in("dni", dnisImp)
 
+  console.log("\nAumento masivo de precios")
+  const hoyAumento = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date())
+  const enDias = (d: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(Date.now() + d * 86400e3))
+  const planesAum = (await admin.from("planes").select("id, precio").eq("gym_id", gymDemo.id).gt("precio", 0).limit(2)).data ?? []
+  const prodsAum = (await admin.from("productos").select("id, precio, categoria").eq("gym_id", gymDemo.id).eq("activo", true)).data ?? []
+  const precioPlan = async (id: string) => Number((await admin.from("planes").select("precio").eq("id", id).single()).data!.precio)
+  const aum = (extra: Record<string, unknown> = {}) => ({ p_porcentaje: 10, p_redondeo: 100, p_planes: [planesAum[0].id], p_categorias: [], p_desde: hoyAumento, ...extra })
+  try {
+    {
+      chequeo("recepción no puede aumentar precios", !!(await sofia.rpc("programar_aumento", aum())).error)
+      const cero = await dueno.rpc("programar_aumento", aum({ p_porcentaje: 0 }))
+      chequeo("rechaza un aumento de 0 %, con el motivo", !!cero.error && cero.error.message.includes("AUMENTO_INVALIDO"))
+      chequeo("rechaza una fecha pasada", !!(await dueno.rpc("programar_aumento", aum({ p_desde: enDias(-2) }))).error)
+      const planOtro = (await otro.from("planes").select("id").limit(1).maybeSingle()).data
+      if (planOtro) chequeo("rechaza un plan de otro gimnasio", !!(await dueno.rpc("programar_aumento", aum({ p_planes: [planOtro.id] }))).error)
+      const antes = await precioPlan(planesAum[0].id)
+      const otroPlanAntes = planesAum[1] ? await precioPlan(planesAum[1].id) : null
+      const bebidasAntes = prodsAum.filter((p) => p.categoria === "bebidas")
+      const snacksAntes = prodsAum.filter((p) => p.categoria === "snacks")
+      const ahora = await dueno.rpc("programar_aumento", aum({ p_categorias: ["bebidas"] }))
+      chequeo("el dueño aumenta ahora: se aplica en el momento", !ahora.error, ahora.error?.message)
+      chequeo("el plan elegido sube 10 % redondeado a $ 100", (await precioPlan(planesAum[0].id)) === Math.max(100, Math.round((antes * 1.1) / 100) * 100))
+      if (otroPlanAntes !== null) chequeo("los planes no elegidos no cambian", (await precioPlan(planesAum[1].id)) === otroPlanAntes)
+      const bebidasDespues = (await admin.from("productos").select("id, precio").in("id", bebidasAntes.map((p) => p.id))).data ?? []
+      chequeo("los productos de la categoría elegida suben", bebidasDespues.length > 0 && bebidasDespues.every((p) => Number(p.precio) === Math.max(100, Math.round((Number(bebidasAntes.find((b) => b.id === p.id)!.precio) * 1.1) / 100) * 100)))
+      const snacksDespues = (await admin.from("productos").select("id, precio").in("id", snacksAntes.map((p) => p.id))).data ?? []
+      chequeo("las demás categorías no cambian", snacksDespues.every((p) => Number(p.precio) === Number(snacksAntes.find((b) => b.id === p.id)!.precio)))
+      const despues = await precioPlan(planesAum[0].id)
+      const prog = await dueno.rpc("programar_aumento", aum({ p_desde: enDias(3) }))
+      chequeo("un aumento a futuro queda programado sin tocar precios", !prog.error && (await precioPlan(planesAum[0].id)) === despues)
+      chequeo("recepción no ve los aumentos", ((await sofia.from("aumentos_precios").select("id")).data ?? []).length === 0)
+      chequeo("el dueño los ve", ((await dueno.from("aumentos_precios").select("id").eq("estado", "pendiente")).data ?? []).length >= 1)
+      chequeo("se puede cancelar mientras está pendiente", !(await dueno.rpc("cancelar_aumento", { p_id: prog.data as string })).error)
+      chequeo("y no dos veces", !!(await dueno.rpc("cancelar_aumento", { p_id: prog.data as string })).error)
+      await admin.from("aumentos_precios").insert({ gym_id: gymDemo.id, porcentaje: 10, redondeo: 1, planes: [planesAum[0].id], categorias: [], aplicar_desde: enDias(-1) })
+      const aplicados = await sofia.rpc("aplicar_aumentos_pendientes")
+      chequeo("el día indicado se aplica solo, aunque entre recepción", aplicados.data === 1 && (await precioPlan(planesAum[0].id)) === Math.round(despues * 1.1))
+      chequeo("y no se aplica dos veces", (await sofia.rpc("aplicar_aumentos_pendientes")).data === 0)
+    }
+  } finally {
+    for (const p of planesAum) await admin.from("planes").update({ precio: p.precio }).eq("id", p.id)
+    for (const p of prodsAum) await admin.from("productos").update({ precio: p.precio }).eq("id", p.id)
+    await admin.from("aumentos_precios").delete().eq("gym_id", gymDemo.id)
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)
