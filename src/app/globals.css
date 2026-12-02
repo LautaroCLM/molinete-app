@@ -241,6 +241,23 @@
   from { opacity: 0; transform: translateX(-28px); }
   to { opacity: 1; transform: none; }
 }
+/* Escena de productos del socio (heladera / mostrador) */
+@keyframes puerta-abre {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.06); }
+}
+@keyframes item-cae {
+  from { opacity: 0; transform: translateY(-14px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pista {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 45%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--primary) 0%, transparent); }
+}
+@keyframes precio-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
 
 @layer utilities {
   /* Entrada suave de un bloque */
@@ -248,6 +265,10 @@
   .enter-fade { animation: enter-fade 180ms ease-out both; }
   .prod-next { animation: prod-next 240ms var(--ease-out) both; }
   .prod-prev { animation: prod-prev 240ms var(--ease-out) both; }
+  .puerta-abre { transform-origin: left center; animation: puerta-abre 520ms var(--ease-out) 180ms both; }
+  .item-cae { animation: item-cae 320ms var(--ease-out) both; }
+  .pista { animation: pista 1.6s ease-in-out infinite; }
+  .precio-in { animation: precio-in 220ms var(--ease-out) both; }
   .bar-in { transform-origin: center; animation: bar-in 220ms var(--ease-out) both; }
   /* Hijos que entran en cascada (máx. 12, 45 ms entre cada uno) */
   .stagger > * { animation: enter-up 320ms var(--ease-out) both; }
