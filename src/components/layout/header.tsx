@@ -26,6 +26,7 @@ import { Logo } from "./logo"
 import { SidebarNav, SidebarUsuario } from "./sidebar"
 import { cerrarSesion } from "@/lib/actions"
 import { useBusqueda } from "./command-search"
+import { SelectorSede } from "./selector-sede"
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -54,6 +55,7 @@ export function Header() {
             <span className="truncate text-xs text-muted-foreground">{gym.direccion}</span>
           </div>
         </div>
+        <SelectorSede />
 
         <button
           onClick={abrirBusqueda}

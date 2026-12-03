@@ -49,6 +49,7 @@ export const mapUsuario = (p: Fila<"perfiles">): Usuario => ({
   activo: p.activo,
   invitacionPendiente: p.invitacion_pendiente,
   ultimoAcceso: p.ultimo_acceso,
+  sedeId: p.sede_id,
 })
 
 export const mapPlan = (p: Fila<"planes">): Plan => ({

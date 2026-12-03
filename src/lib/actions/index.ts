@@ -45,6 +45,9 @@ import {
 const ERRORES: Record<string, string> = {
   SIN_SESION: "Tu sesión venció. Volvé a ingresar.",
   GIMNASIO_SUSPENDIDO: "El acceso de tu gimnasio está suspendido.",
+  ELEGI_SEDE: "Elegí una sede arriba (no “Todas”) para hacer esto.",
+  SEDE_INVALIDA: "Revisá los datos de la sede.",
+  SEDE_INEXISTENTE: "Esa sede no existe.",
   SOCIO_ANONIMIZADO: "Los datos de este socio ya fueron borrados.",
   CONFIRMACION_INVALIDA: "Escribí BORRAR para confirmar.",
   IMPORTACION_INVALIDA: "Hay datos inválidos en el archivo.",
@@ -83,7 +86,7 @@ function traducir(error: { message?: string; code?: string; details?: string | n
     return "Ese dato ya existe."
   }
   if (error.code === "42501") return ERRORES.SIN_PERMISO
-  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO") || msg.includes("CLASE_INVALIDA") || msg.includes("RESERVA_")) && error.details) return error.details
+  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO") || msg.includes("CLASE_INVALIDA") || msg.includes("RESERVA_") || msg.includes("SEDE_INVALIDA") || msg.includes("ELEGI_SEDE")) && error.details) return error.details
   const clave = Object.keys(ERRORES).find((k) => msg.includes(k))
   if (clave === "SIN_STOCK" && error.details) return `${ERRORES.SIN_STOCK} de ${error.details}.`
   return clave ? ERRORES[clave] : "Algo salió mal. Probá de nuevo."
@@ -370,6 +373,69 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
+// ---------- Sedes ----------
+/** Sede con la que trabaja el usuario (null = "Todas"). */
+async function sedeActual(sb: Awaited<ReturnType<typeof supabaseServer>>) {
+  const { data } = await sb.rpc("mi_sede")
+  return (data as string | null) ?? null
+}
+
+/** El dueño (o quien no tenga sede fija) elige con qué sede trabaja; null = todas, solo para mirar. */
+export async function elegirSede(sedeId: string | null): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("elegir_sede", { p_sede: sedeId as string })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  revalidatePath("/", "layout")
+  return { ok: true }
+}
+
+export async function guardarSede(datos: { nombre: string; direccion: string }, id?: string): Promise<ResultadoAccion> {
+  const nombre = String(datos?.nombre ?? "").trim()
+  if (nombre.length < 2 || nombre.length > 60) return { ok: false, error: "El nombre de la sede tiene que tener entre 2 y 60 letras." }
+  try {
+    await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("guardar_sede", { p_sede: { id: id ?? "", nombre, direccion: String(datos?.direccion ?? "").trim() } })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function archivarSede(id: string, activo: boolean): Promise<ResultadoAccion> {
+  try {
+    await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("archivar_sede", { p_id: id, p_activo: activo })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+/** Asigna un usuario a una sede (null = todas las sedes). Solo el dueño. */
+export async function asignarSedeUsuario(usuarioId: string, sedeId: string | null): Promise<ResultadoAccion> {
+  try {
+    await exigir("usuarios.gestionar")
+    const sb = await supabaseServer()
+    const { error } = await sb.from("perfiles").update({ sede_id: sedeId }).eq("id", usuarioId)
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 // ---------- Avisos automáticos por email ----------
 export async function cambiarAvisosEmail(activos: boolean): Promise<ResultadoAccion> {
   try {
@@ -786,9 +852,11 @@ export async function cambiarEstadoUsuario(usuarioId: string, activo: boolean): 
 // ---------- Ingreso con QR ----------
 export async function cambiarEstadoQR(activo: boolean): Promise<ResultadoAccion> {
   try {
-    const { gym } = await exigir("configuracion.ver")
+    await exigir("configuracion.ver")
     const sb = await supabaseServer()
-    const { error } = await sb.from("gyms").update({ qr_activo: activo }).eq("id", gym.id)
+    const sede = await sedeActual(sb)
+    if (!sede) return { ok: false, error: ERRORES.ELEGI_SEDE }
+    const { error } = await sb.from("sedes").update({ qr_activo: activo }).eq("id", sede)
     if (error) return { ok: false, error: traducir(error) }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
@@ -801,9 +869,11 @@ export async function cambiarEstadoQR(activo: boolean): Promise<ResultadoAccion>
 export async function cambiarModoQR(modo: "fijo" | "pantalla"): Promise<ResultadoAccion> {
   if (modo !== "fijo" && modo !== "pantalla") return { ok: false, error: "Modo inválido." }
   try {
-    const { gym } = await exigir("configuracion.ver")
+    await exigir("configuracion.ver")
     const sb = await supabaseServer()
-    const { error } = await sb.from("gyms").update({ qr_modo: modo }).eq("id", gym.id)
+    const sede = await sedeActual(sb)
+    if (!sede) return { ok: false, error: ERRORES.ELEGI_SEDE }
+    const { error } = await sb.from("sedes").update({ qr_modo: modo }).eq("id", sede)
     if (error) return { ok: false, error: traducir(error) }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }

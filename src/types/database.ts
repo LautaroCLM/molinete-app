@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "asistencias": {
                   Row: {
-                    "fecha": string,"gym_id": string,"id": string,"origen": string,"socio_id": string,"usuario_id": string | null
+                    "fecha": string,"gym_id": string,"id": string,"origen": string,"sede_id": string,"socio_id": string,"usuario_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "fecha"?: string,"gym_id": string,"id"?: string,"origen"?: string,"socio_id": string,"usuario_id"?: string | null
+                    "fecha"?: string,"gym_id": string,"id"?: string,"origen"?: string,"sede_id": string,"socio_id": string,"usuario_id"?: string | null
                   }
                   Update: {
-                    "fecha"?: string,"gym_id"?: string,"id"?: string,"origen"?: string,"socio_id"?: string,"usuario_id"?: string | null
+                    "fecha"?: string,"gym_id"?: string,"id"?: string,"origen"?: string,"sede_id"?: string,"socio_id"?: string,"usuario_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -40,6 +40,12 @@ export type Database = {
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asistencias_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "asistencias_socio_id_fkey"
@@ -129,14 +135,14 @@ isOneToOne: false
                   ]
                 },"cajas": {
                   Row: {
-                    "apertura": string,"cierre": string | null,"gym_id": string,"id": string,"monto_contado": number | null,"monto_inicial": number,"observaciones": string,"usuario_id": string
+                    "apertura": string,"cierre": string | null,"gym_id": string,"id": string,"monto_contado": number | null,"monto_inicial": number,"observaciones": string,"sede_id": string,"usuario_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "apertura"?: string,"cierre"?: string | null,"gym_id": string,"id"?: string,"monto_contado"?: number | null,"monto_inicial": number,"observaciones"?: string,"usuario_id": string
+                    "apertura"?: string,"cierre"?: string | null,"gym_id": string,"id"?: string,"monto_contado"?: number | null,"monto_inicial": number,"observaciones"?: string,"sede_id": string,"usuario_id": string
                   }
                   Update: {
-                    "apertura"?: string,"cierre"?: string | null,"gym_id"?: string,"id"?: string,"monto_contado"?: number | null,"monto_inicial"?: number,"observaciones"?: string,"usuario_id"?: string
+                    "apertura"?: string,"cierre"?: string | null,"gym_id"?: string,"id"?: string,"monto_contado"?: number | null,"monto_inicial"?: number,"observaciones"?: string,"sede_id"?: string,"usuario_id"?: string
                   }
                   Relationships: [
                     {
@@ -144,6 +150,12 @@ isOneToOne: false
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cajas_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "cajas_usuario_id_fkey"
@@ -155,14 +167,14 @@ isOneToOne: false
                   ]
                 },"clases_horarios": {
                   Row: {
-                    "actividad": string,"activo": boolean,"created_at": string,"cupo": number,"dia_semana": number,"duracion_min": number,"gym_id": string,"hora": string,"id": string,"instructor": string
+                    "actividad": string,"activo": boolean,"created_at": string,"cupo": number,"dia_semana": number,"duracion_min": number,"gym_id": string,"hora": string,"id": string,"instructor": string,"sede_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actividad": string,"activo"?: boolean,"created_at"?: string,"cupo": number,"dia_semana": number,"duracion_min"?: number,"gym_id": string,"hora": string,"id"?: string,"instructor"?: string
+                    "actividad": string,"activo"?: boolean,"created_at"?: string,"cupo": number,"dia_semana": number,"duracion_min"?: number,"gym_id": string,"hora": string,"id"?: string,"instructor"?: string,"sede_id": string
                   }
                   Update: {
-                    "actividad"?: string,"activo"?: boolean,"created_at"?: string,"cupo"?: number,"dia_semana"?: number,"duracion_min"?: number,"gym_id"?: string,"hora"?: string,"id"?: string,"instructor"?: string
+                    "actividad"?: string,"activo"?: boolean,"created_at"?: string,"cupo"?: number,"dia_semana"?: number,"duracion_min"?: number,"gym_id"?: string,"hora"?: string,"id"?: string,"instructor"?: string,"sede_id"?: string
                   }
                   Relationships: [
                     {
@@ -170,6 +182,12 @@ isOneToOne: false
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clases_horarios_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
       referencedColumns: ["id"]
     }
                   ]
@@ -331,14 +349,14 @@ isOneToOne: true
                   ]
                 },"movimientos": {
                   Row: {
-                    "anulado_at": string | null,"anulado_por": string | null,"caja_id": string | null,"categoria": string,"descripcion": string,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"motivo_anulacion": string | null,"tipo": string,"usuario_id": string
+                    "anulado_at": string | null,"anulado_por": string | null,"caja_id": string | null,"categoria": string,"descripcion": string,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"motivo_anulacion": string | null,"sede_id": string | null,"tipo": string,"usuario_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria": string,"descripcion": string,"fecha"?: string,"gym_id": string,"id"?: string,"medio": string,"monto": number,"motivo_anulacion"?: string | null,"tipo": string,"usuario_id": string
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria": string,"descripcion": string,"fecha"?: string,"gym_id": string,"id"?: string,"medio": string,"monto": number,"motivo_anulacion"?: string | null,"sede_id"?: string | null,"tipo": string,"usuario_id": string
                   }
                   Update: {
-                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria"?: string,"descripcion"?: string,"fecha"?: string,"gym_id"?: string,"id"?: string,"medio"?: string,"monto"?: number,"motivo_anulacion"?: string | null,"tipo"?: string,"usuario_id"?: string
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria"?: string,"descripcion"?: string,"fecha"?: string,"gym_id"?: string,"id"?: string,"medio"?: string,"monto"?: number,"motivo_anulacion"?: string | null,"sede_id"?: string | null,"tipo"?: string,"usuario_id"?: string
                   }
                   Relationships: [
                     {
@@ -360,6 +378,12 @@ isOneToOne: false
       referencedRelation: "gyms"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "movimientos_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "movimientos_usuario_id_fkey"
       columns: ["usuario_id"]
 isOneToOne: false
@@ -369,14 +393,14 @@ isOneToOne: false
                   ]
                 },"movimientos_stock": {
                   Row: {
-                    "cantidad": number,"fecha": string,"gym_id": string,"id": string,"movimiento_id": string | null,"nota": string,"producto_id": string,"tipo": string,"usuario_id": string
+                    "cantidad": number,"fecha": string,"gym_id": string,"id": string,"movimiento_id": string | null,"nota": string,"producto_id": string,"sede_id": string,"tipo": string,"usuario_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cantidad": number,"fecha"?: string,"gym_id": string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id": string,"tipo": string,"usuario_id": string
+                    "cantidad": number,"fecha"?: string,"gym_id": string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id": string,"sede_id": string,"tipo": string,"usuario_id": string
                   }
                   Update: {
-                    "cantidad"?: number,"fecha"?: string,"gym_id"?: string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id"?: string,"tipo"?: string,"usuario_id"?: string
+                    "cantidad"?: number,"fecha"?: string,"gym_id"?: string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id"?: string,"sede_id"?: string,"tipo"?: string,"usuario_id"?: string
                   }
                   Relationships: [
                     {
@@ -396,6 +420,12 @@ isOneToOne: false
       columns: ["producto_id"]
 isOneToOne: false
       referencedRelation: "productos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimientos_stock_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "movimientos_stock_usuario_id_fkey"
@@ -457,14 +487,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"ultimo_acceso": string | null
+                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"sede_actual": string | null,"sede_id": string | null,"ultimo_acceso": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente"?: boolean,"nombre": string,"rol": string,"ultimo_acceso"?: string | null
+                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente"?: boolean,"nombre": string,"rol": string,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
                   }
                   Update: {
-                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"invitacion_pendiente"?: boolean,"nombre"?: string,"rol"?: string,"ultimo_acceso"?: string | null
+                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"invitacion_pendiente"?: boolean,"nombre"?: string,"rol"?: string,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
                   }
                   Relationships: [
                     {
@@ -472,6 +502,18 @@ isOneToOne: false
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "perfiles_sede_actual_fkey"
+      columns: ["sede_actual"]
+isOneToOne: false
+      referencedRelation: "sedes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "perfiles_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
       referencedColumns: ["id"]
     }
                   ]
@@ -659,6 +701,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sedes": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"direccion": string,"gym_id": string,"id": string,"nombre": string,"qr_activo": boolean,"qr_modo": string,"qr_token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"direccion"?: string,"gym_id": string,"id"?: string,"nombre": string,"qr_activo"?: boolean,"qr_modo"?: string,"qr_token"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"direccion"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"qr_activo"?: boolean,"qr_modo"?: string,"qr_token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sedes_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"socio_codigos_alta": {
                   Row: {
                     "codigo_hash": string,"creado_por": string | null,"created_at": string,"gym_id": string,"intentos": number,"socio_id": string,"vence": string
@@ -807,6 +869,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"stock_sedes": {
+                  Row: {
+                    "gym_id": string,"producto_id": string,"sede_id": string,"stock": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gym_id": string,"producto_id": string,"sede_id": string,"stock"?: number
+                  }
+                  Update: {
+                    "gym_id"?: string,"producto_id"?: string,"sede_id"?: string,"stock"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_sedes_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_sedes_producto_id_fkey"
+      columns: ["producto_id"]
+isOneToOne: false
+      referencedRelation: "productos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_sedes_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -829,16 +923,16 @@ isOneToOne: false
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "_qr_codigo":
-{ Args: { "p_gym": string,"p_ventana": number }; Returns: string
+{ Args: { "p_sede": string,"p_ventana": number }; Returns: string
                            },
 "_qr_codigo_valido":
-{ Args: { "p_codigo": string,"p_gym": Omit<Database["public"]['Tables']["gyms"]['Row'], Database["public"]['Tables']["gyms"]['ComputedFields']> }; Returns: boolean
+{ Args: { "p_codigo": string,"p_sede": Omit<Database["public"]['Tables']["sedes"]['Row'], Database["public"]['Tables']["sedes"]['ComputedFields']> }; Returns: boolean
                            },
 "_qr_perfil":
 { Args: { "p_socio": string }; Returns: Json
                            },
 "_qr_registrar":
-{ Args: { "p_dispositivo": string,"p_gym": Omit<Database["public"]['Tables']["gyms"]['Row'], Database["public"]['Tables']["gyms"]['ComputedFields']>,"p_socio": string }; Returns: Json
+{ Args: { "p_dispositivo": string,"p_gym": Omit<Database["public"]['Tables']["gyms"]['Row'], Database["public"]['Tables']["gyms"]['ComputedFields']>,"p_sede": string,"p_socio": string }; Returns: Json
                            },
 "_qr_socio":
 { Args: { "p_dispositivo": string,"p_token": string }; Returns: {
@@ -847,6 +941,12 @@ isOneToOne: false
                            },
 "_reservar_clase":
 { Args: { "p_fecha": string,"p_horario": string,"p_origen": string,"p_socio": string,"p_usuario": string }; Returns: undefined
+                           },
+"_sede_para":
+{ Args: { "p_gym": string }; Returns: string
+                           },
+"_sede_principal":
+{ Args: { "p_gym": string }; Returns: string
                            },
 "_video_valido":
 { Args: { "p_url": string }; Returns: boolean
@@ -862,6 +962,8 @@ isOneToOne: false
 "invitacion_pendiente": boolean,
 "nombre": string,
 "rol": string,
+"sede_actual": string | null,
+"sede_id": string | null,
 "ultimo_acceso": string | null
             }
                           SetofOptions: {
@@ -890,6 +992,9 @@ isOneToOne: false
                            },
 "archivar_rutina":
 { Args: { "p_activo": boolean,"p_rutina": string }; Returns: undefined
+                           },
+"archivar_sede":
+{ Args: { "p_activo": boolean,"p_id": string }; Returns: undefined
                            },
 "asignar_rutina":
 { Args: { "p_rutina": string,"p_socio": string }; Returns: undefined
@@ -920,6 +1025,9 @@ isOneToOne: false
 "duplicar_rutina":
 { Args: { "p_rutina": string }; Returns: string
                            },
+"elegir_sede":
+{ Args: { "p_sede": string }; Returns: undefined
+                           },
 "eliminar_ejercicio_biblioteca":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -941,6 +1049,9 @@ isOneToOne: false
 "guardar_rutina":
 { Args: { "p_rutina": Json }; Returns: string
                            },
+"guardar_sede":
+{ Args: { "p_sede": Json }; Returns: string
+                           },
 "importar_socios":
 { Args: { "p_filas": Json }; Returns: Json
                            },
@@ -948,6 +1059,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "mi_rol":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"mi_sede":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "movimientos_por_dia":

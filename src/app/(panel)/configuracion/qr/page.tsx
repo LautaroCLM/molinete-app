@@ -1,4 +1,5 @@
-import { Panel } from "@/components/shared/page-header"
+import { EmptyState, Panel } from "@/components/shared/page-header"
+import { MapPin } from "lucide-react"
 import { QRControles } from "@/features/configuracion/qr-controles"
 import { getConfigQR } from "@/lib/data"
 import { qrSvg, urlIngreso } from "@/lib/qr"
@@ -7,13 +8,19 @@ export const metadata = { title: "Ingreso con QR" }
 
 export default async function ConfigQRPage() {
   const qr = await getConfigQR()
+  if (!qr)
+    return (
+      <Panel titulo="Ingreso con QR">
+        <EmptyState icono={<MapPin />} titulo="Elegí una sede" descripcion="Cada sede tiene su propio QR. Elegí la sede arriba, en el selector, para verlo y configurarlo." />
+      </Panel>
+    )
   const url = await urlIngreso(qr.token)
   const svg = await qrSvg(url)
 
   return (
     <div className="flex flex-col gap-6">
       <Panel
-        titulo="Ingreso con QR"
+        titulo={qr.sede ? `Ingreso con QR · ${qr.sede}` : "Ingreso con QR"}
         descripcion="Pegá el cartel en la entrada. Cada socio lo escanea con su celular al llegar y queda registrada la asistencia, sin pasar por recepción."
       >
         <div className="grid gap-6 md:grid-cols-[13rem_1fr]">

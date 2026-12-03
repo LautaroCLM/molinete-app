@@ -97,6 +97,8 @@ async function main() {
     dias_inactividad: g.config.diasInactividad,
   })
   if (eg) throw eg
+  // La sede principal la crea la base al dar de alta el gimnasio.
+  const sedeId = (await sb.from("sedes").select("id").eq("gym_id", GYM_ID).single()).data!.id
 
   await insertar(
     "perfiles",
@@ -149,6 +151,7 @@ async function main() {
     mock.cajas.map((c) => ({
       id: uuid(c.id),
       gym_id: GYM_ID,
+      sede_id: sedeId,
       usuario_id: uuid(c.usuarioId),
       apertura: c.apertura,
       cierre: c.cierre,
@@ -195,6 +198,7 @@ async function main() {
     mock.asistencias.map((a) => ({
       id: uuid(a.id),
       gym_id: GYM_ID,
+      sede_id: sedeId,
       socio_id: uuid(a.socioId),
       fecha: a.fecha,
       origen: a.origen,
@@ -222,6 +226,7 @@ async function main() {
     mock.movimientosStock.map((m) => ({
       id: uuid(m.id),
       gym_id: GYM_ID,
+      sede_id: sedeId,
       producto_id: uuid(m.productoId),
       tipo: m.tipo,
       cantidad: m.cantidad,

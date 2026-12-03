@@ -111,6 +111,13 @@ Solo el dueño, en Socios → **Importar** (`/clientes/importar`).
 - **Configuración del servidor** (una sola vez): `.\scripts\configurar-avisos-email.ps1` carga en Vercel `GMAIL_USER`, `GMAIL_APP_PASSWORD` y un `CRON_SECRET` aleatorio; después hay que volver a publicar.
 - **En local** los mails no salen: llegan al buzón de prueba de Supabase en http://127.0.0.1:55424. Para disparar la tarea a mano: `curl http://localhost:3000/api/cron/avisos`.
 
+## Sedes
+
+- **Configuración → Sedes**: el dueño crea, renombra y archiva sedes (tiene que quedar al menos una activa). Una sede nueva arranca con su propio QR y stock en cero.
+- **Por sede**: QR de ingreso (cartel o pantalla), asistencias, caja y movimientos, stock de productos y horarios de clases. **Compartido**: socios (su cuota vale en todas las sedes y su celular sirve en cualquiera), planes, precios, rutinas y configuración.
+- **Selector de sede** (arriba, solo con más de una sede): el dueño elige con qué sede trabaja o "Todas las sedes" para mirar todo junto (en "Todas" no se puede registrar llegadas, abrir caja ni cargar stock). En Configuración → Usuarios se puede asignar a cada recepcionista una sede fija.
+- La base completa la sede sola en cada alta (`_asignar_sede` + `mi_sede()`); vender descuenta del stock de la sede de la caja abierta y anular lo devuelve a esa sede.
+
 ## Cómo está armado
 
 ### Seguridad

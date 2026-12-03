@@ -48,6 +48,8 @@ export interface Usuario {
   activo: boolean
   invitacionPendiente: boolean
   ultimoAcceso: string | null
+  /** Sede asignada (recepción); null = puede trabajar en todas. */
+  sedeId?: string | null
 }
 
 export type TipoPlan = "mensual" | "por_clase" | "semanal" | "paquete" | "pase_diario"

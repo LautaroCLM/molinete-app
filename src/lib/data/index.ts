@@ -85,6 +85,39 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   return { usuario: mapUsuario(resto), gym: mapGym(gym) }
 })
 
+// ---------- Sedes ----------
+export interface SedesSesion {
+  sedes: { id: string; nombre: string }[]
+  /** Sede con la que mira y registra el usuario; null = todas (dueño con varias sedes). */
+  actual: string | null
+  /** El usuario está asignado a una sede y no puede cambiarla. */
+  fija: boolean
+}
+
+export const getSedes = cache(async (): Promise<SedesSesion> => {
+  const sb = await db()
+  const { usuario } = await getSesion()
+  const [sedes, actual, perfil] = await Promise.all([
+    sb.from("sedes").select("id, nombre").eq("activo", true).order("created_at").then(chequear),
+    sb.rpc("mi_sede"),
+    sb.from("perfiles").select("sede_id").eq("id", usuario.id).single(),
+  ])
+  return { sedes, actual: actual.data ?? null, fija: !!perfil.data?.sede_id }
+})
+
+/** Sede para filtrar lecturas (null = todas). */
+const sedeFiltro = async () => (await getSedes()).actual
+
+/** Todas las sedes (también archivadas) para Configuración, con cuántos usuarios tiene asignados cada una. */
+export async function getSedesConfig() {
+  const sb = await db()
+  const [sedes, perfiles] = await Promise.all([
+    sb.from("sedes").select("id, nombre, direccion, activo, created_at").order("created_at").then(chequear),
+    sb.from("perfiles").select("sede_id").then(chequear),
+  ])
+  return sedes.map((s) => ({ id: s.id, nombre: s.nombre, direccion: s.direccion, activo: s.activo, usuarios: perfiles.filter((p) => p.sede_id === s.id).length }))
+}
+
 // ---------- Avisos automáticos por email ----------
 /** Estado de los avisos por email del gimnasio: activados, si el envío está configurado y cuántos salieron en 30 días. */
 export async function getAvisosEmail(): Promise<{ activos: boolean; configurado: boolean; enviados30: number; sinEmail: number }> {
@@ -128,7 +161,9 @@ const aHorario = (h: { id: string; actividad: string; instructor: string; dia_se
 
 export async function getHorariosClases(): Promise<HorarioClase[]> {
   const sb = await db()
-  return chequear(await sb.from("clases_horarios").select("*").order("dia_semana").order("hora")).map(aHorario)
+  const sede = await sedeFiltro()
+  const q = sb.from("clases_horarios").select("*").order("dia_semana").order("hora")
+  return chequear(await (sede ? q.eq("sede_id", sede) : q)).map(aHorario)
 }
 
 export interface ClaseDelDia extends HorarioClase {
@@ -140,7 +175,10 @@ export async function getClasesDelDia(fechaIso: string): Promise<ClaseDelDia[]> 
   const sb = await db()
   const diaSemana = ((parseISO(fechaIso).getDay() + 6) % 7) + 1
   const [horarios, reservas, socios] = await Promise.all([
-    sb.from("clases_horarios").select("*").eq("activo", true).eq("dia_semana", diaSemana).order("hora").then(chequear),
+    sedeFiltro().then((sede) => {
+      const q = sb.from("clases_horarios").select("*").eq("activo", true).eq("dia_semana", diaSemana).order("hora")
+      return (sede ? q.eq("sede_id", sede) : q).then(chequear)
+    }),
     sb.from("clases_reservas").select("id, horario_id, socio_id, origen").eq("fecha", fechaIso).order("created_at").then(chequear),
     getSociosBase(),
   ])
@@ -498,8 +536,10 @@ async function usuariosPorId() {
 export async function getAsistencias(opciones: { desde?: Date; hasta?: Date; limite?: number; completo?: boolean } = {}) {
   const sb = await db()
   const desde = opciones.desde ?? startOfDay(new Date())
+  const sede = await sedeFiltro()
   const pedir = () => {
-    const q = sb.from("asistencias").select("*").gte("fecha", desde.toISOString()).order("fecha", { ascending: false })
+    let q = sb.from("asistencias").select("*").gte("fecha", desde.toISOString()).order("fecha", { ascending: false })
+    if (sede) q = q.eq("sede_id", sede)
     return opciones.hasta ? q.lte("fecha", opciones.hasta.toISOString()) : q
   }
   const filasP = opciones.completo ? todas((d, h) => pedir().range(d, h)) : pedir().limit(opciones.limite ?? 500).then(chequear)
@@ -523,6 +563,8 @@ export type AsistenciaDetalle = Awaited<ReturnType<typeof getAsistencias>>[numbe
 export async function contarAsistencias(desde: Date, hasta?: Date) {
   const sb = await db()
   let q = sb.from("asistencias").select("id", { count: "exact", head: true }).gte("fecha", desde.toISOString())
+  const sede = await sedeFiltro()
+  if (sede) q = q.eq("sede_id", sede)
   if (hasta) q = q.lte("fecha", hasta.toISOString())
   const { count, error } = await q
   if (error) throw error
@@ -591,13 +633,19 @@ export async function getCajaAbierta(usuarioId: string): Promise<ResumenCaja | n
 
 export async function getCajasAbiertas(): Promise<ResumenCaja[]> {
   const sb = await db()
-  const filas = chequear(await sb.from("cajas").select("*").is("cierre", null).order("apertura"))
+  const sede = await sedeFiltro()
+  let q = sb.from("cajas").select("*").is("cierre", null).order("apertura")
+  if (sede) q = q.eq("sede_id", sede)
+  const filas = chequear(await q)
   return resumirCajas(filas.map(mapCaja))
 }
 
 export async function getCajasCerradas(limite = 12): Promise<ResumenCaja[]> {
   const sb = await db()
-  const filas = chequear(await sb.from("cajas").select("*").not("cierre", "is", null).order("apertura", { ascending: false }).limit(limite))
+  const sede = await sedeFiltro()
+  let q = sb.from("cajas").select("*").not("cierre", "is", null).order("apertura", { ascending: false }).limit(limite)
+  if (sede) q = q.eq("sede_id", sede)
+  const filas = chequear(await q)
   return resumirCajas(filas.map(mapCaja))
 }
 
@@ -608,9 +656,11 @@ export interface MovimientoDetalle extends Movimiento {
 
 export async function getMovimientos(opciones: { cajaId?: string; desde?: Date; hasta?: Date; limite?: number; completo?: boolean } = {}): Promise<MovimientoDetalle[]> {
   const sb = await db()
+  const sede = opciones.cajaId ? null : await sedeFiltro()
   const pedir = () => {
     let q = sb.from("movimientos").select("*").order("fecha", { ascending: false })
     if (opciones.cajaId) q = q.eq("caja_id", opciones.cajaId)
+    if (sede) q = q.eq("sede_id", sede)
     if (opciones.desde) q = q.gte("fecha", opciones.desde.toISOString())
     if (opciones.hasta) q = q.lte("fecha", opciones.hasta.toISOString())
     return q
@@ -652,16 +702,27 @@ const COLUMNAS_PRODUCTO = "id, gym_id, nombre, categoria, precio, stock, stock_m
 
 export const getProductos = cache(async (): Promise<Producto[]> => {
   const sb = await db()
-  const [{ usuario }, filas] = await Promise.all([getSesion(), sb.from("productos").select(COLUMNAS_PRODUCTO).order("nombre").then(chequear)])
+  const [{ usuario }, filas, sede, stocks] = await Promise.all([
+    getSesion(),
+    sb.from("productos").select(COLUMNAS_PRODUCTO).order("nombre").then(chequear),
+    sedeFiltro(),
+    sb.from("stock_sedes").select("producto_id, sede_id, stock").then(chequear),
+  ])
   const costos = new Map<string, number>()
   if (usuario.rol === "dueno") for (const c of chequear(await sb.rpc("productos_costos"))) costos.set(c.id, Number(c.costo))
-  return filas.map((f) => mapProducto({ ...f, costo: costos.get(f.id) ?? 0 }))
+  // Stock de la sede elegida; con "Todas", la suma de las sedes.
+  const stock = new Map<string, number>()
+  for (const s of stocks) if (!sede || s.sede_id === sede) stock.set(s.producto_id, (stock.get(s.producto_id) ?? 0) + s.stock)
+  return filas.map((f) => mapProducto({ ...f, stock: stock.get(f.id) ?? 0, costo: costos.get(f.id) ?? 0 }))
 })
 
 export async function getMovimientosStock(limite = 200) {
   const sb = await db()
   const [filas, productos, usuarios] = await Promise.all([
-    sb.from("movimientos_stock").select("*").order("fecha", { ascending: false }).limit(limite).then(chequear),
+    sedeFiltro().then((sede) => {
+      const q = sb.from("movimientos_stock").select("*").order("fecha", { ascending: false }).limit(limite)
+      return (sede ? q.eq("sede_id", sede) : q).then(chequear)
+    }),
     getProductos(),
     usuariosPorId(),
   ])
@@ -709,7 +770,12 @@ export async function getDashboard() {
     contarAsistencias(hoy),
     contarAsistencias(subDays(hoy, 1), subDays(ahora, 1)),
     esDueno ? sb.rpc("movimientos_por_dia", { p_desde: inicioMes.toISOString() }).then(chequear) : [],
-    todas((d, h) => sb.from("asistencias").select("fecha").gte("fecha", hace28.toISOString()).range(d, h)),
+    sedeFiltro().then((sede) =>
+      todas((d, h) => {
+        const q = sb.from("asistencias").select("fecha").gte("fecha", hace28.toISOString())
+        return (sede ? q.eq("sede_id", sede) : q).range(d, h)
+      }),
+    ),
     getProductos(),
     esDueno ? getCajasAbiertas() : Promise.resolve([] as ResumenCaja[]),
   ])
@@ -812,14 +878,22 @@ export type { Gym }
 // ---------- Ingreso con QR ----------
 export async function getConfigQR() {
   const sb = await db()
-  const { gym } = await getSesion()
-  const { data, error } = await sb.from("gyms").select("qr_token, qr_activo, qr_modo").eq("id", gym.id).single()
+  const { actual, sedes } = await getSedes()
+  if (!actual) return null // dueño mirando "Todas": cada sede tiene su QR
+  const { data, error } = await sb.from("sedes").select("qr_token, qr_activo, qr_modo, nombre").eq("id", actual).single()
   if (error) throw error
   const hoy = startOfDay(new Date())
   const { count } = await sb
     .from("asistencias")
     .select("id", { count: "exact", head: true })
     .eq("origen", "qr")
+    .eq("sede_id", actual)
     .gte("fecha", hoy.toISOString())
-  return { token: data.qr_token, activo: data.qr_activo, modo: data.qr_modo as "fijo" | "pantalla", ingresosHoy: count ?? 0 }
+  return {
+    token: data.qr_token,
+    activo: data.qr_activo,
+    modo: data.qr_modo as "fijo" | "pantalla",
+    ingresosHoy: count ?? 0,
+    sede: sedes.length > 1 ? data.nombre : null,
+  }
 }

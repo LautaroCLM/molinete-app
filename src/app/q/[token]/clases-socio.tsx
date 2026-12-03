@@ -94,6 +94,7 @@ export function ClasesSocio({
             {mias.map((c) => (
               <li key={`${c.horarioId}|${c.fecha}`}>
                 <strong>{nombreDia(c.fecha, hoy)}</strong> · {c.hora} · {c.actividad}
+                {c.sede && ` (${c.sede})`}
               </li>
             ))}
           </ul>
@@ -115,6 +116,7 @@ export function ClasesSocio({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{c.actividad}</span>
                     <span className="text-xs text-muted-foreground">
+                      {c.sede && `${c.sede} · `}
                       {c.duracion} min{c.instructor && ` · ${c.instructor}`} ·{" "}
                       {c.reservada ? "Reservada" : libres === 0 ? "Completa" : `${libres} ${libres === 1 ? "lugar" : "lugares"}`}
                     </span>

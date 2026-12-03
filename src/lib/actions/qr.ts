@@ -460,6 +460,8 @@ export type ClaseSocio = {
   duracion: number
   actividad: string
   instructor: string
+  /** Nombre de la sede (vacío si el gimnasio tiene una sola). */
+  sede: string
   cupo: number
   ocupados: number
   reservada: boolean
@@ -487,6 +489,7 @@ export async function cargarClases(token: string, dispositivo: string, pin: stri
       duracion: Number(c.duracion),
       actividad: String(c.actividad),
       instructor: String(c.instructor ?? ""),
+      sede: String(c.sede ?? ""),
       cupo: Number(c.cupo),
       ocupados: Number(c.ocupados),
       reservada: c.reservada === true,

@@ -13,6 +13,7 @@ export default async function CartelQRPage() {
   const { usuario, gym } = await getSesion()
   if (!puede(usuario.rol, "configuracion.ver")) redirect("/")
   const qr = await getConfigQR()
+  if (!qr) redirect("/configuracion/qr")
   const svg = await qrSvg(await urlIngreso(qr.token))
 
   return (
@@ -26,6 +27,7 @@ export default async function CartelQRPage() {
           <img src={gym.logoUrl} alt="" className="mb-[4mm] size-[28mm] rounded-[5mm] object-cover" />
         )}
         <p className="font-display text-[11mm] leading-tight font-semibold">{gym.nombre}</p>
+        {qr.sede && <p className="text-[6mm] leading-tight">Sede {qr.sede}</p>}
         <h1 className="mt-[8mm] font-display text-[19mm] leading-[0.95] font-bold tracking-tight">Registrá tu ingreso</h1>
         <p className="mt-[5mm] max-w-[150mm] text-[6mm] leading-snug">Escaneá el código con la cámara de tu celular cada vez que llegues.</p>
         <div

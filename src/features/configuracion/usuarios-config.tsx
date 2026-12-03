@@ -7,14 +7,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Panel } from "@/components/shared/page-header"
-import { cambiarEstadoUsuario } from "@/lib/actions"
+import { asignarSedeUsuario, cambiarEstadoUsuario } from "@/lib/actions"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ROLES } from "@/lib/labels"
 import { hace, iniciales } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Rol, Usuario } from "@/types/domain"
 
 /** El dueño ve a su equipo y puede desactivar o reactivar usuarios. Las altas las hace Molinete. */
-export function UsuariosConfig({ usuarios, yo }: { usuarios: Usuario[]; yo: string }) {
+export function UsuariosConfig({ usuarios, yo, sedes }: { usuarios: Usuario[]; yo: string; sedes: { id: string; nombre: string }[] }) {
+  const variasSedes = sedes.length > 1
   const avisar = (r: { ok: boolean; error?: string }, ok: string) => (r.ok ? toast.success(ok) : toast.error(r.error))
 
   return (
@@ -29,6 +31,7 @@ export function UsuariosConfig({ usuarios, yo }: { usuarios: Usuario[]; yo: stri
             <TableRow className="hover:bg-transparent">
               <TableHead className="pl-5 text-xs">Persona</TableHead>
               <TableHead className="text-xs">Rol</TableHead>
+              {variasSedes && <TableHead className="text-xs">Sede</TableHead>}
               <TableHead className="hidden text-xs md:table-cell">Último ingreso</TableHead>
               <TableHead className="pr-5" />
             </TableRow>
@@ -52,6 +55,30 @@ export function UsuariosConfig({ usuarios, yo }: { usuarios: Usuario[]; yo: stri
                   </div>
                 </TableCell>
                 <TableCell>{ROLES[u.rol].label}</TableCell>
+                {variasSedes && (
+                  <TableCell>
+                    <Select
+                      value={u.sedeId ?? "todas"}
+                      onValueChange={async (v) => {
+                        const r = await asignarSedeUsuario(u.id, v === "todas" ? null : v)
+                        if (r.ok) toast.success(v === "todas" ? `${u.nombre} puede trabajar en todas las sedes.` : `${u.nombre} quedó asignado a ${sedes.find((s) => s.id === v)?.nombre}.`)
+                        else toast.error(r.error)
+                      }}
+                    >
+                      <SelectTrigger className="h-8 w-40" aria-label={`Sede de ${u.nombre}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todas">Todas las sedes</SelectItem>
+                        {sedes.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>
+                            {s.nombre}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                )}
                 <TableCell className="hidden text-muted-foreground first-letter:uppercase md:table-cell">
                   {u.ultimoAcceso ? hace(u.ultimoAcceso) : "Nunca"}
                 </TableCell>

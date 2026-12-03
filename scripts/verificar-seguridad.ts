@@ -127,8 +127,15 @@ async function main() {
   chequeo("con su sesión el administrador no ve datos de gimnasios (el panel usa la clave del servidor)", (gymsAdmin.data ?? []).length === 0)
 
   console.log("\nIngreso con QR (público, sin sesión)")
-  const gymDemo = (await admin.from("gyms").select("id, qr_token").eq("id", "00000000-0000-4000-8000-000000000001").single()).data!
-  const tokenQR = gymDemo.qr_token
+  const gymDemo = { id: "00000000-0000-4000-8000-000000000001" }
+  /** QR de la sede principal del gimnasio (cada sede tiene el suyo). */
+  const tokenSede = async (cliente: SB, gymId?: string) => {
+    let q = cliente.from("sedes").select("id, qr_token").order("created_at").limit(1)
+    if (gymId) q = q.eq("gym_id", gymId)
+    return (await q.single()).data!
+  }
+  const sedeDemo = await tokenSede(admin, gymDemo.id)
+  const tokenQR = sedeDemo.qr_token
   const malo = await anon.rpc("qr_gimnasio", { p_token: "no-existe" })
   chequeo("un QR inválido no muestra ningún gimnasio", (malo.data ?? []).length === 0)
   const desconocido = await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "11111111" })
@@ -150,7 +157,7 @@ async function main() {
   chequeo("nadie puede listar los celulares vinculados", (dispAnon.data ?? []).length === 0)
   const interno = await anon.rpc("_qr_registrar" as never, {} as never)
   chequeo("la función interna no se puede llamar", !!interno.error)
-  const { data: gymOtro } = await otro.from("gyms").select("qr_token").single()
+  const gymOtro = await tokenSede(otro)
   if (gymOtro) {
     const cruzado = (await anon.rpc("qr_ingresar", { p_token: gymOtro.qr_token, p_dispositivo: vinc.dispositivo as string })).data as { error?: string }
     chequeo("un celular de un gimnasio no sirve en otro", cruzado?.error === "DISPOSITIVO_DESCONOCIDO")
@@ -159,10 +166,10 @@ async function main() {
   const bloqueado = (await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "40112908" })).data as { error?: string }
   chequeo("frena a quien prueba muchos DNIs", bloqueado?.error === "DEMASIADOS_INTENTOS")
   await admin.from("qr_intentos_fallidos").delete().eq("gym_id", gymDemo.id)
-  await admin.from("gyms").update({ qr_activo: false }).eq("id", gymDemo.id)
+  await admin.from("sedes").update({ qr_activo: false }).eq("gym_id", gymDemo.id)
   const pausado = (await anon.rpc("qr_ingresar", { p_token: tokenQR, p_dispositivo: vinc.dispositivo as string })).data as { error?: string }
   chequeo("con el QR pausado no registra", pausado?.error === "QR_INACTIVO")
-  await admin.from("gyms").update({ qr_activo: true }).eq("id", gymDemo.id)
+  await admin.from("sedes").update({ qr_activo: true }).eq("gym_id", gymDemo.id)
   await anon.rpc("qr_desvincular", { p_dispositivo: vinc.dispositivo as string })
   const regen = await sofia.rpc("qr_regenerar")
   chequeo("recepción no puede regenerar el QR", !!regen.error)
@@ -579,12 +586,14 @@ async function main() {
   const anuladoDosVeces = await dueno.rpc("anular_movimiento", { p_movimiento: mov1, p_motivo: "otra vez" })
   chequeo("no se puede anular dos veces", !!anuladoDosVeces.error && anuladoDosVeces.error.message.includes("YA_ANULADO"))
 
-  const prodV = (await admin.from("productos").select("id, stock, precio").eq("gym_id", gymDemo.id).eq("activo", true).gte("stock", 5).limit(1).single()).data!
+  const stockDe = async (productoId: string) => (await admin.from("stock_sedes").select("stock").eq("producto_id", productoId).eq("sede_id", sedeDemo.id).single()).data!.stock
+  const conStock = (await admin.from("stock_sedes").select("producto_id, stock").eq("sede_id", sedeDemo.id).gte("stock", 5).limit(1).single()).data!
+  const prodV = { id: conStock.producto_id, stock: conStock.stock }
   const venta = await sofia.rpc("vender", { p_items: [{ productoId: prodV.id, cantidad: 3 }], p_medio: "efectivo" })
-  const stockVenta = (await admin.from("productos").select("stock").eq("id", prodV.id).single()).data!.stock
+  const stockVenta = await stockDe(prodV.id)
   chequeo("la venta descuenta el stock", !venta.error && stockVenta === prodV.stock - 3, venta.error?.message)
   const anuV = await dueno.rpc("anular_movimiento", { p_movimiento: venta.data as string, p_motivo: "prueba" })
-  const stockFin = (await admin.from("productos").select("stock").eq("id", prodV.id).single()).data!.stock
+  const stockFin = await stockDe(prodV.id)
   chequeo("anular la venta devuelve el stock", !anuV.error && stockFin === prodV.stock, anuV.error?.message)
   const lineaAnul = await admin.from("movimientos_stock").select("cantidad").eq("movimiento_id", venta.data as string).eq("tipo", "anulacion")
   chequeo("queda un movimiento de stock de anulación", (lineaAnul.data ?? []).length === 1 && lineaAnul.data![0].cantidad === 3)
@@ -660,12 +669,12 @@ async function main() {
   await admin.from("biblioteca_ejercicios").delete().ilike("nombre", "%E2E")
 
   console.log("\nQR rotativo (pantalla del gimnasio)")
-  const tokenQRr = (await admin.from("gyms").select("qr_token").eq("id", gymDemo.id).single()).data!.qr_token
+  const tokenQRr = (await tokenSede(admin, gymDemo.id)).qr_token
   type RQ = { ok?: boolean; error?: string; dispositivo?: string }
   const vincQR = async (codigo?: string) => (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: "40112908", ...(codigo ? { p_codigo: codigo } : {}) })).data as unknown as RQ
   const ingQR = async (disp: string, codigo?: string) => (await anon.rpc("qr_ingresar", { p_token: tokenQRr, p_dispositivo: disp, ...(codigo ? { p_codigo: codigo } : {}) })).data as unknown as RQ
-  chequeo("recepción no puede cambiar el modo del QR", (((await sofia.from("gyms").update({ qr_modo: "pantalla" }).eq("id", gymDemo.id).select("id")).data) ?? []).length === 0)
-  const aPantalla = await dueno.from("gyms").update({ qr_modo: "pantalla" }).eq("id", gymDemo.id).select("qr_modo")
+  chequeo("recepción no puede cambiar el modo del QR", (((await sofia.from("sedes").update({ qr_modo: "pantalla" }).eq("gym_id", gymDemo.id).select("id")).data) ?? []).length === 0)
+  const aPantalla = await dueno.from("sedes").update({ qr_modo: "pantalla" }).eq("gym_id", gymDemo.id).select("qr_modo")
   chequeo("el dueño pasa el QR a modo pantalla", !aPantalla.error && aPantalla.data?.[0]?.qr_modo === "pantalla", aPantalla.error?.message)
   try {
     chequeo("sin sesión no se puede pedir el código de la pantalla", !!(await anon.rpc("qr_codigo_pantalla")).error)
@@ -681,7 +690,7 @@ async function main() {
       chequeo("y con el código entra", (await ingQR(conCodigo.dispositivo, pant.codigo)).ok === true)
     }
   } finally {
-    await admin.from("gyms").update({ qr_modo: "fijo" }).eq("id", gymDemo.id)
+    await admin.from("sedes").update({ qr_modo: "fijo" }).eq("gym_id", gymDemo.id)
   }
   const dispFijo = (await vincQR()).dispositivo
   chequeo("vuelto al cartel fijo, se registra sin código", !!dispFijo)
@@ -811,6 +820,9 @@ async function main() {
   try {
     await admin.from("socio_pins").delete().eq("socio_id", juan.id)
     await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+    // Ana con un plan por clase: así lo único que la frena es el cupo (su cuota real puede estar vencida).
+    const planPorClase = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).eq("tipo", "por_clase").limit(1).single()).data!
+    await admin.from("socios").update({ plan_id: planPorClase.id, activo: true }).eq("id", ana.id)
     const res1 = await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: juan.id })
     chequeo("recepción anota a un socio", !res1.error, res1.error?.message)
     const dos = await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: juan.id })
@@ -860,6 +872,76 @@ async function main() {
   await admin.from("gyms").update({ avisos_email: false }).eq("id", gymDemo.id)
   chequeo("sin sesión nadie da de baja a un socio", ((await anon.from("socios").update({ avisos_email: false }).eq("id", juan.id).select("id")).data ?? []).length === 0)
   chequeo("el registro de avisos solo acepta email o WhatsApp", !!(await admin.from("recordatorios").insert({ gym_id: gymDemo.id, socio_id: juan.id, tipo: "vencida", canal: "paloma" })).error)
+  console.log("\nMulti-sede")
+  chequeo("recepción no puede crear sedes", !!(await sofia.rpc("guardar_sede", { p_sede: { nombre: "Sede trucha" } })).error)
+  const nuevaSede = await dueno.rpc("guardar_sede", { p_sede: { nombre: "Sede E2E", direccion: "Calle 123" } })
+  chequeo("el dueño crea una sede", !nuevaSede.error && !!nuevaSede.data, nuevaSede.error?.message)
+  const sede2 = nuevaSede.data as string
+  const duenoId = (await dueno.auth.getUser()).data.user!.id
+  try {
+    chequeo("la sede nueva arranca con stock en cero", ((await admin.from("stock_sedes").select("stock").eq("sede_id", sede2)).data ?? []).every((x) => x.stock === 0))
+    chequeo("recepción no puede editar sedes", ((await sofia.from("sedes").update({ nombre: "Hackeada" }).eq("id", sede2).select("id")).data ?? []).length === 0)
+    chequeo("el otro gimnasio no ve la sede", ((await otro.from("sedes").select("id").eq("id", sede2)).data ?? []).length === 0)
+
+    // "Todas": solo para mirar
+    await dueno.rpc("elegir_sede", { p_sede: null as unknown as string })
+    chequeo("con dos sedes y “Todas”, el dueño no tiene sede para registrar", (await dueno.rpc("mi_sede")).data === null)
+    const sinSede = await dueno.rpc("registrar_asistencia", { p_socio: juan.id })
+    chequeo("y no puede registrar una llegada sin elegir sede", !!sinSede.error && sinSede.error.message.includes("ELEGI_SEDE"))
+
+    // Stock separado por sede
+    await dueno.rpc("elegir_sede", { p_sede: sede2 })
+    chequeo("el dueño elige la sede nueva", (await dueno.rpc("mi_sede")).data === sede2)
+    const prodS = (await admin.from("stock_sedes").select("producto_id, stock").eq("sede_id", sedeDemo.id).gte("stock", 1).limit(1).single()).data!
+    const ent = await dueno.rpc("ajustar_stock", { p_producto: prodS.producto_id, p_tipo: "entrada", p_cantidad: 5, p_nota: "Prueba E2E" })
+    const stockEn = async (sede: string) => (await admin.from("stock_sedes").select("stock").eq("producto_id", prodS.producto_id).eq("sede_id", sede).single()).data!.stock
+    chequeo("la mercadería entra solo a la sede elegida", !ent.error && (await stockEn(sede2)) === 5 && (await stockEn(sedeDemo.id)) === prodS.stock, ent.error?.message)
+    const cajaVieja = (await admin.from("cajas").select("id").eq("usuario_id", duenoId).is("cierre", null).maybeSingle()).data
+    if (cajaVieja) await admin.from("cajas").update({ cierre: new Date().toISOString(), monto_contado: 0 }).eq("id", cajaVieja.id)
+    const caja2 = await dueno.rpc("abrir_caja", { p_monto_inicial: 0, p_observaciones: "E2E" })
+    chequeo("la caja se abre en la sede elegida", !caja2.error && (await admin.from("cajas").select("sede_id").eq("id", caja2.data as string).single()).data?.sede_id === sede2, caja2.error?.message)
+    const venta2 = await dueno.rpc("vender", { p_items: [{ productoId: prodS.producto_id, cantidad: 2 }], p_medio: "efectivo" })
+    chequeo("la venta descuenta el stock de esa sede y no el de la otra", !venta2.error && (await stockEn(sede2)) === 3 && (await stockEn(sedeDemo.id)) === prodS.stock, venta2.error?.message)
+    chequeo("el movimiento de caja queda en esa sede", (await admin.from("movimientos").select("sede_id").eq("id", venta2.data as string).single()).data?.sede_id === sede2)
+    const sinStock = await dueno.rpc("vender", { p_items: [{ productoId: prodS.producto_id, cantidad: 4 }], p_medio: "efectivo" })
+    chequeo("no se vende más de lo que hay en la sede", !!sinStock.error && sinStock.error.message.includes("SIN_STOCK"))
+    const anu2 = await dueno.rpc("anular_movimiento", { p_movimiento: venta2.data as string, p_motivo: "Prueba E2E" })
+    chequeo("anular la venta devuelve el stock a esa sede", !anu2.error && (await stockEn(sede2)) === 5, anu2.error?.message)
+
+    // QR por sede
+    const s2 = (await admin.from("sedes").select("qr_token").eq("id", sede2).single()).data!
+    chequeo("cada sede tiene su propio QR", s2.qr_token !== sedeDemo.qr_token)
+    await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+    // Sin ingresos recientes (si no, el QR no lo vuelve a contar dentro de las 3 horas).
+    await admin.from("asistencias").delete().eq("socio_id", juan.id).gte("fecha", new Date(Date.now() - 4 * 3600e3).toISOString())
+    const vincS2 = (await anon.rpc("qr_vincular", { p_token: s2.qr_token, p_dni: "40112908" })).data as unknown as RQ
+    const asisS2 = (await admin.from("asistencias").select("sede_id").eq("socio_id", juan.id).order("fecha", { ascending: false }).limit(1).single()).data
+    chequeo("el ingreso por el QR de una sede queda en esa sede", vincS2.ok === true && asisS2?.sede_id === sede2)
+    const otraSede = (await anon.rpc("qr_ingresar", { p_token: (await tokenSede(admin, gymDemo.id)).qr_token, p_dispositivo: vincS2.dispositivo ?? "00000000-0000-4000-8000-000000000000" })).data as unknown as RQ
+    chequeo("el mismo celular sirve en la otra sede del gimnasio", otraSede?.ok === true, JSON.stringify(otraSede))
+
+    // Recepción asignada a una sede
+    const asig = await dueno.from("perfiles").update({ sede_id: sede2 }).eq("id", sofiaId).select("sede_id")
+    chequeo("el dueño asigna a recepción a una sede", !asig.error && asig.data?.[0]?.sede_id === sede2, asig.error?.message)
+    chequeo("recepción trabaja en su sede", (await sofia.rpc("mi_sede")).data === sede2)
+    chequeo("y no puede cambiarse de sede", !!(await sofia.rpc("elegir_sede", { p_sede: sedeDemo.id })).error)
+    chequeo("recepción no puede asignarse una sede", !!(await sofia.from("perfiles").update({ sede_id: null }).eq("id", sofiaId).select("id")).error || ((await sofia.from("perfiles").update({ sede_id: null }).eq("id", sofiaId).select("id")).data ?? []).length === 0)
+
+    // Archivar
+    chequeo("no se puede archivar la única sede activa del otro gimnasio", !!(await otro.rpc("archivar_sede", { p_id: (await tokenSede(otro)).id, p_activo: false })).error)
+    chequeo("archivar una sede pausa su QR", !(await dueno.rpc("archivar_sede", { p_id: sede2, p_activo: false })).error && ((await anon.rpc("qr_gimnasio", { p_token: s2.qr_token })).data ?? [])[0]?.activo === false)
+  } finally {
+    await admin.from("perfiles").update({ sede_id: null, sede_actual: null }).in("id", [sofiaId, duenoId])
+    await admin.from("cajas").update({ cierre: new Date().toISOString(), monto_contado: 0 }).eq("sede_id", sede2).is("cierre", null)
+    const cajasS2 = ((await admin.from("cajas").select("id").eq("sede_id", sede2)).data ?? []).map((c) => c.id)
+    await admin.from("movimientos_stock").delete().eq("sede_id", sede2)
+    if (cajasS2.length) await admin.from("movimientos").delete().in("caja_id", cajasS2)
+    await admin.from("cajas").delete().eq("sede_id", sede2)
+    await admin.from("asistencias").delete().eq("sede_id", sede2)
+    await admin.from("sedes").delete().eq("id", sede2)
+    await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)
