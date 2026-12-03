@@ -18,7 +18,8 @@ import { BajaSocioBoton } from "@/features/socios/baja-socio"
 import { BorrarDatosSocio } from "@/features/socios/borrar-datos-socio"
 import { AvisosEmailSocio } from "@/features/socios/avisos-email-socio"
 import { AbrirCobro } from "@/features/cobros/abrir-cobro"
-import { getEntrenamientosSocio, getRutinas, getRutinasDeSocio, getSesion, getSocio, getUltimosAvisos, socioTienePin } from "@/lib/data"
+import { getEntrenamientosSocio, getMpConectado, getRutinas, getRutinasDeSocio, getSesion, getSocio, getUltimosAvisos, socioTienePin } from "@/lib/data"
+import { LinkPagoSocio } from "@/features/cobros/link-pago"
 import { puede } from "@/lib/permissions"
 import { dni, fecha, fechaHora, hace, pesos } from "@/lib/format"
 import { ESTADOS_CUOTA, MEDIOS_PAGO } from "@/lib/labels"
@@ -42,6 +43,7 @@ export default async function SocioPage({
   if (!data) notFound()
   const { socio, pagos, asistencias, ultimos30 } = data
   const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), getSesion()])
+  const mpConectado = await getMpConectado()
   const borrado = !!socio.anonimizado
   const e = ESTILO_ESTADO[socio.estado.estado]
   const debe = socio.estado.estado === "vencido" || socio.estado.estado === "en_gracia"
@@ -78,6 +80,7 @@ export default async function SocioPage({
             <BotonAccion accion={{ tipo: "cobro", socioId: socio.id }} variant={debe ? "default" : "outline"} size="lg">
               <Banknote /> Cobrar
             </BotonAccion>
+            {mpConectado && <LinkPagoSocio socioId={socio.id} nombre={socio.nombre} planId={socio.planId} />}
             <Button asChild variant="outline" size="lg">
               <Link href={`/clientes/${socio.id}/editar`}>
                 <Pencil /> Editar

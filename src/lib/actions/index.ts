@@ -15,6 +15,8 @@ import { qrSvg, urlIngreso } from "@/lib/qr"
 import { analizarArchivo, type AnalisisImportacion } from "@/lib/importar-socios"
 import { armarAviso, emailConfigurado, enviarEmail } from "@/lib/email"
 import { armarMensaje, PLANTILLA_POR_VENCER } from "@/lib/whatsapp"
+import { crearPreferencia, desconectarCuenta, mpConfigurado } from "@/lib/mercadopago"
+import { supabaseAdmin } from "@/lib/supabase/admin"
 import { puede, type Permiso } from "@/lib/permissions"
 import {
   ajusteStockSchema,
@@ -46,6 +48,8 @@ const ERRORES: Record<string, string> = {
   SIN_SESION: "Tu sesión venció. Volvé a ingresar.",
   GIMNASIO_SUSPENDIDO: "El acceso de tu gimnasio está suspendido.",
   ELEGI_SEDE: "Elegí una sede arriba (no “Todas”) para hacer esto.",
+  MP_SIN_CONECTAR: "Conectá Mercado Pago en Configuración para generar links de pago.",
+  PAGO_ONLINE_INVALIDO: "No se puede generar el link para ese plan.",
   SEDE_INVALIDA: "Revisá los datos de la sede.",
   SEDE_INEXISTENTE: "Esa sede no existe.",
   SOCIO_ANONIMIZADO: "Los datos de este socio ya fueron borrados.",
@@ -86,7 +90,7 @@ function traducir(error: { message?: string; code?: string; details?: string | n
     return "Ese dato ya existe."
   }
   if (error.code === "42501") return ERRORES.SIN_PERMISO
-  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO") || msg.includes("CLASE_INVALIDA") || msg.includes("RESERVA_") || msg.includes("SEDE_INVALIDA") || msg.includes("ELEGI_SEDE")) && error.details) return error.details
+  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO") || msg.includes("CLASE_INVALIDA") || msg.includes("RESERVA_") || msg.includes("SEDE_INVALIDA") || msg.includes("ELEGI_SEDE") || msg.includes("PAGO_ONLINE_INVALIDO")) && error.details) return error.details
   const clave = Object.keys(ERRORES).find((k) => msg.includes(k))
   if (clave === "SIN_STOCK" && error.details) return `${ERRORES.SIN_STOCK} de ${error.details}.`
   return clave ? ERRORES[clave] : "Algo salió mal. Probá de nuevo."
@@ -373,6 +377,43 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
+// ---------- Mercado Pago ----------
+export type LinkPago = { link: string; monto: number; socio: string; telefono: string; venceEn: string }
+
+/** Link de pago de Mercado Pago por el plan elegido (reusa uno pendiente y vigente si ya existe). */
+export async function crearLinkPago(socioId: string, planId: string): Promise<ResultadoAccion<LinkPago>> {
+  try {
+    const { gym } = await getSesion()
+    if (!mpConfigurado()) return { ok: false, error: "Mercado Pago todavía no está configurado en el servidor." }
+    const sb = await supabaseServer()
+    const { data, error } = await sb.rpc("crear_pago_online", { p_socio: socioId, p_plan: planId })
+    if (error || !data) return { ok: false, error: error ? traducir(error) : "No se pudo generar el link." }
+    const p = data as { id: string; link: string | null; monto: number; vence_en: string; titulo: string; socio: string; email: string | null; telefono: string }
+    let link = p.link
+    if (!link) {
+      const pref = await crearPreferencia(gym.id, { id: p.id, titulo: p.titulo, monto: Number(p.monto), venceEn: p.vence_en, email: p.email, gimnasio: gym.nombre }, process.env.NEXT_PUBLIC_SITE_URL ?? (await origen()))
+      await supabaseAdmin().rpc("guardar_link_pago_online", { p_id: p.id, p_preference: pref.id, p_link: pref.link })
+      link = pref.link
+    }
+    refrescar()
+    return { ok: true, data: { link, monto: Number(p.monto), socio: p.socio, telefono: p.telefono, venceEn: p.vence_en } }
+  } catch (e) {
+    const m = (e as Error).message ?? ""
+    return { ok: false, error: m.startsWith("MP_") ? "Mercado Pago no respondió. Probá de nuevo en un momento o reconectá la cuenta." : traducir(e as Error) }
+  }
+}
+
+export async function desconectarMercadoPago(): Promise<ResultadoAccion> {
+  try {
+    const { gym } = await exigir("configuracion.ver")
+    await desconectarCuenta(gym.id)
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 // ---------- Sedes ----------
 /** Sede con la que trabaja el usuario (null = "Todas"). */
 async function sedeActual(sb: Awaited<ReturnType<typeof supabaseServer>>) {

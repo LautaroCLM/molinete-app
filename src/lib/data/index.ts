@@ -11,6 +11,7 @@ import { redirect } from "next/navigation"
 import { differenceInCalendarDays, format, getDay, parseISO, startOfDay, startOfMonth, subDays } from "date-fns"
 import { supabaseServer } from "@/lib/supabase/server"
 import { emailConfigurado } from "@/lib/email"
+import { mpConfigurado } from "@/lib/mercadopago"
 import { calcularEstado, type EstadoSocio } from "@/lib/domain/cuota"
 import { normalizar } from "@/lib/format"
 import { esMusculo, type MusculoId } from "@/lib/catalogo-ejercicios"
@@ -84,6 +85,52 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   const { gym, ...resto } = perfil
   return { usuario: mapUsuario(resto), gym: mapGym(gym) }
 })
+
+// ---------- Mercado Pago ----------
+export interface PagoOnline {
+  id: string
+  socio: string
+  socioId: string
+  monto: number
+  estado: "pendiente" | "aprobado" | "rechazado" | "vencido"
+  origen: "personal" | "socio"
+  fecha: string
+  acreditadoEn: string | null
+}
+
+/** ¿El gimnasio tiene Mercado Pago conectado? (para mostrar los botones de pago) */
+export const getMpConectado = cache(async () => {
+  if (!mpConfigurado()) return false
+  const sb = await db()
+  return !!((await sb.rpc("mp_conectado")).data as { conectado?: boolean } | null)?.conectado
+})
+
+/** Estado de la conexión con Mercado Pago y los últimos links de pago. */
+export async function getMercadoPago(): Promise<{ configurado: boolean; conectado: boolean; desde: string | null; pagos: PagoOnline[] }> {
+  const sb = await db()
+  const [estado, filas, socios] = await Promise.all([
+    sb.rpc("mp_conectado"),
+    sb.from("pagos_online").select("id, socio_id, monto, estado, origen, created_at, acreditado_en").order("created_at", { ascending: false }).limit(30).then(chequear),
+    getSociosBase(),
+  ])
+  const e = (estado.data ?? {}) as { conectado?: boolean; desde?: string | null }
+  const socioDe = new Map(socios.map((s) => [s.id, `${s.nombre} ${s.apellido}`]))
+  return {
+    configurado: mpConfigurado(),
+    conectado: !!e.conectado,
+    desde: e.desde ?? null,
+    pagos: filas.map((p) => ({
+      id: p.id,
+      socio: socioDe.get(p.socio_id) ?? "Socio",
+      socioId: p.socio_id,
+      monto: Number(p.monto),
+      estado: p.estado as PagoOnline["estado"],
+      origen: p.origen as PagoOnline["origen"],
+      fecha: p.created_at,
+      acreditadoEn: p.acreditado_en,
+    })),
+  }
+}
 
 // ---------- Sedes ----------
 export interface SedesSesion {

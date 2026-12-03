@@ -6,6 +6,9 @@
  */
 import { format, parseISO } from "date-fns"
 import { supabaseServer } from "@/lib/supabase/server"
+import { supabaseAdmin } from "@/lib/supabase/admin"
+import { crearPreferencia } from "@/lib/mercadopago"
+import { headers } from "next/headers"
 import { calcularEstado } from "@/lib/domain/cuota"
 import { rutinaSchema } from "@/lib/schemas"
 import { esMusculo } from "@/lib/catalogo-ejercicios"
@@ -43,6 +46,9 @@ const MENSAJES: Record<string, string> = {
   CLASE_COMPLETA: "La clase se completó. Probá con otro horario.",
   YA_RESERVADA: "Ya tenés reservada esta clase.",
   RESERVA_INEXISTENTE: "No tenías reservada esta clase.",
+  MP_SIN_CONECTAR: "Tu gimnasio todavía no acepta pagos con Mercado Pago. Pagá en recepción.",
+  SIN_PLAN: "Todavía no tenés un plan asignado. Pasá por recepción.",
+  PLAN_INEXISTENTE: "Tu plan ya no está disponible. Consultá en recepción.",
   CANCELACION_TARDE: "Falta menos de una hora: ya no se puede cancelar desde la app. Avisá en recepción.",
   SIN_CODIGO: "Para elegir tu PIN necesitás un código. Pedilo en recepción (vale 48 horas).",
   CODIGO_INCORRECTO: "El código no es correcto. Revisalo.",
@@ -451,6 +457,34 @@ export async function eliminarRutinaPropia(token: string, dispositivo: string, p
 
 export type ProductoSocio = { nombre: string; categoria: string; precio: number; ubicacion: "heladera" | "mostrador" }
 export type ResultadoProductos = { ok: true; productos: ProductoSocio[] } | { ok: false; codigo: string; mensaje: string }
+
+// ---------- Pagar la cuota con Mercado Pago ----------
+export type ResultadoPagar = { ok: true; link: string } | { ok: false; codigo: string; mensaje: string }
+
+/** Genera (o reusa) el link de Mercado Pago por el plan actual del socio. */
+export async function pagarCuota(token: string, dispositivo: string, pin: string): Promise<ResultadoPagar> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_pago_online", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as (CrudoPerfil & { detalle?: string; pago?: { id: string; link: string | null; monto: number; vence_en: string; titulo: string; email: string | null } }) | null
+  if (error || !r) return { ok: false, codigo: "ERROR", mensaje: "No se pudo generar el pago. Probá de nuevo." }
+  if (!r.ok || !r.pago) {
+    const codigo = r.error ?? "ERROR"
+    return { ok: false, codigo, mensaje: MENSAJES[codigo] ?? r.detalle ?? falloGeneral(r).mensaje }
+  }
+  if (r.pago.link) return { ok: true, link: r.pago.link }
+  try {
+    const gym = ((await sb.rpc("qr_gimnasio", { p_token: token })).data ?? [])[0]
+    if (!gym) return { ok: false, codigo: "QR_INVALIDO", mensaje: MENSAJES.QR_INVALIDO }
+    const h = await headers()
+    const origen = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`
+    const pref = await crearPreferencia(gym.id, { id: r.pago.id, titulo: r.pago.titulo, monto: Number(r.pago.monto), venceEn: r.pago.vence_en, email: r.pago.email, gimnasio: gym.nombre }, origen.replace(/\/$/, ""))
+    await supabaseAdmin().rpc("guardar_link_pago_online", { p_id: r.pago.id, p_preference: pref.id, p_link: pref.link })
+    return { ok: true, link: pref.link }
+  } catch {
+    return { ok: false, codigo: "MP", mensaje: "Mercado Pago no respondió. Probá de nuevo en un momento o pagá en recepción." }
+  }
+}
 
 // ---------- Clases con cupo ----------
 export type ClaseSocio = {

@@ -942,6 +942,51 @@ async function main() {
     await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
   }
 
+  console.log("\nCobro con link de Mercado Pago")
+  const juanAntes = (await admin.from("socios").select("plan_id, vencimiento, clases_restantes, activo").eq("id", juan.id).single()).data!
+  const planMP = (await admin.from("planes").select("id, precio").eq("gym_id", gymDemo.id).eq("tipo", "mensual").eq("activo", true).limit(1).single()).data!
+  await admin.from("mp_cuentas").delete().eq("gym_id", gymDemo.id)
+  const sinMP = await sofia.rpc("crear_pago_online", { p_socio: juan.id, p_plan: planMP.id })
+  chequeo("sin Mercado Pago conectado no se generan links", !!sinMP.error && sinMP.error.message.includes("MP_SIN_CONECTAR"))
+  await admin.from("mp_cuentas").insert({ gym_id: gymDemo.id, mp_user_id: "e2e", token_cifrado: "x", refresh_cifrado: "x", expira_en: new Date(Date.now() + 90 * 86400e3).toISOString() })
+  const idsPago: string[] = []
+  try {
+    chequeo("nadie lee las cuentas de Mercado Pago sin la clave secreta", ((await dueno.from("mp_cuentas").select("*")).data ?? []).length === 0 && ((await anon.from("mp_cuentas").select("*")).data ?? []).length === 0)
+    chequeo("el personal ve que está conectado (sin los tokens)", ((await sofia.rpc("mp_conectado")).data as { conectado?: boolean } | null)?.conectado === true)
+    const link1 = await sofia.rpc("crear_pago_online", { p_socio: juan.id, p_plan: planMP.id })
+    const p1 = link1.data as unknown as { id: string; monto: number } | null
+    if (p1) idsPago.push(p1.id)
+    chequeo("recepción genera el pago por el precio del plan", !link1.error && Number(p1?.monto) === Number(planMP.precio), link1.error?.message)
+    await admin.rpc("guardar_link_pago_online", { p_id: p1!.id, p_preference: "pref-e2e", p_link: "https://www.mercadopago.com.ar/checkout/e2e" })
+    const link2 = (await sofia.rpc("crear_pago_online", { p_socio: juan.id, p_plan: planMP.id })).data as unknown as { id: string; link: string }
+    chequeo("si ya hay un link vigente, lo reusa (no duplica)", link2?.id === p1!.id && link2.link.includes("e2e"))
+    chequeo("el dueño de otro gimnasio no genera links para este socio", !!(await otro.rpc("crear_pago_online", { p_socio: juan.id, p_plan: planMP.id })).error)
+    chequeo("solo el servidor puede guardar links y acreditar", !!(await dueno.rpc("acreditar_pago_online", { p_id: p1!.id, p_mp_payment_id: "1", p_monto: 999999 })).error && !!(await dueno.rpc("guardar_link_pago_online", { p_id: p1!.id, p_preference: "x", p_link: "https://evil.example" })).error)
+    const corto = await admin.rpc("acreditar_pago_online", { p_id: p1!.id, p_mp_payment_id: "111", p_monto: Number(planMP.precio) - 1 })
+    chequeo("no acredita si Mercado Pago informa un monto menor", !!corto.error && corto.error.message.includes("MONTO_DISTINTO"))
+    const ok = await admin.rpc("acreditar_pago_online", { p_id: p1!.id, p_mp_payment_id: "111", p_monto: Number(planMP.precio) })
+    const juanDespues = (await admin.from("socios").select("plan_id, vencimiento, activo").eq("id", juan.id).single()).data!
+    chequeo("el pago aprobado acredita la cuota: plan y vencimiento", ok.data === "ACREDITADO" && juanDespues.plan_id === planMP.id && !!juanDespues.vencimiento && juanDespues.activo, ok.error?.message ?? String(ok.data))
+    const pagoOnline = (await admin.from("pagos_online").select("estado, pago_id").eq("id", p1!.id).single()).data!
+    const movMP = (await admin.from("pagos").select("medio, movimiento:movimientos(caja_id, medio, monto)").eq("id", pagoOnline.pago_id!).single()).data
+    chequeo("queda como ingreso de Mercado Pago, sin caja", pagoOnline.estado === "aprobado" && movMP?.medio === "mercado_pago" && (movMP?.movimiento as { caja_id: string | null } | null)?.caja_id === null)
+    chequeo("un aviso repetido no acredita dos veces", (await admin.rpc("acreditar_pago_online", { p_id: p1!.id, p_mp_payment_id: "111", p_monto: Number(planMP.precio) })).data === "YA_ACREDITADO" && ((await admin.from("movimientos").select("id").eq("gym_id", gymDemo.id).like("descripcion", "%(online)")).data ?? []).length === 1)
+    const movId = ((await admin.from("pagos").select("movimiento_id").eq("id", pagoOnline.pago_id!).single()).data!).movimiento_id
+    const anuMP = await dueno.rpc("anular_movimiento", { p_movimiento: movId, p_motivo: "Prueba E2E" })
+    chequeo("el dueño puede anular un cobro online y la cuota vuelve atrás", !anuMP.error && (await admin.from("socios").select("vencimiento").eq("id", juan.id).single()).data?.vencimiento === juanAntes.vencimiento, anuMP.error?.message)
+    chequeo("el otro gimnasio no ve los pagos online", ((await otro.from("pagos_online").select("id")).data ?? []).length === 0)
+    const web = await fetch(`${process.env.SITIO_VERIFICAR ?? "http://localhost:3000"}/api/mercadopago/webhook?g=no-es-un-gym`, { method: "POST", body: "{}" }).then((r) => r.status).catch(() => 0)
+    chequeo("el aviso de Mercado Pago ignora pedidos inválidos sin romperse", web === 200 || web === 0, `HTTP ${web}`)
+  } finally {
+    const pagosE2E = ((await admin.from("pagos_online").select("pago_id").in("id", idsPago)).data ?? []).map((p) => p.pago_id).filter((x): x is string => !!x)
+    const movsE2E = ((await admin.from("pagos").select("movimiento_id").in("id", pagosE2E)).data ?? []).map((p) => p.movimiento_id)
+    await admin.from("pagos_online").delete().eq("gym_id", gymDemo.id)
+    if (pagosE2E.length) await admin.from("pagos").delete().in("id", pagosE2E)
+    if (movsE2E.length) await admin.from("movimientos").delete().in("id", movsE2E)
+    await admin.from("socios").update(juanAntes).eq("id", juan.id)
+    await admin.from("mp_cuentas").delete().eq("gym_id", gymDemo.id)
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

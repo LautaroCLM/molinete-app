@@ -435,6 +435,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mp_cuentas": {
+                  Row: {
+                    "conectado_en": string,"conectado_por": string | null,"expira_en": string,"gym_id": string,"mp_user_id": string,"refresh_cifrado": string,"token_cifrado": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conectado_en"?: string,"conectado_por"?: string | null,"expira_en": string,"gym_id": string,"mp_user_id": string,"refresh_cifrado": string,"token_cifrado": string
+                  }
+                  Update: {
+                    "conectado_en"?: string,"conectado_por"?: string | null,"expira_en"?: string,"gym_id"?: string,"mp_user_id"?: string,"refresh_cifrado"?: string,"token_cifrado"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mp_cuentas_conectado_por_fkey"
+      columns: ["conectado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mp_cuentas_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: true
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pagos": {
                   Row: {
                     "activo_anterior": boolean | null,"clases_anterior": number | null,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"movimiento_id": string,"plan_anterior": string | null,"plan_id": string,"snapshot": boolean,"socio_id": string,"usuario_id": string,"vencimiento_anterior": string | null,"vencimiento_hasta": string | null
@@ -482,6 +508,50 @@ isOneToOne: false
       columns: ["usuario_id"]
 isOneToOne: false
       referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pagos_online": {
+                  Row: {
+                    "acreditado_en": string | null,"creado_por": string | null,"created_at": string,"estado": string,"gym_id": string,"id": string,"link": string | null,"monto": number,"mp_payment_id": string | null,"origen": string,"pago_id": string | null,"plan_id": string,"preference_id": string | null,"socio_id": string,"vence_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acreditado_en"?: string | null,"creado_por"?: string | null,"created_at"?: string,"estado"?: string,"gym_id": string,"id"?: string,"link"?: string | null,"monto": number,"mp_payment_id"?: string | null,"origen": string,"pago_id"?: string | null,"plan_id": string,"preference_id"?: string | null,"socio_id": string,"vence_en"?: string
+                  }
+                  Update: {
+                    "acreditado_en"?: string | null,"creado_por"?: string | null,"created_at"?: string,"estado"?: string,"gym_id"?: string,"id"?: string,"link"?: string | null,"monto"?: number,"mp_payment_id"?: string | null,"origen"?: string,"pago_id"?: string | null,"plan_id"?: string,"preference_id"?: string | null,"socio_id"?: string,"vence_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pagos_online_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pagos_online_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pagos_online_pago_id_fkey"
+      columns: ["pago_id"]
+isOneToOne: false
+      referencedRelation: "pagos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pagos_online_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "planes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pagos_online_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
       referencedColumns: ["id"]
     }
                   ]
@@ -916,6 +986,9 @@ isOneToOne: false
 "_caja_abierta":
 { Args: { "p_usuario": string }; Returns: string
                            },
+"_pago_online_nuevo":
+{ Args: { "p_gym": string,"p_origen": string,"p_plan": string,"p_socio": string,"p_usuario": string }; Returns: Json
+                           },
 "_precio_aumentado":
 { Args: { "p_porcentaje": number,"p_precio": number,"p_redondeo": number }; Returns: number
                            },
@@ -975,6 +1048,9 @@ isOneToOne: false
 "abrir_caja":
 { Args: { "p_monto_inicial": number,"p_observaciones"?: string }; Returns: string
                            },
+"acreditar_pago_online":
+{ Args: { "p_id": string,"p_monto": number,"p_mp_payment_id": string }; Returns: string
+                           },
 "agregar_empleado_admin":
 { Args: { "p_apellido"?: string,"p_email": string,"p_gym": string,"p_nombre": string,"p_rol"?: string }; Returns: undefined
                            },
@@ -1022,6 +1098,9 @@ isOneToOne: false
 "crear_gimnasio_admin":
 { Args: { "p_apellido"?: string,"p_direccion"?: string,"p_email": string,"p_email_gym"?: string,"p_localidad"?: string,"p_nombre": string,"p_nombre_gym": string,"p_telefono"?: string }; Returns: string
                            },
+"crear_pago_online":
+{ Args: { "p_plan": string,"p_socio": string }; Returns: Json
+                           },
 "duplicar_rutina":
 { Args: { "p_rutina": string }; Returns: string
                            },
@@ -1046,6 +1125,9 @@ isOneToOne: false
 "guardar_horario_clase":
 { Args: { "p_horario": Json }; Returns: string
                            },
+"guardar_link_pago_online":
+{ Args: { "p_id": string,"p_link": string,"p_preference": string }; Returns: undefined
+                           },
 "guardar_rutina":
 { Args: { "p_rutina": Json }; Returns: string
                            },
@@ -1068,6 +1150,9 @@ isOneToOne: false
 { Args: { "p_desde": string,"p_hasta"?: string }; Returns: {
               "dia": string,"egresos": number,"ingresos": number
             }[]
+                           },
+"mp_conectado":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "productos_costos":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1109,6 +1194,9 @@ isOneToOne: false
 "qr_ingresar":
 { Args: { "p_codigo"?: string,"p_dispositivo": string,"p_token": string }; Returns: Json
                            },
+"qr_pago_online":
+{ Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
 "qr_perfil":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
@@ -1144,6 +1232,9 @@ isOneToOne: false
                            },
 "quitar_rutina":
 { Args: { "p_rutina": string,"p_socio": string }; Returns: undefined
+                           },
+"rechazar_pago_online":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "registrar_acceso":
 { Args: Record<PropertyKey, never>; Returns: undefined

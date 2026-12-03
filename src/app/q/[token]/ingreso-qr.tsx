@@ -25,6 +25,7 @@ import {
   cargarProductos,
   cargarClases,
   cambiarReservaClase,
+  pagarCuota,
   cargarRecords,
   cargarBiblioteca,
   guardarRutinaPropia,
@@ -85,6 +86,7 @@ export function IngresoQR({
   gymNombre,
   modoApp,
   codigo,
+  mpConectado,
   marca,
 }: {
   token: string
@@ -93,6 +95,8 @@ export function IngresoQR({
   modoApp: boolean
   /** Código del QR rotativo (pantalla del gimnasio); null con el cartel fijo. */
   codigo: string | null
+  /** El gimnasio cobra con Mercado Pago: el perfil muestra "Pagar mi cuota". */
+  mpConectado: boolean
   marca: MarcaGym
 }) {
   const [vista, setVista] = useState<Vista>({ tipo: "cargando" })
@@ -329,6 +333,7 @@ export function IngresoQR({
             onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
             onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}
             onClases={() => cargarClases(token, vista.dispositivo, vista.pin)}
+            onPagar={mpConectado ? () => pagarCuota(token, vista.dispositivo, vista.pin) : undefined}
             onCambiarClase={(h, f, r) => cambiarReservaClase(token, vista.dispositivo, vista.pin, h, f, r)}
             onCrearRutina={() => abrirEditor(vista, null)}
             onEditarRutina={(rutina) => abrirEditor(vista, rutina)}

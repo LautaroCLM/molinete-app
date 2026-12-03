@@ -4,6 +4,8 @@ import { supabaseServer } from "@/lib/supabase/server"
 import { LogoMarca } from "@/components/layout/logo"
 import { COLOR_RE } from "@/lib/color"
 import { IngresoQR } from "./ingreso-qr"
+import { supabaseAdmin } from "@/lib/supabase/admin"
+import { mpConfigurado } from "@/lib/mercadopago"
 
 const gimnasioDelQR = cache(async (token: string) => {
   const sb = await supabaseServer()
@@ -46,6 +48,9 @@ export default async function IngresoQRPage({
   if (!gym.activo)
     return <Aviso titulo={gym.nombre} texto="El ingreso con QR está pausado. Avisá en recepción que llegaste." />
 
+  // ¿El gimnasio cobra con Mercado Pago? (muestra "Pagar mi cuota" en el perfil)
+  const mpConectado = mpConfigurado() && !!(await supabaseAdmin().from("mp_cuentas").select("gym_id").eq("gym_id", gym.id).maybeSingle()).data
+
   return (
     <IngresoQR
       token={token}
@@ -53,6 +58,7 @@ export default async function IngresoQRPage({
       gymNombre={gym.nombre}
       modoApp={app === "1"}
       codigo={typeof c === "string" ? c : null}
+      mpConectado={mpConectado}
       marca={{ logoUrl: gym.logo_url, color: gym.color_acento, bienvenida: gym.msg_bienvenida }}
     />
   )

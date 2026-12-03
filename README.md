@@ -118,6 +118,13 @@ Solo el dueño, en Socios → **Importar** (`/clientes/importar`).
 - **Selector de sede** (arriba, solo con más de una sede): el dueño elige con qué sede trabaja o "Todas las sedes" para mirar todo junto (en "Todas" no se puede registrar llegadas, abrir caja ni cargar stock). En Configuración → Usuarios se puede asignar a cada recepcionista una sede fija.
 - La base completa la sede sola en cada alta (`_asignar_sede` + `mi_sede()`); vender descuenta del stock de la sede de la caja abierta y anular lo devuelve a esa sede.
 
+## Cobro con Mercado Pago (link de pago)
+
+- **Conectar** (dueño, Configuración → Mercado Pago): autoriza a Molinete en su cuenta de Mercado Pago (OAuth). La plata va directo a la cuenta del gimnasio. Los tokens se guardan cifrados (`mp_cuentas`, solo los lee el servidor) y se renuevan solos.
+- **Cobrar**: en la ficha del socio, "Link de pago" genera un link por el plan elegido (vence en 48 h; si ya hay uno vigente se reusa) para copiar o mandar por WhatsApp. El socio también puede pagar desde su app con "Pagar mi cuota con Mercado Pago".
+- **Acreditación**: Mercado Pago avisa a `/api/mercadopago/webhook`; el servidor consulta el pago a la API de MP (nunca confía solo en el aviso) y `acreditar_pago_online` acredita la cuota una sola vez, igual que un cobro en recepción (medio Mercado Pago, sin caja). Se puede anular como cualquier cobro. Al volver de MP, el socio ve el resultado en `/pago`.
+- **Configuración del servidor** (una sola vez): crear la aplicación en el panel de desarrolladores de Mercado Pago con la URL de redirección `https://molinete-pi.vercel.app/api/mercadopago/oauth` y los permisos read, write y offline_access, y correr `.\scripts\configurar-mercadopago.ps1` (carga `MP_CLIENT_ID` y `MP_CLIENT_SECRET` en Vercel); después volver a publicar.
+
 ## Cómo está armado
 
 ### Seguridad

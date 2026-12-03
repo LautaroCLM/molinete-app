@@ -3,12 +3,12 @@
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
-import { ArrowLeft, CalendarClock, ChartLine, ChevronRight, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Store, Trash2, Trophy } from "lucide-react"
+import { ArrowLeft, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Store, Trash2, Trophy } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
 import { fecha, num } from "@/lib/format"
-import type { PerfilSocio, ProgresoEjercicio, ResultadoClases, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
+import type { PerfilSocio, ProgresoEjercicio, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { GraficoProgreso } from "./grafico-progreso"
@@ -174,6 +174,7 @@ export function PerfilVista({
   onProductos,
   onClases,
   onCambiarClase,
+  onPagar,
   onCrearRutina,
   onEditarRutina,
   onEliminarRutina,
@@ -190,6 +191,7 @@ export function PerfilVista({
   onMusculos?: (dias: 7 | 30 | 90) => Promise<ResultadoMusculos>
   onProductos?: () => Promise<ResultadoProductos>
   onClases?: () => Promise<ResultadoClases>
+  onPagar?: () => Promise<ResultadoPagar>
   onCambiarClase?: (horarioId: string, fecha: string, reservar: boolean) => Promise<ResultadoSimple>
   onCrearRutina?: () => void
   onEditarRutina?: (rutina: RutinaPerfil) => void
@@ -249,6 +251,7 @@ export function PerfilVista({
         )}
       </section>
       {perfil.recordatorio && <p className="rounded-xl border-2 border-dashed px-4 py-3 text-center font-semibold">{perfil.recordatorio}</p>}
+      {onPagar && <BotonPagar onPagar={onPagar} />}
 
       {onClases && (
         <button
@@ -735,6 +738,36 @@ function SeccionRecords({ onRecords }: { onRecords: () => Promise<ResultadoRecor
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  )
+}
+
+/** Lleva al socio a pagar su cuota en Mercado Pago (la cuota se acredita sola cuando MP aprueba el pago). */
+function BotonPagar({ onPagar }: { onPagar: () => Promise<ResultadoPagar> }) {
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        size="lg"
+        className="h-12 text-base"
+        disabled={cargando}
+        onClick={async () => {
+          setCargando(true)
+          setError(null)
+          const r = await onPagar()
+          if (r.ok) return void window.location.assign(r.link)
+          setError(r.mensaje)
+          setCargando(false)
+        }}
+      >
+        <CreditCard className="size-5" /> {cargando ? "Abriendo Mercado Pago…" : "Pagar mi cuota con Mercado Pago"}
+      </Button>
+      {error && (
+        <p role="alert" className="text-center text-sm font-medium text-bad">
+          {error}
+        </p>
       )}
     </div>
   )
