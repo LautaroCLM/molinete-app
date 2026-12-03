@@ -18,6 +18,7 @@ import {
   ajusteStockSchema,
   importacionSchema,
   aumentoSchema,
+  horarioClaseSchema,
   anulacionSchema,
   aperturaCajaSchema,
   cierreCajaSchema,
@@ -46,6 +47,14 @@ const ERRORES: Record<string, string> = {
   CONFIRMACION_INVALIDA: "Escribí BORRAR para confirmar.",
   IMPORTACION_INVALIDA: "Hay datos inválidos en el archivo.",
   AUMENTO_INVALIDO: "Revisá los datos del aumento.",
+  CLASE_INVALIDA: "Revisá los datos de la clase.",
+  CLASE_INEXISTENTE: "Esa clase ya no existe.",
+  CLASE_COMPLETA: "La clase está completa.",
+  YA_RESERVADA: "Ese socio ya está anotado en la clase.",
+  RESERVA_FUERA_DE_FECHA: "No se puede reservar esa clase.",
+  RESERVA_SIN_CUOTA: "El socio no tiene la cuota al día.",
+  RESERVA_LIMITE: "El socio ya tiene 7 clases reservadas.",
+  RESERVA_INEXISTENTE: "Esa reserva ya no existe.",
   AUMENTO_INEXISTENTE: "Ese aumento ya no está pendiente.",
   SIN_CAJA: "No tenés una caja abierta. Abrí la caja antes de cobrar.",
   CAJA_YA_ABIERTA: "Ya tenés una caja abierta.",
@@ -72,7 +81,7 @@ function traducir(error: { message?: string; code?: string; details?: string | n
     return "Ese dato ya existe."
   }
   if (error.code === "42501") return ERRORES.SIN_PERMISO
-  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO")) && error.details) return error.details
+  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO") || msg.includes("CLASE_INVALIDA") || msg.includes("RESERVA_")) && error.details) return error.details
   const clave = Object.keys(ERRORES).find((k) => msg.includes(k))
   if (clave === "SIN_STOCK" && error.details) return `${ERRORES.SIN_STOCK} de ${error.details}.`
   return clave ? ERRORES[clave] : "Algo salió mal. Probá de nuevo."
@@ -359,6 +368,64 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
+// ---------- Clases con cupo ----------
+export async function guardarHorarioClase(datos: unknown, id?: string): Promise<ResultadoAccion> {
+  const r = horarioClaseSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("guardar_horario_clase", {
+      p_horario: { id: id ?? "", actividad: r.data.actividad, instructor: r.data.instructor, dia_semana: r.data.diaSemana, hora: r.data.hora, duracion_min: r.data.duracionMin, cupo: r.data.cupo },
+    })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function archivarHorarioClase(id: string, activo: boolean): Promise<ResultadoAccion> {
+  try {
+    await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("archivar_horario_clase", { p_id: id, p_activo: activo })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function reservarClase(horarioId: string, fecha: string, socioId: string): Promise<ResultadoAccion> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, error: "Fecha inválida." }
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("reservar_clase", { p_horario: horarioId, p_fecha: fecha, p_socio: socioId })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function cancelarReserva(reservaId: string): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("cancelar_reserva", { p_reserva: reservaId })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 // ---------- Aumento masivo de precios (solo el dueño) ----------
 export async function programarAumento(datos: unknown): Promise<ResultadoAccion> {
   const r = aumentoSchema.safeParse(datos)

@@ -26,6 +26,16 @@ export const socioSchema = z.object({
 })
 export type SocioInput = z.input<typeof socioSchema>
 
+/** Horario semanal de una clase con cupo. */
+export const horarioClaseSchema = z.object({
+  actividad: z.string().trim().min(2, "Escribí la actividad (por ejemplo, Funcional).").max(60),
+  instructor: z.string().trim().max(60).default(""),
+  diaSemana: z.coerce.number().int().min(1, "Elegí el día.").max(7),
+  hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Elegí la hora."),
+  duracionMin: z.coerce.number().int().min(15, "Entre 15 y 240 minutos.").max(240, "Entre 15 y 240 minutos."),
+  cupo: z.coerce.number().int().min(1, "El cupo va de 1 a 200.").max(200, "El cupo va de 1 a 200."),
+})
+
 /** Aumento masivo de precios (planes y categorías de productos), ahora o desde una fecha. */
 export const aumentoSchema = z
   .object({

@@ -96,6 +96,13 @@ Solo el dueño, en Socios → **Importar** (`/clientes/importar`).
 - Antes de guardar muestra una vista previa: listos, ya cargados (se saltean sin pisar datos), repetidos en el archivo y con error (con el motivo y la fila). Los planes se emparejan por nombre; a los que no coinciden se les puede asignar uno.
 - Se guarda con `importar_socios` (todo o nada; la base vuelve a validar cada fila). Lector en `src/lib/importar-socios.ts`.
 
+## Reservas de clases
+
+- **Dueño** (Clases → Horarios): grilla semanal con actividad, día, hora, duración, cupo e instructor. Archivar un horario lo saca de las reservas.
+- **Recepción** (Clases): las clases de hoy y los próximos 7 días, con el cupo ocupado y quiénes reservaron (ícono de celular si fue desde la app). Puede anotar o sacar socios.
+- **Socio** (app del QR → Clases): ve las clases de los próximos 7 días con los lugares libres, reserva y cancela hasta 1 hora antes.
+- Reglas en la base (`clases_horarios`, `clases_reservas`, `_reservar_clase`): no se pasa el cupo aunque dos reserven a la vez; hace falta estar activo y con la cuota al día (con días de gracia; por clase siempre; paquete con clases restantes); hasta 7 reservas futuras por socio; no se reserva una clase que ya empezó.
+
 ## Cómo está armado
 
 ### Seguridad

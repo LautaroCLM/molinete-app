@@ -796,6 +796,63 @@ async function main() {
     await admin.from("aumentos_precios").delete().eq("gym_id", gymDemo.id)
   }
 
+  console.log("\nReservas de clases con cupo")
+  const manana = new Date(new Date(enDias(1) + "T12:00:00").getTime())
+  const fechaManana = enDias(1)
+  const diaManana = ((manana.getDay() + 6) % 7) + 1
+  const anaFila = (await admin.from("socios").select("id, plan_id, vencimiento, activo").eq("id", ana.id).single()).data!
+  const horarioDatos = { actividad: "Funcional E2E", instructor: "Profe", dia_semana: diaManana, hora: "10:00", duracion_min: 60, cupo: 1 }
+  chequeo("recepción no puede crear horarios", !!(await sofia.rpc("guardar_horario_clase", { p_horario: horarioDatos })).error)
+  const cupoMal = await dueno.rpc("guardar_horario_clase", { p_horario: { ...horarioDatos, cupo: 0 } })
+  chequeo("rechaza un cupo de 0, con el motivo", !!cupoMal.error && /cupo/i.test(cupoMal.error.details ?? ""))
+  const hor = await dueno.rpc("guardar_horario_clase", { p_horario: horarioDatos })
+  chequeo("el dueño crea un horario semanal", !hor.error && !!hor.data, hor.error?.message)
+  const horId = hor.data as string
+  try {
+    await admin.from("socio_pins").delete().eq("socio_id", juan.id)
+    await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+    const res1 = await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: juan.id })
+    chequeo("recepción anota a un socio", !res1.error, res1.error?.message)
+    const dos = await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: juan.id })
+    chequeo("no se anota dos veces", !!dos.error && dos.error.message.includes("YA_RESERVADA"))
+    const llena = await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: ana.id })
+    chequeo("con el cupo lleno no entra nadie más", !!llena.error && llena.error.message.includes("CLASE_COMPLETA"))
+    chequeo("no se reserva un día que no tiene esa clase", !!(await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: enDias(2), p_socio: ana.id })).error)
+    chequeo("ni a más de 7 días", !!(await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: enDias(8), p_socio: ana.id })).error)
+    chequeo("el dueño de otro gimnasio no anota en esta clase", !!(await otro.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: juan.id })).error)
+    chequeo("el otro gimnasio no ve la grilla ni las reservas", ((await otro.from("clases_horarios").select("id").eq("id", horId)).data ?? []).length === 0 && ((await otro.from("clases_reservas").select("id").eq("horario_id", horId)).data ?? []).length === 0)
+    const reservaJuan = (await sofia.from("clases_reservas").select("id").eq("horario_id", horId).eq("socio_id", juan.id).single()).data!
+    chequeo("recepción saca a un socio de la clase", !(await sofia.rpc("cancelar_reserva", { p_reserva: reservaJuan.id })).error)
+
+    // Desde la app del socio
+    const vjC = (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: "40112908" })).data as unknown as RQ
+    const baseC = { p_token: tokenQRr, p_dispositivo: vjC.dispositivo!, p_pin: "4821" }
+    await anon.rpc("qr_pin_crear", { ...baseC, p_codigo: await codigoAlta(juan.id) })
+    type RC = { ok?: boolean; error?: string; clases?: { horario_id: string; fecha: string; ocupados: number; reservada: boolean; cupo: number }[] }
+    const verClases = async () => ((await anon.rpc("qr_clases", baseC)).data as unknown as RC).clases?.find((c) => c.horario_id === horId && c.fecha === fechaManana)
+    chequeo("el socio ve la clase de mañana con su cupo", (await verClases())?.cupo === 1 && (await verClases())?.reservada === false)
+    chequeo("los socios necesitan el PIN para ver las clases", ((await anon.rpc("qr_clases", { ...baseC, p_pin: "0000" })).data as unknown as RC).error === "PIN_INCORRECTO")
+    const resApp = (await anon.rpc("qr_clase_reservar", { ...baseC, p_horario: horId, p_fecha: fechaManana })).data as unknown as RC
+    chequeo("el socio reserva desde la app", resApp.ok === true && (await verClases())?.reservada === true, JSON.stringify(resApp))
+    const llenaApp = await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: ana.id })
+    chequeo("y ese lugar ya no lo puede tomar otro", !!llenaApp.error && llenaApp.error.message.includes("CLASE_COMPLETA"))
+    const cancApp = (await anon.rpc("qr_clase_cancelar", { ...baseC, p_horario: horId, p_fecha: fechaManana })).data as unknown as RC
+    chequeo("el socio cancela con tiempo", cancApp.ok === true && (await verClases())?.ocupados === 0)
+
+    // Cuota vencida
+    const planMensual = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).eq("tipo", "mensual").limit(1).single()).data!
+    await admin.from("socios").update({ plan_id: planMensual.id, vencimiento: "2020-01-01", activo: true }).eq("id", ana.id)
+    const sinCuota = await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: ana.id })
+    chequeo("con la cuota vencida no se puede reservar, con el motivo", !!sinCuota.error && sinCuota.error.message.includes("RESERVA_SIN_CUOTA") && /vencida/.test(sinCuota.error.details ?? ""))
+    chequeo("recepción no puede archivar horarios", !!(await sofia.rpc("archivar_horario_clase", { p_id: horId, p_activo: false })).error)
+    chequeo("archivado, la clase deja de verse en la app", !(await dueno.rpc("archivar_horario_clase", { p_id: horId, p_activo: false })).error && !(await verClases()))
+  } finally {
+    await admin.from("socios").update({ plan_id: anaFila.plan_id, vencimiento: anaFila.vencimiento, activo: anaFila.activo }).eq("id", ana.id)
+    await admin.from("clases_horarios").delete().eq("id", horId)
+    await admin.from("socio_pins").delete().eq("socio_id", juan.id)
+    await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

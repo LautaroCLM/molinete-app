@@ -84,6 +84,59 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   return { usuario: mapUsuario(resto), gym: mapGym(gym) }
 })
 
+// ---------- Clases con cupo ----------
+export interface HorarioClase {
+  id: string
+  actividad: string
+  instructor: string
+  diaSemana: number // 1 = lunes … 7 = domingo
+  hora: string // HH:MM
+  duracionMin: number
+  cupo: number
+  activo: boolean
+}
+
+const aHorario = (h: { id: string; actividad: string; instructor: string; dia_semana: number; hora: string; duracion_min: number; cupo: number; activo: boolean }): HorarioClase => ({
+  id: h.id,
+  actividad: h.actividad,
+  instructor: h.instructor,
+  diaSemana: h.dia_semana,
+  hora: h.hora.slice(0, 5),
+  duracionMin: h.duracion_min,
+  cupo: h.cupo,
+  activo: h.activo,
+})
+
+export async function getHorariosClases(): Promise<HorarioClase[]> {
+  const sb = await db()
+  return chequear(await sb.from("clases_horarios").select("*").order("dia_semana").order("hora")).map(aHorario)
+}
+
+export interface ClaseDelDia extends HorarioClase {
+  reservas: { id: string; socioId: string; nombre: string; origen: "socio" | "personal" }[]
+}
+
+/** Clases de una fecha (aaaa-mm-dd) con quiénes reservaron. */
+export async function getClasesDelDia(fechaIso: string): Promise<ClaseDelDia[]> {
+  const sb = await db()
+  const diaSemana = ((parseISO(fechaIso).getDay() + 6) % 7) + 1
+  const [horarios, reservas, socios] = await Promise.all([
+    sb.from("clases_horarios").select("*").eq("activo", true).eq("dia_semana", diaSemana).order("hora").then(chequear),
+    sb.from("clases_reservas").select("id, horario_id, socio_id, origen").eq("fecha", fechaIso).order("created_at").then(chequear),
+    getSociosBase(),
+  ])
+  const socioDe = new Map(socios.map((s) => [s.id, s]))
+  return horarios.map((h) => ({
+    ...aHorario(h),
+    reservas: reservas
+      .filter((r) => r.horario_id === h.id)
+      .map((r) => {
+        const s = socioDe.get(r.socio_id)
+        return { id: r.id, socioId: r.socio_id, nombre: s ? `${s.nombre} ${s.apellido}` : "Socio", origen: r.origen as "socio" | "personal" }
+      }),
+  }))
+}
+
 // ---------- Aumentos de precios ----------
 /** Aplica los aumentos programados que ya llegaron a su fecha (una vez por pedido; sin nada pendiente no hace nada). */
 export const ponerPreciosAlDia = cache(async () => {

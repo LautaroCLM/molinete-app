@@ -36,6 +36,9 @@ export const CATEGORIAS_PRODUCTO: Record<CategoriaProducto, string> = {
   accesorios: "Accesorios",
 }
 
+/** Días de la semana como en la base (1 = lunes … 7 = domingo). */
+export const DIAS_SEMANA: Record<number, string> = { 1: "Lunes", 2: "Martes", 3: "Miércoles", 4: "Jueves", 5: "Viernes", 6: "Sábado", 7: "Domingo" }
+
 export const UBICACIONES_PRODUCTO: Record<UbicacionProducto, string> = {
   heladera: "Heladera",
   mostrador: "Mostrador",

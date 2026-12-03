@@ -23,6 +23,8 @@ import {
   cargarProgreso,
   cargarMusculos,
   cargarProductos,
+  cargarClases,
+  cambiarReservaClase,
   cargarRecords,
   cargarBiblioteca,
   guardarRutinaPropia,
@@ -326,6 +328,8 @@ export function IngresoQR({
             onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}
             onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
             onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}
+            onClases={() => cargarClases(token, vista.dispositivo, vista.pin)}
+            onCambiarClase={(h, f, r) => cambiarReservaClase(token, vista.dispositivo, vista.pin, h, f, r)}
             onCrearRutina={() => abrirEditor(vista, null)}
             onEditarRutina={(rutina) => abrirEditor(vista, rutina)}
             onEliminarRutina={async (rutina) => {

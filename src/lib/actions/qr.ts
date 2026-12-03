@@ -39,6 +39,11 @@ const MENSAJES: Record<string, string> = {
   YA_TIENE_PIN: "Ya elegiste un PIN. Ingresalo para entrar.",
   PIN_INVALIDO: "El PIN son 4 números.",
   CODIGO_INVALIDO: "El código son 6 números.",
+  CLASE_INEXISTENTE: "Esa clase ya no está disponible.",
+  CLASE_COMPLETA: "La clase se completó. Probá con otro horario.",
+  YA_RESERVADA: "Ya tenés reservada esta clase.",
+  RESERVA_INEXISTENTE: "No tenías reservada esta clase.",
+  CANCELACION_TARDE: "Falta menos de una hora: ya no se puede cancelar desde la app. Avisá en recepción.",
   SIN_CODIGO: "Para elegir tu PIN necesitás un código. Pedilo en recepción (vale 48 horas).",
   CODIGO_INCORRECTO: "El código no es correcto. Revisalo.",
   CODIGO_BLOQUEADO: "Hubo demasiados intentos con ese código. Pedí uno nuevo en recepción.",
@@ -446,6 +451,63 @@ export async function eliminarRutinaPropia(token: string, dispositivo: string, p
 
 export type ProductoSocio = { nombre: string; categoria: string; precio: number; ubicacion: "heladera" | "mostrador" }
 export type ResultadoProductos = { ok: true; productos: ProductoSocio[] } | { ok: false; codigo: string; mensaje: string }
+
+// ---------- Clases con cupo ----------
+export type ClaseSocio = {
+  horarioId: string
+  fecha: string
+  hora: string
+  duracion: number
+  actividad: string
+  instructor: string
+  cupo: number
+  ocupados: number
+  reservada: boolean
+  cancelable: boolean
+}
+export type ResultadoClases = { ok: true; clases: ClaseSocio[] } | { ok: false; codigo: string; mensaje: string }
+export type ResultadoSimple = { ok: true } | { ok: false; codigo: string; mensaje: string }
+
+const esUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v)
+const esFecha = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
+
+/** Clases de los próximos 7 días con lugares libres y si ya las reservó. */
+export async function cargarClases(token: string, dispositivo: string, pin: string): Promise<ResultadoClases> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_clases", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as (CrudoPerfil & { clases?: Record<string, unknown>[] }) | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  return {
+    ok: true,
+    clases: (r.clases ?? []).map((c) => ({
+      horarioId: String(c.horario_id),
+      fecha: String(c.fecha),
+      hora: String(c.hora),
+      duracion: Number(c.duracion),
+      actividad: String(c.actividad),
+      instructor: String(c.instructor ?? ""),
+      cupo: Number(c.cupo),
+      ocupados: Number(c.ocupados),
+      reservada: c.reservada === true,
+      cancelable: c.cancelable === true,
+    })),
+  }
+}
+
+/** Reserva o cancela una clase desde la app del socio. */
+export async function cambiarReservaClase(token: string, dispositivo: string, pin: string, horarioId: string, fecha: string, reservar: boolean): Promise<ResultadoSimple> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin) || !esUuid(horarioId) || !esFecha(fecha))
+    return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const args = { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_horario: horarioId, p_fecha: fecha }
+  const { data, error } = reservar ? await sb.rpc("qr_clase_reservar", args) : await sb.rpc("qr_clase_cancelar", args)
+  const r = data as unknown as (CrudoPerfil & { detalle?: string }) | null
+  if (error || !r) return { ok: false, codigo: "ERROR", mensaje: "No se pudo. Probá de nuevo." }
+  if (r.ok) return { ok: true }
+  const codigo = r.error ?? "ERROR"
+  return { ok: false, codigo, mensaje: r.detalle ?? MENSAJES[codigo] ?? falloGeneral(r).mensaje }
+}
 
 /** Precios de los productos que el gimnasio decidió mostrar (solo consulta). */
 export async function cargarProductos(token: string, dispositivo: string, pin: string): Promise<ResultadoProductos> {

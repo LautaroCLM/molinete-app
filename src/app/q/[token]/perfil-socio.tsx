@@ -3,16 +3,17 @@
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
-import { ArrowLeft, ChartLine, ChevronRight, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Store, Trash2, Trophy } from "lucide-react"
+import { ArrowLeft, CalendarClock, ChartLine, ChevronRight, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Store, Trash2, Trophy } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
 import { fecha, num } from "@/lib/format"
-import type { PerfilSocio, ProgresoEjercicio, ResultadoProductos, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
+import type { PerfilSocio, ProgresoEjercicio, ResultadoClases, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { GraficoProgreso } from "./grafico-progreso"
 import { ProductosSocio } from "./productos-socio"
+import { ClasesSocio } from "./clases-socio"
 import { cn } from "@/lib/utils"
 import { ejercicioPorNombre } from "@/lib/catalogo-ejercicios"
 import { Miniatura } from "@/components/shared/selector-ejercicio"
@@ -171,6 +172,8 @@ export function PerfilVista({
   onRecords,
   onMusculos,
   onProductos,
+  onClases,
+  onCambiarClase,
   onCrearRutina,
   onEditarRutina,
   onEliminarRutina,
@@ -186,12 +189,15 @@ export function PerfilVista({
   onRecords?: () => Promise<ResultadoRecords>
   onMusculos?: (dias: 7 | 30 | 90) => Promise<ResultadoMusculos>
   onProductos?: () => Promise<ResultadoProductos>
+  onClases?: () => Promise<ResultadoClases>
+  onCambiarClase?: (horarioId: string, fecha: string, reservar: boolean) => Promise<ResultadoSimple>
   onCrearRutina?: () => void
   onEditarRutina?: (rutina: RutinaPerfil) => void
   onEliminarRutina?: (rutina: RutinaPerfil) => Promise<void>
   pendiente?: boolean
 }) {
   const [verProductos, setVerProductos] = useState(false)
+  const [verClases, setVerClases] = useState(false)
   const e = ESTILO_ESTADO[perfil.estado]
   const ultimos30 = perfil.ultimos30
   const datos = [
@@ -201,6 +207,7 @@ export function PerfilVista({
   ].filter((d) => d.valor)
 
   if (verProductos && onProductos) return <ProductosSocio onCargar={onProductos} onVolver={() => setVerProductos(false)} />
+  if (verClases && onClases && onCambiarClase) return <ClasesSocio onCargar={onClases} onCambiar={onCambiarClase} onVolver={() => setVerClases(false)} />
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -242,6 +249,22 @@ export function PerfilVista({
         )}
       </section>
       {perfil.recordatorio && <p className="rounded-xl border-2 border-dashed px-4 py-3 text-center font-semibold">{perfil.recordatorio}</p>}
+
+      {onClases && (
+        <button
+          onClick={() => setVerClases(true)}
+          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-3 text-left transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-[0.98]"
+        >
+          <span className="flex items-center gap-3">
+            <CalendarClock className="size-5 text-primary" />
+            <span>
+              <span className="block font-semibold">Clases</span>
+              <span className="text-sm text-muted-foreground">Reservá tu lugar en las clases de la semana</span>
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </button>
+      )}
 
       {onProductos && (
         <button
