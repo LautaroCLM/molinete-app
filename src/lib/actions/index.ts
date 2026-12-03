@@ -13,6 +13,8 @@ import { supabaseServer } from "@/lib/supabase/server"
 import { getSesion } from "@/lib/data"
 import { qrSvg, urlIngreso } from "@/lib/qr"
 import { analizarArchivo, type AnalisisImportacion } from "@/lib/importar-socios"
+import { armarAviso, emailConfigurado, enviarEmail } from "@/lib/email"
+import { armarMensaje, PLANTILLA_POR_VENCER } from "@/lib/whatsapp"
 import { puede, type Permiso } from "@/lib/permissions"
 import {
   ajusteStockSchema,
@@ -368,6 +370,47 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 }
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
+// ---------- Avisos automáticos por email ----------
+export async function cambiarAvisosEmail(activos: boolean): Promise<ResultadoAccion> {
+  try {
+    const { gym } = await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.from("gyms").update({ avisos_email: activos }).eq("id", gym.id)
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+/** Le manda al dueño un aviso de ejemplo a su email, para ver cómo le llega a los socios. */
+export async function enviarMailPrueba(): Promise<ResultadoAccion<{ para: string }>> {
+  try {
+    const { usuario, gym } = await exigir("configuracion.ver")
+    if (!emailConfigurado()) return { ok: false, error: "El envío de emails todavía no está configurado en el servidor." }
+    const mensaje = armarMensaje(gym.msgPorVencer ?? PLANTILLA_POR_VENCER, { nombre: usuario.nombre, gimnasio: gym.nombre, plan: "Mensual", cuando: "vence en 3 días", vence: "" })
+    const { html, texto } = armarAviso({ gimnasio: gym.nombre, logoUrl: gym.logoUrl, color: gym.colorAcento, mensaje, enlaceBaja: "https://molinete-pi.vercel.app/privacidad" })
+    await enviarEmail({ para: usuario.email, asunto: `Prueba: así les llega el aviso de cuota a tus socios`, html, texto, remitente: gym.nombre, responderA: gym.email })
+    return { ok: true, data: { para: usuario.email } }
+  } catch {
+    return { ok: false, error: "No se pudo enviar el email de prueba. Revisá la configuración del envío." }
+  }
+}
+
+export async function cambiarAvisosEmailSocio(socioId: string, activos: boolean): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.from("socios").update({ avisos_email: activos }).eq("id", socioId)
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 // ---------- Clases con cupo ----------
 export async function guardarHorarioClase(datos: unknown, id?: string): Promise<ResultadoAccion> {
   const r = horarioClaseSchema.safeParse(datos)

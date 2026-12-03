@@ -103,6 +103,14 @@ Solo el dueño, en Socios → **Importar** (`/clientes/importar`).
 - **Socio** (app del QR → Clases): ve las clases de los próximos 7 días con los lugares libres, reserva y cancela hasta 1 hora antes.
 - Reglas en la base (`clases_horarios`, `clases_reservas`, `_reservar_clase`): no se pasa el cupo aunque dos reserven a la vez; hace falta estar activo y con la cuota al día (con días de gracia; por clase siempre; paquete con clases restantes); hasta 7 reservas futuras por socio; no se reserva una clase que ya empezó.
 
+## Avisos de cuota por email
+
+- El dueño los activa en Configuración → **Avisos de cuota por email** (con un botón para mandarse uno de prueba).
+- Todos los días a las 9 (cron de Vercel en `vercel.json`) se manda "tu cuota vence en N días" (3 días antes o menos) y "tu cuota venció" (hasta 10 días después) a los socios activos con email. Usa los mismos textos que los avisos de WhatsApp; el remitente es el nombre del gimnasio y las respuestas le llegan a su email.
+- No se repite el mismo aviso por unos días (contando los de WhatsApp) y cada mail tiene un enlace para darse de baja; recepción puede reactivarlos en la ficha del socio.
+- **Configuración del servidor** (una sola vez): `.\scripts\configurar-avisos-email.ps1` carga en Vercel `GMAIL_USER`, `GMAIL_APP_PASSWORD` y un `CRON_SECRET` aleatorio; después hay que volver a publicar.
+- **En local** los mails no salen: llegan al buzón de prueba de Supabase en http://127.0.0.1:55424. Para disparar la tarea a mano: `curl http://localhost:3000/api/cron/avisos`.
+
 ## Cómo está armado
 
 ### Seguridad

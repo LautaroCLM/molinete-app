@@ -16,6 +16,7 @@ import { BotonAccion } from "@/components/shared/boton-accion"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
 import { BajaSocioBoton } from "@/features/socios/baja-socio"
 import { BorrarDatosSocio } from "@/features/socios/borrar-datos-socio"
+import { AvisosEmailSocio } from "@/features/socios/avisos-email-socio"
 import { AbrirCobro } from "@/features/cobros/abrir-cobro"
 import { getEntrenamientosSocio, getRutinas, getRutinasDeSocio, getSesion, getSocio, getUltimosAvisos, socioTienePin } from "@/lib/data"
 import { puede } from "@/lib/permissions"
@@ -107,6 +108,7 @@ export default async function SocioPage({
               <Dato icono={<IdCard />} etiqueta="DNI" valor={dni(socio.dni)} />
               <Dato icono={<Phone />} etiqueta="Teléfono" valor={socio.telefono || "Sin cargar"} />
               <Dato icono={<Mail />} etiqueta="Email" valor={socio.email || "Sin cargar"} />
+              {!borrado && socio.email && <AvisosEmailSocio socioId={socio.id} activos={socio.avisosEmail !== false} />}
               <Dato icono={<CalendarDays />} etiqueta="Alta" valor={fecha(socio.fechaAlta)} />
               {!borrado && <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />}
               {socio.observaciones && <Dato icono={<StickyNote />} etiqueta="Observaciones" valor={socio.observaciones} />}

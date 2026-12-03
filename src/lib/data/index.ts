@@ -10,6 +10,7 @@ import { cache } from "react"
 import { redirect } from "next/navigation"
 import { differenceInCalendarDays, format, getDay, parseISO, startOfDay, startOfMonth, subDays } from "date-fns"
 import { supabaseServer } from "@/lib/supabase/server"
+import { emailConfigurado } from "@/lib/email"
 import { calcularEstado, type EstadoSocio } from "@/lib/domain/cuota"
 import { normalizar } from "@/lib/format"
 import { esMusculo, type MusculoId } from "@/lib/catalogo-ejercicios"
@@ -83,6 +84,24 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   const { gym, ...resto } = perfil
   return { usuario: mapUsuario(resto), gym: mapGym(gym) }
 })
+
+// ---------- Avisos automáticos por email ----------
+/** Estado de los avisos por email del gimnasio: activados, si el envío está configurado y cuántos salieron en 30 días. */
+export async function getAvisosEmail(): Promise<{ activos: boolean; configurado: boolean; enviados30: number; sinEmail: number }> {
+  const sb = await db()
+  const { gym } = await getSesion()
+  const [g, enviados, socios] = await Promise.all([
+    sb.from("gyms").select("avisos_email").eq("id", gym.id).single(),
+    sb.from("recordatorios").select("id", { count: "exact", head: true }).eq("canal", "email").gte("fecha", subDays(new Date(), 30).toISOString()),
+    getSociosBase(),
+  ])
+  return {
+    activos: !!g.data?.avisos_email,
+    configurado: emailConfigurado(),
+    enviados30: enviados.count ?? 0,
+    sinEmail: socios.filter((s) => s.activo && !s.anonimizado && !s.email).length,
+  }
+}
 
 // ---------- Clases con cupo ----------
 export interface HorarioClase {

@@ -853,6 +853,13 @@ async function main() {
     await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
   }
 
+  console.log("\nAvisos de cuota por email")
+  chequeo("recepción no puede activar los avisos por email", ((await sofia.from("gyms").update({ avisos_email: true }).eq("id", gymDemo.id).select("id")).data ?? []).length === 0)
+  const actAvisos = await dueno.from("gyms").update({ avisos_email: true }).eq("id", gymDemo.id).select("avisos_email")
+  chequeo("el dueño sí", !actAvisos.error && actAvisos.data?.[0]?.avisos_email === true, actAvisos.error?.message)
+  await admin.from("gyms").update({ avisos_email: false }).eq("id", gymDemo.id)
+  chequeo("sin sesión nadie da de baja a un socio", ((await anon.from("socios").update({ avisos_email: false }).eq("id", juan.id).select("id")).data ?? []).length === 0)
+  chequeo("el registro de avisos solo acepta email o WhatsApp", !!(await admin.from("recordatorios").insert({ gym_id: gymDemo.id, socio_id: juan.id, tipo: "vencida", canal: "paloma" })).error)
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)
