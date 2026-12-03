@@ -65,3 +65,12 @@ export function armarMensaje(plantilla: string, v: { nombre: string; gimnasio: s
 export function enlaceWhatsApp(telefonoNormalizado: string, mensaje: string): string {
   return `https://wa.me/${telefonoNormalizado}?text=${encodeURIComponent(mensaje)}`
 }
+
+/** Mensaje para un socio en riesgo de irse, según el motivo (no es configurable). */
+export function mensajeRiesgo(motivo: "no_renovo" | "dejo_de_venir" | "viene_menos" | "nuevo_sin_arrancar", v: { nombre: string; gimnasio: string }): string {
+  const hola = `Hola ${v.nombre}! Te escribimos de ${v.gimnasio}.`
+  if (motivo === "no_renovo") return `${hola} Vimos que tu cuota venció y no queremos que dejes de entrenar. Cuando quieras pasá por recepción y la renovamos. ¡Te esperamos!`
+  if (motivo === "nuevo_sin_arrancar")
+    return `${hola} ¿Cómo te fue con los primeros días? Si necesitás una mano con la rutina o con los horarios, contanos y te ayudamos a arrancar. ¡Te esperamos!`
+  return `${hola} Hace unos días que no te vemos por el gimnasio, ¿está todo bien? Si querés, te ayudamos a armar una rutina que te quede cómoda. ¡Te esperamos!`
+}

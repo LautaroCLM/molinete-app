@@ -414,6 +414,21 @@ async function main() {
   await admin.from("gyms").update({ msg_por_vencer: null, msg_vencida: null }).eq("id", gymDemo.id)
   await admin.from("recordatorios").delete().eq("gym_id", gymDemo.id)
 
+  console.log("\nSocios en riesgo")
+  const frec = await sofia.rpc("frecuencia_socios")
+  chequeo("recepción ve la frecuencia de su gimnasio", !frec.error && (frec.data ?? []).length > 0, frec.error?.message)
+  const frecOtro = await otro.rpc("frecuencia_socios")
+  chequeo("otro gimnasio no ve la frecuencia de socios ajenos", !frecOtro.error && !(frecOtro.data ?? []).some((f) => f.socio_id === juan.id))
+  chequeo("sin sesión no se ve la frecuencia", !!(await anon.rpc("frecuencia_socios")).error)
+  const contacto = await sofia.rpc("registrar_contacto_riesgo", { p_socio: juan.id, p_canal: "otro" })
+  chequeo("recepción registra un contacto", !contacto.error, contacto.error?.message)
+  const filaContacto = (await admin.from("recordatorios").select("tipo, canal").eq("socio_id", juan.id)).data ?? []
+  chequeo("queda como contacto por riesgo", filaContacto.length === 1 && filaContacto[0].tipo === "riesgo" && filaContacto[0].canal === "otro")
+  chequeo("un canal inválido se rechaza", !!(await sofia.rpc("registrar_contacto_riesgo", { p_socio: juan.id, p_canal: "email" })).error)
+  chequeo("otro gimnasio no registra contactos de socios ajenos", !!(await otro.rpc("registrar_contacto_riesgo", { p_socio: juan.id, p_canal: "otro" })).error)
+  chequeo("sin sesión no se registran contactos", !!(await anon.rpc("registrar_contacto_riesgo", { p_socio: juan.id, p_canal: "otro" })).error)
+  await admin.from("recordatorios").delete().eq("gym_id", gymDemo.id)
+
   console.log("\nVideos de técnica y biblioteca de ejercicios")
   const conVideo = (video: string) => ({ nombre: "Rutina con video", descripcion: "", dias: [{ nombre: "Día A", ejercicios: [{ nombre: "Sentadilla", series: "4", repeticiones: "8", descanso: "90 s", nota: "", video }] }] })
   const malos = ["http://www.youtube.com/watch?v=abc123", "https://evil.com/watch?v=abc", "javascript:alert(1)", "https://youtube.com.evil.com/watch?v=1", "https://www.youtube.com/watch?v=a b", "https://www.instagram.com/p/abc/"]

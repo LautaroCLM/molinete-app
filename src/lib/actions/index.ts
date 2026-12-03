@@ -789,6 +789,20 @@ export async function registrarAviso(socioId: string, tipo: "por_vencer" | "venc
   return { ok: true }
 }
 
+/** Deja registrado que se contactó a un socio en riesgo de irse (por WhatsApp o en persona). */
+export async function registrarContactoRiesgo(socioId: string, canal: "whatsapp" | "otro"): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("registrar_contacto_riesgo", { p_socio: socioId, p_canal: canal })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 /** Dueño: mensajes de WhatsApp del gimnasio. Vacío = texto por defecto. */
 export async function guardarMensajesWhatsApp(datos: unknown): Promise<ResultadoAccion> {
   const r = mensajesWhatsAppSchema.safeParse(datos)

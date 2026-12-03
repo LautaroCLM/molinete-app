@@ -1,7 +1,7 @@
 import { AvisosCuotas } from "@/features/avisos/avisos-cuotas"
 import { aAviso } from "@/features/avisos/a-aviso"
 import Link from "next/link"
-import { FileSpreadsheet, UserPlus } from "lucide-react"
+import { FileSpreadsheet, HeartHandshake, UserPlus } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { SociosTabla } from "@/features/socios/socios-tabla"
@@ -40,6 +40,11 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                 ]}
               />
             )}
+            <Button asChild size="lg" variant="outline">
+              <Link href="/clientes/riesgo">
+                <HeartHandshake /> En riesgo
+              </Link>
+            </Button>
             {puede(usuario.rol, "socios.importar") && (
               <Button asChild size="lg" variant="outline">
                 <Link href="/clientes/importar">

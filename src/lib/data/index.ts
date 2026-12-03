@@ -547,10 +547,129 @@ export async function getEntrenamientosSocio(socioId: string): Promise<DatosEntr
 export async function getUltimosAvisos(): Promise<Record<string, string>> {
   const sb = await db()
   const desde = new Date(Date.now() - 45 * 86400e3).toISOString()
-  const filas = await todas((d, h) => sb.from("recordatorios").select("id, socio_id, fecha").gte("fecha", desde).order("fecha", { ascending: false }).order("id").range(d, h))
+  const filas = await todas((d, h) => sb.from("recordatorios").select("id, socio_id, fecha").in("tipo", ["por_vencer", "vencida"]).gte("fecha", desde).order("fecha", { ascending: false }).order("id").range(d, h))
   const mapa: Record<string, string> = {}
   for (const f of filas) if (!mapa[f.socio_id]) mapa[f.socio_id] = f.fecha
   return mapa
+}
+
+// ---------- Socios en riesgo de irse ----------
+export type MotivoRiesgo = "no_renovo" | "dejo_de_venir" | "viene_menos" | "nuevo_sin_arrancar"
+
+export interface SocioRiesgo {
+  id: string
+  nombre: string
+  apellido: string
+  telefono: string
+  plan: string
+  estado: EstadoCuota
+  cuota: string
+  motivo: MotivoRiesgo
+  detalle: string
+  vencimiento: string | null
+  ultimaAsistencia: string | null
+  /** Último contacto por estar en riesgo (últimos 60 días). */
+  contactadoEn: string | null
+  /** Vino al gimnasio después de ese contacto. */
+  volvio: boolean
+}
+
+/** Tras un contacto, el socio sale de la lista de pendientes por estos días. */
+export const DIAS_SIN_INSISTIR = 14
+
+/**
+ * Socios activos con señales de que se pueden ir: no renovaron hace poco, dejaron de venir,
+ * vienen mucho menos que antes o se anotaron y no arrancaron. Un motivo por socio (el más grave).
+ */
+export async function getSociosEnRiesgo() {
+  const sb = await db()
+  const desdeContactos = subDays(new Date(), 60).toISOString()
+  const [{ gym }, socios, frecuencia, contactos] = await Promise.all([
+    getSesion(),
+    getSociosBase(),
+    sb.rpc("frecuencia_socios").then(chequear),
+    todas((d, h) =>
+      sb.from("recordatorios").select("id, socio_id, fecha").eq("tipo", "riesgo").gte("fecha", desdeContactos).order("fecha", { ascending: false }).order("id").range(d, h),
+    ),
+  ])
+  const ahora = new Date()
+  const hoy = startOfDay(ahora)
+  const frec = new Map((frecuencia ?? []).map((f) => [f.socio_id, f]))
+  const ultimoContacto = new Map<string, string>()
+  for (const c of contactos) if (!ultimoContacto.has(c.socio_id)) ultimoContacto.set(c.socio_id, c.fecha)
+  const diasDesde = (iso: string) => differenceInCalendarDays(hoy, startOfDay(parseISO(iso)))
+  const veces = (n: number) => (n === 1 ? "1 vez" : `${n} veces`)
+
+  const lista: (SocioRiesgo & { orden: number })[] = []
+  for (const s of socios) {
+    if (!s.activo || s.anonimizado) continue
+    const f = frec.get(s.id)
+    const e = s.estado
+    const sinVenir = s.ultimaAsistencia ? diasDesde(s.ultimaAsistencia) : null
+    const antiguedad = diasDesde(s.fechaAlta)
+    let motivo: MotivoRiesgo | null = null
+    let detalle = ""
+    let orden = 0
+
+    if (e.estado === "vencido" && (e.dias === null ? sinVenir !== null && sinVenir <= 45 : e.dias >= -45)) {
+      motivo = "no_renovo"
+      detalle = e.dias !== null ? `${e.resumen} y no renovó` : s.plan?.tipo === "paquete" ? "Se le terminaron las clases y no renovó" : e.resumen
+      orden = 400 - (e.dias === null ? 0 : -e.dias)
+    } else if (e.estado !== "vencido" && sinVenir !== null && sinVenir >= gym.config.diasInactividad && sinVenir <= 90) {
+      motivo = "dejo_de_venir"
+      detalle = `No viene hace ${sinVenir} días`
+      orden = 300 + Math.min(sinVenir, 90)
+    } else if (e.estado !== "vencido" && antiguedad >= 7 && antiguedad <= 30 && (f?.ultimos30 ?? 0) <= 1) {
+      motivo = "nuevo_sin_arrancar"
+      detalle = `Se anotó hace ${antiguedad} días y vino ${veces(f?.ultimos30 ?? 0)}`
+      orden = 200 + antiguedad
+    } else if (e.estado !== "vencido" && f && f.previas >= 9 && f.recientes * 3 <= f.previas / 2) {
+      // previas = 6 semanas; recientes = 2 semanas → se compara contra el promedio de 2 semanas.
+      motivo = "viene_menos"
+      detalle = `Vino ${veces(f.recientes)} en 2 semanas (antes, unas ${Math.round(f.previas / 3)})`
+      orden = 100 + Math.round(f.previas / 3) - f.recientes
+    }
+    if (!motivo) continue
+    if (e.estado === "por_vencer" && motivo !== "no_renovo") {
+      detalle += ` · ${e.resumen.toLowerCase()}`
+      orden += 50
+    }
+
+    const contactadoEn = ultimoContacto.get(s.id) ?? null
+    lista.push({
+      id: s.id,
+      nombre: s.nombre,
+      apellido: s.apellido,
+      telefono: s.telefono,
+      plan: s.plan?.nombre ?? "Sin plan",
+      estado: e.estado,
+      cuota: e.resumen,
+      motivo,
+      detalle,
+      vencimiento: s.vencimiento,
+      ultimaAsistencia: s.ultimaAsistencia,
+      contactadoEn,
+      volvio: !!contactadoEn && !!s.ultimaAsistencia && s.ultimaAsistencia > contactadoEn,
+      orden,
+    })
+  }
+  lista.sort((a, b) => b.orden - a.orden)
+  const limite = subDays(ahora, DIAS_SIN_INSISTIR).toISOString()
+  const sinOrden = (s: SocioRiesgo & { orden: number }): SocioRiesgo => {
+    const { orden, ...r } = s
+    void orden
+    return r
+  }
+  const pendientes = lista.filter((s) => !s.contactadoEn || s.contactadoEn < limite).map(sinOrden)
+  const contactados = lista.filter((s) => s.contactadoEn && s.contactadoEn >= limite).map(sinOrden)
+
+  // Efecto de los contactos de los últimos 30 días: cuántos volvieron a venir después.
+  const hace30 = subDays(ahora, 30).toISOString()
+  const ultimaDe = new Map(socios.map((s) => [s.id, s.ultimaAsistencia]))
+  const contactados30 = [...ultimoContacto.entries()].filter(([, fecha]) => fecha >= hace30)
+  const volvieron30 = contactados30.filter(([id, fecha]) => (ultimaDe.get(id) ?? "") > fecha).length
+
+  return { pendientes, contactados, contactados30: contactados30.length, volvieron30, diasInactividad: gym.config.diasInactividad }
 }
 
 // ---------- Biblioteca de ejercicios del gimnasio ----------

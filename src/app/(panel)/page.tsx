@@ -2,14 +2,14 @@ import { BotonAvisar } from "@/features/avisos/boton-avisar"
 import { aAviso } from "@/features/avisos/a-aviso"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
-import { PackageOpen, Wallet, DoorOpen, ChevronRight } from "lucide-react"
+import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake } from "lucide-react"
 import { PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador } from "@/components/shared/tablero"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getDashboard, getSesion, getUltimosAvisos } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getDashboard, getSesion, getSociosEnRiesgo, getUltimosAvisos } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { fechaLarga, hora, num, pesos, fechaHora } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
@@ -24,12 +24,14 @@ function saludo() {
 
 export default async function DashboardPage() {
   const { usuario } = await getSesion()
-  const [d, llegadas, miCaja, ultimos] = await Promise.all([
+  const [d, llegadas, miCaja, ultimos, riesgo] = await Promise.all([
     getDashboard(),
     getAsistencias({ limite: 8 }),
     getCajaAbierta(usuario.id),
     getUltimosAvisos(),
+    getSociosEnRiesgo(),
   ])
+  const enRiesgo = riesgo.pendientes.length
   const verTotales = puede(usuario.rol, "dashboard.totales")
   const dif = d.asistenciasHoy - d.asistenciasAyer
   const mesNombre = new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date())
@@ -46,7 +48,7 @@ export default async function DashboardPage() {
         }
       />
 
-      {(d.cajasViejas.length > 0 || d.stockBajo.length > 0) && (
+      {(d.cajasViejas.length > 0 || d.stockBajo.length > 0 || enRiesgo > 0) && (
         <div className="mb-6 flex flex-col gap-2 lg:flex-row">
           {d.cajasViejas.map((c) => (
             <Link
@@ -75,6 +77,18 @@ export default async function DashboardPage() {
                   .map((p) => p.nombre)
                   .join(", ")}
                 {d.stockBajo.length > 3 && " y más"}.
+              </span>
+              <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          )}
+          {enRiesgo > 0 && (
+            <Link href="/clientes/riesgo" className="group flex flex-1 items-center gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm">
+              <HeartHandshake className="size-5 shrink-0 text-warn" />
+              <span className="flex-1">
+                <strong className="font-semibold text-warn">
+                  {enRiesgo === 1 ? "1 socio en riesgo de irse." : `${enRiesgo} socios en riesgo de irse.`}
+                </strong>{" "}
+                Un mensaje a tiempo puede evitar la baja.
               </span>
               <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
             </Link>

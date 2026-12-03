@@ -103,6 +103,11 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
           titulo="Socios que dejaron de venir"
           descripcion={`Activos sin asistencias en los últimos ${gym.config.diasInactividad} días. Un mensaje a tiempo puede evitar una baja.`}
           contenidoClassName="px-0 pb-0"
+          accion={
+            <Link href="/clientes/riesgo" className="shrink-0 text-sm font-medium text-primary hover:underline">
+              Contactar
+            </Link>
+          }
         >
           <Table>
             <TableHeader>

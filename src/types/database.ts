@@ -1116,6 +1116,11 @@ isOneToOne: false
 "es_superadmin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"frecuencia_socios":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "previas": number,"recientes": number,"socio_id": string,"ultimos30": number
+            }[]
+                           },
 "gimnasio_suspendido":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1244,6 +1249,9 @@ isOneToOne: false
                            },
 "registrar_aviso":
 { Args: { "p_socio": string,"p_tipo": string }; Returns: undefined
+                           },
+"registrar_contacto_riesgo":
+{ Args: { "p_canal": string,"p_socio": string }; Returns: undefined
                            },
 "registrar_error":
 { Args: { "p_digest"?: string,"p_mensaje": string,"p_navegador"?: string,"p_origen": string,"p_ruta"?: string,"p_tipo"?: string }; Returns: undefined
