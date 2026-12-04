@@ -9,7 +9,25 @@ import type { TipoPlan } from "@/types/domain"
 /** Como mucho por corrida (Gmail permite unos 500 por día). */
 const MAX_POR_CORRIDA = 400
 /** Días sin repetir el mismo tipo de aviso a un socio (por cualquier canal). */
-const SIN_REPETIR: Record<TipoAviso, number> = { por_vencer: 10, vencida: 20 }
+export const SIN_REPETIR: Record<TipoAviso, number> = { por_vencer: 10, vencida: 20 }
+
+/**
+ * ¿Hay que mandarle hoy un aviso automático de cuota? "Vence en N días" (3 días antes o menos)
+ * o "venció" (hasta 10 días después); en paquetes, cuando quedan pocas clases o se terminaron.
+ */
+export function avisoAutomatico(
+  s: { activo: boolean; vencimiento: string | null; clases_restantes: number | null },
+  plan: { tipo: string } | undefined,
+  diasGracia: number,
+) {
+  const estado = calcularEstado({ activo: s.activo, vencimiento: s.vencimiento, clasesRestantes: s.clases_restantes }, plan ? { tipo: plan.tipo as TipoPlan } : undefined, { diasGracia })
+  const aviso = cuandoCuota({ estado: estado.estado, dias: estado.dias, vencimiento: s.vencimiento, planTipo: plan?.tipo as TipoPlan | undefined, clases: s.clases_restantes })
+  if (!aviso) return null
+  const paquete = plan?.tipo === "paquete"
+  if (aviso.tipo === "por_vencer" && !paquete && (estado.dias === null || estado.dias > 3)) return null
+  if (aviso.tipo === "vencida" && !paquete && (estado.dias === null || estado.dias < -10)) return null
+  return aviso
+}
 
 export interface ResumenAvisos {
   gimnasios: number
@@ -58,14 +76,8 @@ export async function enviarAvisosDelDia(origen: string): Promise<ResumenAvisos>
     for (const s of socios ?? []) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email)) continue
       const plan = s.plan_id ? planDe.get(s.plan_id) : undefined
-      const estado = calcularEstado({ activo: s.activo, vencimiento: s.vencimiento, clasesRestantes: s.clases_restantes }, plan ? { tipo: plan.tipo as TipoPlan } : undefined, {
-        diasGracia: g.dias_gracia,
-      })
-      const aviso = cuandoCuota({ estado: estado.estado, dias: estado.dias, vencimiento: s.vencimiento, planTipo: plan?.tipo as TipoPlan | undefined, clases: s.clases_restantes })
+      const aviso = avisoAutomatico(s, plan, g.dias_gracia)
       if (!aviso) continue
-      const paquete = plan?.tipo === "paquete"
-      if (aviso.tipo === "por_vencer" && !paquete && (estado.dias === null || estado.dias > 3)) continue
-      if (aviso.tipo === "vencida" && !paquete && (estado.dias === null || estado.dias < -10)) continue
       const previo = ultimo.get(`${s.id}|${aviso.tipo}`)
       if (previo && Date.now() - previo < SIN_REPETIR[aviso.tipo] * 86400e3) continue
       if (resumen.enviados >= MAX_POR_CORRIDA) {

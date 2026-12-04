@@ -8,6 +8,7 @@ import { format, parseISO } from "date-fns"
 import { supabaseServer } from "@/lib/supabase/server"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { crearPreferencia } from "@/lib/mercadopago"
+import { clavePublicaPush } from "@/lib/push"
 import { headers } from "next/headers"
 import { calcularEstado, congelamiento } from "@/lib/domain/cuota"
 import { rutinaSchema } from "@/lib/schemas"
@@ -618,4 +619,40 @@ export async function cargarRecords(token: string, dispositivo: string, pin: str
       sesiones: Number(e.sesiones ?? 0),
     })),
   }
+}
+
+// ---------- Notificaciones push ----------
+/** Clave pública VAPID para suscribirse; null si el sistema todavía no tiene push configurado. */
+export async function clavePush(): Promise<string | null> {
+  return clavePublicaPush()
+}
+
+/** Activa los avisos en este celular (el navegador ya dio permiso y generó la suscripción). */
+export async function activarPush(token: string, dispositivo: string, pin: string, sub: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }): Promise<ResultadoSimple> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  if (!clavePublicaPush()) return { ok: false, codigo: "PUSH_NO_CONFIGURADO", mensaje: "Los avisos todavía no están disponibles." }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_push_suscribir", {
+    p_token: token,
+    p_dispositivo: dispositivo,
+    p_pin: pin,
+    p_endpoint: String(sub.endpoint ?? ""),
+    p_p256dh: String(sub.keys?.p256dh ?? ""),
+    p_auth: String(sub.keys?.auth ?? ""),
+  })
+  const r = data as unknown as CrudoPerfil | null
+  if (error || !r) return { ok: false, codigo: "ERROR", mensaje: "No se pudieron activar los avisos. Probá de nuevo." }
+  if (r.ok) return { ok: true }
+  if (r.error === "SUSCRIPCION_INVALIDA") return { ok: false, codigo: r.error, mensaje: "Este navegador no permite avisos. Probá desde Chrome o instalando la app." }
+  return falloGeneral(r)
+}
+
+/** Apaga los avisos en este celular. */
+export async function desactivarPush(token: string, dispositivo: string, pin: string, endpoint: string): Promise<ResultadoSimple> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_push_desuscribir", { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_endpoint: endpoint })
+  const r = data as unknown as CrudoPerfil | null
+  if (error || !r) return { ok: false, codigo: "ERROR", mensaje: "No se pudo. Probá de nuevo." }
+  return r.ok ? { ok: true } : falloGeneral(r)
 }

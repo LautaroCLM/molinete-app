@@ -178,6 +178,7 @@ export function PerfilVista({
   onCrearRutina,
   onEditarRutina,
   onEliminarRutina,
+  avisos,
   pendiente = false,
 }: {
   perfil: PerfilSocio
@@ -196,6 +197,8 @@ export function PerfilVista({
   onCrearRutina?: () => void
   onEditarRutina?: (rutina: RutinaPerfil) => void
   onEliminarRutina?: (rutina: RutinaPerfil) => Promise<void>
+  /** Tarjeta para activar las notificaciones push en este celular. */
+  avisos?: React.ReactNode
   pendiente?: boolean
 }) {
   const [verProductos, setVerProductos] = useState(false)
@@ -294,6 +297,8 @@ export function PerfilVista({
           <ChevronRight className="size-5 text-muted-foreground" />
         </button>
       )}
+
+      {avisos}
 
       {(perfil.rutinas.length > 0 || onCrearRutina) && (
         <SeccionRutinas rutinas={perfil.rutinas} onEmpezar={onEmpezar} onCrear={onCrearRutina} onEditar={onEditarRutina} onEliminar={onEliminarRutina} pendiente={pendiente} />

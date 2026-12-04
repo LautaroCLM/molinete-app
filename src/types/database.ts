@@ -699,6 +699,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"push_suscripciones": {
+                  Row: {
+                    "auth": string,"creada_en": string,"dispositivo": string,"endpoint": string,"gym_id": string,"id": string,"p256dh": string,"qr_token": string,"socio_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"creada_en"?: string,"dispositivo": string,"endpoint": string,"gym_id": string,"id"?: string,"p256dh": string,"qr_token": string,"socio_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"creada_en"?: string,"dispositivo"?: string,"endpoint"?: string,"gym_id"?: string,"id"?: string,"p256dh"?: string,"qr_token"?: string,"socio_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_suscripciones_dispositivo_fkey"
+      columns: ["dispositivo"]
+isOneToOne: false
+      referencedRelation: "socio_dispositivos"
+      referencedColumns: ["token"]
+    },{
+      foreignKeyName: "push_suscripciones_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_suscripciones_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"qr_intentos_fallidos": {
                   Row: {
                     "fecha": string,"gym_id": string,"id": number
@@ -1336,6 +1368,12 @@ isOneToOne: false
                            },
 "qr_progreso":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"qr_push_desuscribir":
+{ Args: { "p_dispositivo": string,"p_endpoint": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"qr_push_suscribir":
+{ Args: { "p_auth": string,"p_dispositivo": string,"p_endpoint": string,"p_p256dh": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_records":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json

@@ -1,10 +1,12 @@
 import { enviarAvisosDelDia } from "@/lib/avisos-email"
+import { enviarPushDelDia } from "@/lib/avisos-push"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
 
 /**
- * Tarea diaria de Vercel (vercel.json → crons, 9 de la mañana de Argentina): manda los avisos de cuota por email.
+ * Tarea diaria de Vercel (vercel.json → crons, 9 de la mañana de Argentina): manda los avisos de cuota por email
+ * y las notificaciones push (cuota y clases de hoy) a quienes las activaron.
  * Vercel firma el pedido con CRON_SECRET; en desarrollo, sin CRON_SECRET, se puede llamar a mano.
  */
 export async function GET(request: Request) {
@@ -15,6 +17,7 @@ export async function GET(request: Request) {
     return new Response("Falta CRON_SECRET", { status: 503 })
   }
   const origen = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin
-  const resumen = await enviarAvisosDelDia(origen.replace(/\/$/, ""))
-  return Response.json(resumen)
+  const [email, push] = await Promise.allSettled([enviarAvisosDelDia(origen.replace(/\/$/, "")), enviarPushDelDia()])
+  const valor = <T,>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : { error: String(r.reason) })
+  return Response.json({ ...valor(email), push: valor(push) })
 }

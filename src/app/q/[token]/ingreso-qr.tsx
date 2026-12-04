@@ -12,6 +12,7 @@ import { toast } from "sonner"
 import { EntrenamientoVista } from "./entrenamiento"
 import { RutinaPropiaEditor } from "./rutina-propia-editor"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
+import { AvisosPush } from "./avisos-push"
 import {
   abrirPerfil,
   crearPin,
@@ -37,6 +38,9 @@ import {
   type RutinaPerfil,
   type ResultadoPerfil,
   type ResultadoQR,
+  clavePush,
+  activarPush,
+  desactivarPush,
 } from "@/lib/actions/qr"
 import { cn } from "@/lib/utils"
 
@@ -343,6 +347,13 @@ export function IngresoQR({
               toast.success("Rutina eliminada.")
               await recargarPerfil(vista)
             }}
+            avisos={
+              <AvisosPush
+                onClave={() => clavePush()}
+                onActivar={(sub) => activarPush(token, vista.dispositivo, vista.pin, sub)}
+                onDesactivar={(endpoint) => desactivarPush(token, vista.dispositivo, vista.pin, endpoint)}
+              />
+            }
             pendiente={pendiente}
           />
         )}

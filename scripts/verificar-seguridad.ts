@@ -530,6 +530,29 @@ async function main() {
     await admin.from("socios").update({ fecha_nacimiento: null }).eq("id", juan.id)
   }
 
+  console.log("\nNotificaciones push")
+  {
+    const sub = (n: string, extra = {}) => ({ ...base9, p_pin: "4821", p_endpoint: `https://fcm.googleapis.com/fcm/send/prueba-${n}`, p_p256dh: "B" + "A".repeat(86), p_auth: "x".repeat(22), ...extra })
+    const ok = await anon.rpc("qr_push_suscribir", sub("1"))
+    chequeo("el socio activa los avisos con su PIN", (ok.data as { ok?: boolean } | null)?.ok === true, ok.error?.message ?? JSON.stringify(ok.data))
+    const fila = (await admin.from("push_suscripciones").select("socio_id, dispositivo").eq("endpoint", sub("1").p_endpoint).maybeSingle()).data
+    chequeo("queda atada a su celular", fila?.socio_id === juan.id && fila?.dispositivo === base9.p_dispositivo)
+    const malPin = await anon.rpc("qr_push_suscribir", sub("2", { p_pin: "0000" }))
+    chequeo("con otro PIN no", (malPin.data as { ok?: boolean } | null)?.ok !== true && ((await admin.from("push_suscripciones").select("id").eq("endpoint", sub("2").p_endpoint)).data ?? []).length === 0)
+    const http = await anon.rpc("qr_push_suscribir", sub("3", { p_endpoint: "http://evil.com/x" }))
+    chequeo("rechaza un destino que no sea https", (http.data as { error?: string } | null)?.error === "SUSCRIPCION_INVALIDA")
+    chequeo("nadie lee las suscripciones (ni el personal, ni otro gimnasio, ni sin sesión)", ((await sofia.from("push_suscripciones").select("id")).data ?? []).length === 0 && ((await otro.from("push_suscripciones").select("id")).data ?? []).length === 0 && ((await anon.from("push_suscripciones").select("id")).data ?? []).length === 0)
+    chequeo("no se escribe directo en la tabla", !!(await anon.from("push_suscripciones").insert({ gym_id: gymDemo.id, socio_id: juan.id, dispositivo: base9.p_dispositivo, endpoint: "https://x.com/1", p256dh: "B" + "A".repeat(86), auth: "x".repeat(22), qr_token: "x" })).error)
+    // Otro celular del mismo socio: al desvincularlo se va su suscripción
+    const vinc2 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+    await anon.rpc("qr_push_suscribir", { ...sub("4"), p_dispositivo: vinc2.dispositivo })
+    await admin.from("socio_dispositivos").delete().eq("token", vinc2.dispositivo)
+    chequeo("si se desvincula el celular, deja de recibir avisos", ((await admin.from("push_suscripciones").select("id").eq("endpoint", sub("4").p_endpoint)).data ?? []).length === 0)
+    const baja = await anon.rpc("qr_push_desuscribir", { ...base9, p_pin: "4821", p_endpoint: sub("1").p_endpoint })
+    chequeo("el socio los desactiva", (baja.data as { ok?: boolean } | null)?.ok === true && ((await admin.from("push_suscripciones").select("id").eq("endpoint", sub("1").p_endpoint)).data ?? []).length === 0)
+    await admin.from("push_suscripciones").delete().eq("socio_id", juan.id)
+  }
+
   console.log("\nBiblioteca de ejercicios")
 
   // Biblioteca
@@ -592,7 +615,8 @@ async function main() {
   chequeo("la rutina sigue intacta después de esos intentos", ((await admin.from("rutinas").select("nombre, activo").eq("id", idProp).single()).data)?.nombre === "Mi rutina de piernas")
 
   // Entre socios
-  chequeo("otro socio no puede editar la rutina de Juan", (await rpc7(bA, "qr_rutina_guardar", { p_pin: "1357", p_rutina: { id: idProp, ...mia("Robada") } })).error === "RUTINA_INEXISTENTE")
+  const robada = await rpc7(bA, "qr_rutina_guardar", { p_pin: "1357", p_rutina: { id: idProp, ...mia("Robada") } })
+  chequeo("otro socio no puede editar la rutina de Juan", robada.error === "RUTINA_INEXISTENTE", JSON.stringify(robada) + " ana=" + ana.id)
   chequeo("ni borrarla", (await rpc7(bA, "qr_rutina_eliminar", { p_pin: "1357", p_id: idProp })).error === "RUTINA_INEXISTENTE")
   const edit = await rpc7(bJ, "qr_rutina_guardar", { p_pin: "4821", p_rutina: { id: idProp, ...mia("Mi rutina de piernas v2") } })
   chequeo("el dueño de la rutina la edita", edit.ok === true && ((await admin.from("rutinas").select("nombre").eq("id", idProp).single()).data)?.nombre === "Mi rutina de piernas v2")
@@ -845,6 +869,7 @@ async function main() {
   await admin.from("socios").delete().eq("gym_id", gymDemo.id).eq("dni", dniBorrable)
   const borrable = (await admin.from("socios").insert({ gym_id: gymDemo.id, nombre: "Borrable", apellido: "Deprueba", dni: dniBorrable, telefono: "1155550000", email: "borrable@x.com", observaciones: "nota privada", fecha_nacimiento: "1990-05-05" }).select("id").single()).data!
   const vincB = (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: dniBorrable })).data as unknown as RQ
+  await admin.from("push_suscripciones").insert({ gym_id: gymDemo.id, socio_id: borrable.id, dispositivo: vincB.dispositivo!, endpoint: "https://fcm.googleapis.com/fcm/send/borrable", p256dh: "B" + "A".repeat(86), auth: "x".repeat(22), qr_token: tokenQRr })
   await admin.from("auditoria").insert({ gym_id: gymDemo.id, usuario_id: (await dueno.auth.getUser()).data.user!.id, accion: "Prueba", detalle: "Borrable Deprueba · Mensual · $ 1" })
   chequeo("recepción no puede borrar los datos de un socio", !!(await sofia.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
   chequeo("el dueño de otro gimnasio tampoco", !!(await otro.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
@@ -858,6 +883,7 @@ async function main() {
     fila.nombre === "Socio" && fila.apellido === "eliminado" && fila.dni.startsWith("0") && fila.dni !== dniBorrable && !fila.telefono && !fila.email && !fila.observaciones && !fila.activo && !!fila.anonimizado_en,
   )
   chequeo("su fecha de nacimiento se borra y no se puede volver a cargar", !fila.fecha_nacimiento && !!(await admin.from("socios").update({ fecha_nacimiento: "1990-05-05" }).eq("id", borrable.id)).error)
+  chequeo("deja de recibir notificaciones push", ((await admin.from("push_suscripciones").select("id").eq("socio_id", borrable.id)).data ?? []).length === 0)
   chequeo("su celular queda desvinculado", ((await admin.from("socio_dispositivos").select("token").eq("socio_id", borrable.id)).data ?? []).length === 0 && !!vincB.dispositivo)
   chequeo("su nombre desaparece del historial", ((await admin.from("auditoria").select("id").eq("gym_id", gymDemo.id).like("detalle", "%Borrable Deprueba%")).data ?? []).length === 0)
   chequeo("las asistencias se conservan (sin datos personales)", ((await admin.from("asistencias").select("id").eq("socio_id", borrable.id)).data ?? []).length > 0)
