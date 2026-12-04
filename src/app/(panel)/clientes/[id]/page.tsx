@@ -25,6 +25,7 @@ import { dni, fecha, fechaHora, hace, pesos } from "@/lib/format"
 import { ESTADOS_CUOTA, MEDIOS_PAGO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { CongelarCuota } from "@/features/socios/congelar-cuota"
+import { LineaTiempo } from "@/features/socios/linea-tiempo"
 import { congelamiento } from "@/lib/domain/cuota"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -43,7 +44,7 @@ export default async function SocioPage({
   const cobrar = (await searchParams).cobrar === "1"
   const data = await getSocio(id)
   if (!data) notFound()
-  const { socio, pagos, asistencias, ultimos30, congelamientos } = data
+  const { socio, pagos, asistencias, ultimos30, congelamientos, linea } = data
   const congelada = congelamiento(socio)
   const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), getSesion()])
   const mpConectado = await getMpConectado()
@@ -151,13 +152,17 @@ export default async function SocioPage({
 
           {entrenamientos.sesiones.length > 0 && <EntrenamientosSocio datos={entrenamientos} />}
 
-          <Tabs defaultValue="pagos" className="rounded-xl border bg-card">
+          <Tabs defaultValue="linea" className="rounded-xl border bg-card">
             <div className="flex items-center justify-between border-b px-4 pt-3 pb-3">
               <TabsList>
+                <TabsTrigger value="linea">Historia</TabsTrigger>
                 <TabsTrigger value="pagos">Pagos ({pagos.length})</TabsTrigger>
                 <TabsTrigger value="asistencias">Historial de asistencias ({asistencias.length})</TabsTrigger>
               </TabsList>
             </div>
+            <TabsContent value="linea" className="m-0">
+              <LineaTiempo eventos={linea} />
+            </TabsContent>
             <TabsContent value="pagos" className="m-0">
               {pagos.length === 0 ? (
                 <p className="px-4 py-10 text-center text-sm text-muted-foreground">No hay pagos registrados.</p>

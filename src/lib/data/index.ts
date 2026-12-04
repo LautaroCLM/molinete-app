@@ -388,16 +388,37 @@ export async function getIndiceSocios(): Promise<SocioIndice[]> {
   }))
 }
 
+// ---------- Línea de tiempo del socio ----------
+export type CategoriaEvento = "pagos" | "asistencias" | "cuota" | "avisos" | "clases" | "entrenamiento"
+
+export interface EventoSocio {
+  id: string
+  fecha: string
+  categoria: CategoriaEvento
+  tipo: "alta" | "pago" | "cambio_plan" | "asistencia" | "congelamiento" | "aviso" | "contacto" | "reserva" | "link_pago" | "rutina" | "entrenamiento"
+  titulo: string
+  detalle?: string
+  usuario?: string
+  anulado?: boolean
+}
+
+const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
+
 export async function getSocio(id: string) {
   const sb = await db()
   const socio = (await getSociosBase()).find((s) => s.id === id)
   if (!socio) return null
-  const [pagosR, asistR, usuarios, planes, congR] = await Promise.all([
+  const [pagosR, asistR, usuarios, planes, congR, recR, resR, linkR, rutR, entR] = await Promise.all([
     sb.from("pagos").select("*, movimiento:movimientos(anulado_at)").eq("socio_id", id).order("fecha", { ascending: false }).limit(100),
     sb.from("asistencias").select("*").eq("socio_id", id).order("fecha", { ascending: false }).limit(400),
     getUsuarios(),
     getPlanes(),
     sb.from("congelamientos").select("*").eq("socio_id", id).order("creado_en", { ascending: false }).limit(20),
+    sb.from("recordatorios").select("*").eq("socio_id", id).order("fecha", { ascending: false }).limit(100),
+    sb.from("clases_reservas").select("id, fecha, origen, usuario_id, created_at, horario:clases_horarios(actividad, hora)").eq("socio_id", id).order("created_at", { ascending: false }).limit(100),
+    sb.from("pagos_online").select("id, monto, estado, origen, creado_por, created_at, acreditado_en").eq("socio_id", id).order("created_at", { ascending: false }).limit(50),
+    sb.from("socio_rutinas").select("id, asignada_en, asignada_por, rutina:rutinas(nombre)").eq("socio_id", id).order("asignada_en", { ascending: false }).limit(50),
+    sb.from("entrenamientos").select("id, finalizado_en, rutina_nombre, dia_nombre").eq("socio_id", id).not("finalizado_en", "is", null).order("finalizado_en", { ascending: false }).limit(100),
   ])
   const congelamientos = chequear(congR).map((c) => ({
     id: c.id,
@@ -429,7 +450,61 @@ export async function getSocio(id: string) {
   }))
   const hace30 = subDays(new Date(), 30)
   const ultimos30 = asistencias.filter((a) => parseISO(a.fecha) >= hace30).length
-  return { socio, pagos, asistencias, ultimos30, congelamientos }
+
+  // Línea de tiempo: todo lo que le pasó al socio, del más nuevo al más viejo.
+  const quien = (uid: string | null | undefined) => {
+    const u = usuarios.find((x) => x.id === uid)
+    return u ? `${u.nombre} ${u.apellido}`.trim() : undefined
+  }
+  const nombrePlan = (pid: string | null | undefined) => planes.find((x) => x.id === pid)?.nombre ?? "otro plan"
+  const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+  const linea: EventoSocio[] = []
+  linea.push({ id: `alta-${socio.id}`, fecha: `${socio.fechaAlta}T12:00:00`, categoria: "cuota", tipo: "alta", titulo: "Se dio de alta en el gimnasio" })
+  for (const p of chequear(pagosR)) {
+    const plan = nombrePlan(p.plan_id)
+    const extras = [p.descuento_nombre, p.vencimiento_hasta ? `al día hasta el ${ddmm(p.vencimiento_hasta)}` : null].filter(Boolean).join(" · ")
+    linea.push({
+      id: `pago-${p.id}`,
+      fecha: p.fecha,
+      categoria: "pagos",
+      tipo: "pago",
+      titulo: `Pagó ${plan}: ${new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(Number(p.monto))}`,
+      detalle: extras || undefined,
+      usuario: quien(p.usuario_id),
+      anulado: !!p.movimiento?.anulado_at,
+    })
+    if (p.snapshot && p.plan_anterior && p.plan_anterior !== p.plan_id && !p.movimiento?.anulado_at)
+      linea.push({ id: `plan-${p.id}`, fecha: p.fecha, categoria: "cuota", tipo: "cambio_plan", titulo: `Cambió de plan: ${nombrePlan(p.plan_anterior)} → ${plan}` })
+  }
+  for (const a of asistencias)
+    linea.push({ id: `asis-${a.id}`, fecha: a.fecha, categoria: "asistencias", tipo: "asistencia", titulo: "Vino al gimnasio", detalle: a.origen === "qr" ? "Entró con QR" : undefined, usuario: a.origen === "qr" ? undefined : quien(a.usuarioId) })
+  for (const c of congelamientos) {
+    const titulo = c.terminadoEn && c.dias === 0 ? `Congelamiento cancelado (era desde el ${ddmm(c.desde)})` : `Congeló la cuota ${c.dias} ${c.dias === 1 ? "día" : "días"}, del ${ddmm(c.desde)} al ${ddmm(c.hasta)}`
+    linea.push({ id: `cong-${c.id}`, fecha: c.creadoEn, categoria: "cuota", tipo: "congelamiento", titulo, detalle: [c.motivo, c.terminadoEn && c.dias > 0 ? "lo terminó antes" : null].filter(Boolean).join(" · ") || undefined, usuario: c.usuario ? `${c.usuario.nombre} ${c.usuario.apellido}`.trim() : undefined })
+  }
+  for (const r of chequear(recR)) {
+    const canal = r.canal === "email" ? "por email" : r.canal === "otro" ? "en persona o por teléfono" : "por WhatsApp"
+    if (r.tipo === "riesgo") linea.push({ id: `rec-${r.id}`, fecha: r.fecha, categoria: "avisos", tipo: "contacto", titulo: `Lo contactaron ${canal} por estar en riesgo de irse`, usuario: quien(r.usuario_id) })
+    else linea.push({ id: `rec-${r.id}`, fecha: r.fecha, categoria: "avisos", tipo: "aviso", titulo: `Aviso de cuota ${r.tipo === "por_vencer" ? "por vencer" : "vencida"} ${canal}`, usuario: r.canal === "email" ? "Automático" : quien(r.usuario_id) })
+  }
+  for (const r of chequear(resR)) {
+    const h = r.horario as { actividad: string; hora: string } | null
+    const dia = DIAS_CORTOS[parseISO(r.fecha).getDay()]
+    linea.push({ id: `res-${r.id}`, fecha: r.created_at, categoria: "clases", tipo: "reserva", titulo: `Reservó ${h?.actividad ?? "una clase"}`, detalle: `Para el ${dia} ${ddmm(r.fecha)}${h ? ` a las ${h.hora.slice(0, 5)}` : ""}${r.origen === "socio" ? " · desde la app" : ""}`, usuario: r.origen === "socio" ? undefined : quien(r.usuario_id) })
+  }
+  for (const l of chequear(linkR)) {
+    const estado = l.estado === "aprobado" ? "pagado" : l.estado === "pendiente" ? "esperando el pago" : l.estado
+    linea.push({ id: `link-${l.id}`, fecha: l.created_at, categoria: "pagos", tipo: "link_pago", titulo: `Link de pago de Mercado Pago (${estado})`, detalle: l.origen === "socio" ? "Lo pidió desde la app" : undefined, usuario: l.origen === "socio" ? undefined : quien(l.creado_por) })
+  }
+  for (const r of chequear(rutR)) {
+    const nombre = (r.rutina as { nombre: string } | null)?.nombre ?? "una rutina"
+    linea.push({ id: `rut-${r.id}`, fecha: r.asignada_en, categoria: "entrenamiento", tipo: "rutina", titulo: `Le asignaron la rutina ${nombre}`, usuario: quien(r.asignada_por) })
+  }
+  for (const e of chequear(entR))
+    linea.push({ id: `ent-${e.id}`, fecha: e.finalizado_en!, categoria: "entrenamiento", tipo: "entrenamiento", titulo: `Registró su entrenamiento: ${e.rutina_nombre}`, detalle: e.dia_nombre || undefined })
+  linea.sort((a, b) => b.fecha.localeCompare(a.fecha))
+
+  return { socio, pagos, asistencias, ultimos30, congelamientos, linea }
 }
 
 /** ¿El socio ya eligió su PIN? (solo personal del gimnasio) */
