@@ -9,7 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const admin = await exigirSuperadmin()
   return (
     <div className="min-h-svh">
-      <header className="bg-sidebar text-white [--logo-hole:var(--sidebar)]">
+      <header className="bg-sidebar text-white [--logo-color:#2fd68f] [--logo-hole:var(--sidebar)]">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4 sm:px-6">
           <Link href="/admin" aria-label="Administración, ir al inicio" className="flex items-center gap-3">
             <Logo />

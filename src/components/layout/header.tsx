@@ -114,7 +114,7 @@ export function Header() {
       </div>
 
       <Sheet open={menuMovil} onOpenChange={setMenuMovil}>
-        <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [--logo-hole:var(--sidebar)]">
+        <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [--logo-color:#2fd68f] [--logo-hole:var(--sidebar)]">
           <SheetHeader className="px-6 pt-6 pb-2">
             <SheetTitle className="text-white">
               <Logo />

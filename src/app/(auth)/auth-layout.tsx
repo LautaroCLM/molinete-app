@@ -5,7 +5,7 @@ import { Logo, LogoDisco } from "@/components/layout/logo"
 export function AuthLayout({ titulo, bajada, children }: { titulo: string; bajada: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-sidebar p-12 text-white lg:flex lg:flex-col [--logo-hole:var(--sidebar)]">
+      <aside className="relative hidden overflow-hidden bg-sidebar p-12 text-white lg:flex lg:flex-col [--logo-color:#2fd68f] [--logo-hole:var(--sidebar)]">
         <Logo />
         <div className="mt-auto max-w-md">
           <p className="font-display text-5xl leading-[1.05] font-semibold tracking-tight">Cada socio que entra, cada peso que se cobra.</p>

@@ -43,7 +43,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col bg-sidebar px-3 py-5 text-sidebar-foreground lg:flex [--logo-hole:var(--sidebar)]">
+    <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col bg-sidebar px-3 py-5 text-sidebar-foreground lg:flex [--logo-color:#2fd68f] [--logo-hole:var(--sidebar)]">
       <Link href="/" className="mb-7 px-3 text-white" aria-label="Molinete, ir al inicio">
         <Logo />
       </Link>

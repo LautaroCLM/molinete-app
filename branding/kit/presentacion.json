@@ -1,0 +1,24 @@
+{
+  "brand": "Molinete",
+  "tagline": "Gestión de gimnasios, sin vueltas",
+  "brief": "SaaS multi-gimnasio en Argentina: socios, accesos por QR, cobros y caja. Debe sentirse confiable, ágil y energético, y funcionar desde el favicon hasta el cartel del gimnasio.",
+  "adjectives": ["confiable", "ágil", "energético", "cercano"],
+  "criteria": "Éxito: se lee a 16 px, funciona en un solo color y en fondo oscuro, y no se confunde con otros logos del rubro.",
+  "industry": "saas",
+  "nav": ["Socios", "Accesos", "Cobros"],
+  "brand_color": "#15803d",
+  "greyscale": false,
+  "designer": "Molinete",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Giro",
+      "symbol": "symbol.svg",
+      "lockup": "horizontal.svg",
+      "idea": "Un disco de pesas partido en tres arcos que giran como un molinete de acceso.",
+      "rationale": ["Disco de pesas + giro del molinete: gimnasio y acceso en una sola forma", "Terminales redondeadas: cercano y amable, coherente con el wordmark", "Versión reducida para 16 px y íconos de app"]
+    }
+  ],
+  "recommendation": "Giro: único concepto desarrollado, con wordmark propio de trazo redondeado que comparte el grosor del símbolo.",
+  "next_steps": ["Aprobar el símbolo", "Reemplazar logo e íconos en la app", "Actualizar emails y cartel QR"]
+}
