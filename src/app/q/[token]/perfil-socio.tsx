@@ -8,10 +8,11 @@ import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
 import { fecha, num } from "@/lib/format"
-import type { PerfilSocio, ProgresoEjercicio, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
+import type { PerfilSocio, ProgresoEjercicio, ResultadoMiProgreso, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { GraficoProgreso } from "./grafico-progreso"
+import { MiProgreso } from "./mi-progreso"
 import { ProductosSocio } from "./productos-socio"
 import { ClasesSocio } from "./clases-socio"
 import { cn } from "@/lib/utils"
@@ -169,6 +170,7 @@ export function PerfilVista({
   onNoSoyYo,
   onEmpezar,
   onProgreso,
+  onMiProgreso,
   onRecords,
   onMusculos,
   onProductos,
@@ -189,6 +191,7 @@ export function PerfilVista({
   onNoSoyYo?: () => void
   onEmpezar?: (rutina: RutinaPerfil, diaIdx: number) => void
   onProgreso?: () => Promise<ResultadoProgreso>
+  onMiProgreso?: () => Promise<ResultadoMiProgreso>
   onRecords?: () => Promise<ResultadoRecords>
   onMusculos?: (dias: 7 | 30 | 90) => Promise<ResultadoMusculos>
   onProductos?: () => Promise<ResultadoProductos>
@@ -302,6 +305,8 @@ export function PerfilVista({
       )}
 
       {avisos}
+
+      {onMiProgreso && <MiProgreso onCargar={onMiProgreso} rachaActual={perfil.rachaSemanas} />}
 
       {(perfil.rutinas.length > 0 || onCrearRutina) && (
         <SeccionRutinas rutinas={perfil.rutinas} onEmpezar={onEmpezar} onCrear={onCrearRutina} onEditar={onEditarRutina} onEliminar={onEliminarRutina} pendiente={pendiente} />

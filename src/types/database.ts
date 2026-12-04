@@ -1392,6 +1392,9 @@ isOneToOne: false
 "qr_ingresar":
 { Args: { "p_codigo"?: string,"p_dispositivo": string,"p_token": string }; Returns: Json
                            },
+"qr_mi_progreso":
+{ Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
 "qr_pago_online":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },

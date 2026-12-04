@@ -530,6 +530,18 @@ async function main() {
     await admin.from("socios").update({ fecha_nacimiento: null }).eq("id", juan.id)
   }
 
+  console.log("\nMi progreso (app del socio)")
+  {
+    type RP = { ok?: boolean; error?: string; visitas?: number; mejor_racha_semanas?: number; entrenamientos?: number }
+    const prog = (await anon.rpc("qr_mi_progreso", { ...base9, p_pin: "4821" })).data as unknown as RP
+    const visitasReales = (await admin.from("asistencias").select("id", { count: "exact", head: true }).eq("socio_id", juan.id)).count ?? -1
+    chequeo("el socio ve sus totales con su PIN", prog?.ok === true && prog.visitas === visitasReales, JSON.stringify(prog))
+    const racha = ((await anon.rpc("qr_perfil" as never, { ...base9, p_pin: "4821" } as never)).data as unknown as { racha_semanas?: number })?.racha_semanas ?? 0
+    chequeo("la mejor racha nunca es menor que la actual", (prog?.mejor_racha_semanas ?? -1) >= racha)
+    chequeo("con otro PIN no", ((await anon.rpc("qr_mi_progreso", { ...base9, p_pin: "0000" })).data as unknown as RP)?.ok !== true)
+    chequeo("sin celular vinculado no", ((await anon.rpc("qr_mi_progreso", { ...base9, p_dispositivo: crypto.randomUUID(), p_pin: "4821" })).data as unknown as RP)?.ok !== true)
+  }
+
   console.log("\nNotificaciones push")
   {
     const sub = (n: string, extra = {}) => ({ ...base9, p_pin: "4821", p_endpoint: `https://fcm.googleapis.com/fcm/send/prueba-${n}`, p_p256dh: "B" + "A".repeat(86), p_auth: "x".repeat(22), ...extra })
@@ -578,6 +590,9 @@ async function main() {
 
   console.log("\nRutinas propias del socio y récords")
   const ana = (await admin.from("socios").select("id, dni").eq("gym_id", gymDemo.id).eq("activo", true).neq("dni", "40112908").limit(1).single()).data!
+  // Puede haber quedado con PIN o celulares de una prueba manual: se arranca de cero.
+  await admin.from("socio_pins").delete().eq("socio_id", ana.id)
+  await admin.from("socio_dispositivos").delete().eq("socio_id", ana.id)
   const vJ = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const vA = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: ana.dni })).data as { dispositivo: string }
   const bJ = { p_token: tokenNuevo, p_dispositivo: vJ.dispositivo }

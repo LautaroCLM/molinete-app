@@ -10,6 +10,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin"
 import { crearPreferencia } from "@/lib/mercadopago"
 import { clavePublicaPush } from "@/lib/push"
 import { avisarLugaresDeEspera } from "@/lib/avisos-push"
+import type { TotalesProgreso } from "@/lib/domain/logros"
 import { after } from "next/server"
 import { headers } from "next/headers"
 import { calcularEstado, congelamiento } from "@/lib/domain/cuota"
@@ -684,4 +685,31 @@ export async function desactivarPush(token: string, dispositivo: string, pin: st
   const r = data as unknown as CrudoPerfil | null
   if (error || !r) return { ok: false, codigo: "ERROR", mensaje: "No se pudo. Probá de nuevo." }
   return r.ok ? { ok: true } : falloGeneral(r)
+}
+
+// ---------- Mi progreso ----------
+export type ResultadoMiProgreso = { ok: true; totales: TotalesProgreso } | { ok: false; codigo: string; mensaje: string }
+
+/** Totales de toda su historia (visitas, mejor racha, entrenamientos, kilos, récords, clases) para los logros. */
+export async function cargarMiProgreso(token: string, dispositivo: string, pin: string): Promise<ResultadoMiProgreso> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_mi_progreso", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as (CrudoPerfil & Record<string, unknown>) | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  const n = (v: unknown) => Number(v ?? 0) || 0
+  return {
+    ok: true,
+    totales: {
+      fechaAlta: String(r.fecha_alta ?? ""),
+      visitas: n(r.visitas),
+      visitasMes: n(r.visitas_mes),
+      visitasMesAnterior: n(r.visitas_mes_anterior),
+      mejorRachaSemanas: n(r.mejor_racha_semanas),
+      entrenamientos: n(r.entrenamientos),
+      kilos: n(r.kilos),
+      records: n(r.records),
+      clases: n(r.clases),
+    },
+  }
 }

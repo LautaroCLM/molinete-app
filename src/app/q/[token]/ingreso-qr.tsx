@@ -22,6 +22,7 @@ import {
   ingresarConDni,
   cargarHistorial,
   cargarProgreso,
+  cargarMiProgreso,
   cargarMusculos,
   cargarProductos,
   cargarClases,
@@ -334,6 +335,7 @@ export function IngresoQR({
             onNoSoyYo={modoApp ? noSoyYo : undefined}
             onEmpezar={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)}
             onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)}
+            onMiProgreso={() => cargarMiProgreso(token, vista.dispositivo, vista.pin)}
             onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}
             onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
             onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}
