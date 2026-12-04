@@ -83,3 +83,18 @@ export function calcularNuevoVencimiento(
       : (plan.duracionDias ?? 1)
   return addDays(base, dias)
 }
+
+/** Congelamiento del socio a una fecha: vigente, programado o ninguno (el que ya pasó no cuenta). */
+export function congelamiento(
+  socio: Pick<Socio, "congeladoDesde" | "congeladoHasta">,
+  hoy: Date = new Date(),
+): { estado: "congelada" | "programada"; desde: string; hasta: string; texto: string } | null {
+  const { congeladoDesde: desde, congeladoHasta: hasta } = socio
+  if (!desde || !hasta) return null
+  const h = startOfDay(hoy)
+  if (parseISO(hasta) < h) return null
+  const dd = (v: string) => `${v.slice(8, 10)}/${v.slice(5, 7)}`
+  return parseISO(desde) > h
+    ? { estado: "programada", desde, hasta, texto: `Se congela del ${dd(desde)} al ${dd(hasta)}` }
+    : { estado: "congelada", desde, hasta, texto: `Congelada hasta el ${dd(hasta)}` }
+}

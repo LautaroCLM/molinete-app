@@ -38,6 +38,7 @@ import {
   productoSchema,
   reglasSchema,
   rutinaSchema,
+  congelarSchema,
   socioSchema,
   ventaSchema,
   type ResultadoAccion,
@@ -80,6 +81,14 @@ const ERRORES: Record<string, string> = {
   CUOTA_SOLO_POR_COBRO: "El vencimiento cambia solo al cobrar. Pedile al dueño si hay que corregirlo.",
   STOCK_SOLO_POR_MOVIMIENTO: "El stock se modifica con un movimiento de stock.",
   MONTO_INVALIDO: "El monto tiene que ser mayor a cero.",
+  SOCIO_INACTIVO: "El socio está dado de baja.",
+  CONGELAR_DIAS: "Se puede congelar de 1 a 90 días.",
+  CONGELAR_FECHA: "El congelamiento puede empezar hoy o en los próximos 30 días.",
+  CONGELAR_SIN_VENCIMIENTO: "Solo se congelan las cuotas con vencimiento (no los packs ni el pago por clase).",
+  CONGELAR_VENCIDA: "La cuota tiene que estar vigente el día que empieza el congelamiento. Cobrala primero.",
+  YA_CONGELADO: "El socio ya tiene un congelamiento vigente o programado.",
+  NO_CONGELADO: "El socio no tiene un congelamiento vigente.",
+  CONGELAR_SOLO_POR_FUNCION: "El congelamiento se cambia desde la ficha del socio.",
 }
 
 function traducir(error: { message?: string; code?: string; details?: string | null } | null | undefined): string {
@@ -781,6 +790,37 @@ export async function registrarAviso(socioId: string, tipo: "por_vencer" | "venc
     await getSesion()
     const sb = await supabaseServer()
     const { error } = await sb.rpc("registrar_aviso", { p_socio: socioId, p_tipo: tipo })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+// ---------- Congelar la cuota ----------
+/** Pausa la cuota N días: el vencimiento se corre esos días. */
+export async function congelarCuota(datos: unknown): Promise<ResultadoAccion> {
+  const r = congelarSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("congelar_cuota", { p_socio: r.data.socioId, p_desde: r.data.desde, p_dias: r.data.dias, p_motivo: r.data.motivo })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+/** Termina antes (o cancela) el congelamiento y descuenta los días que no se usaron. */
+export async function terminarCongelamiento(socioId: string): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("terminar_congelamiento", { p_socio: socioId })
     if (error) return { ok: false, error: traducir(error) }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }

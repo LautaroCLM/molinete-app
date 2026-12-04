@@ -24,6 +24,8 @@ import { puede } from "@/lib/permissions"
 import { dni, fecha, fechaHora, hace, pesos } from "@/lib/format"
 import { ESTADOS_CUOTA, MEDIOS_PAGO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
+import { CongelarCuota } from "@/features/socios/congelar-cuota"
+import { congelamiento } from "@/lib/domain/cuota"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const data = await getSocio((await params).id)
@@ -41,7 +43,8 @@ export default async function SocioPage({
   const cobrar = (await searchParams).cobrar === "1"
   const data = await getSocio(id)
   if (!data) notFound()
-  const { socio, pagos, asistencias, ultimos30 } = data
+  const { socio, pagos, asistencias, ultimos30, congelamientos } = data
+  const congelada = congelamiento(socio)
   const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), getSesion()])
   const mpConectado = await getMpConectado()
   const borrado = !!socio.anonimizado
@@ -103,6 +106,9 @@ export default async function SocioPage({
               <p className="mt-4 border-t border-current/10 pt-3 text-sm text-muted-foreground">
                 {debe ? "Venció" : "Vence"} el <strong className="text-foreground">{fecha(socio.vencimiento)}</strong>
               </p>
+            )}
+            {!borrado && socio.activo && socio.vencimiento && socio.plan?.tipo !== "por_clase" && socio.plan?.tipo !== "paquete" && (congelada || !debe) && (
+              <CongelarCuota socioId={socio.id} nombre={socio.nombre} vencimiento={socio.vencimiento} actual={congelada} historial={congelamientos} />
             )}
           </section>
 

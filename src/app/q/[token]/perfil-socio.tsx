@@ -3,7 +3,7 @@
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
-import { ArrowLeft, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Store, Trash2, Trophy } from "lucide-react"
+import { ArrowLeft, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Snowflake, Store, Trash2, Trophy } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -247,6 +247,11 @@ export function PerfilVista({
           <p className="mt-3 border-t border-current/10 pt-3 text-sm text-muted-foreground">
             {perfil.estado === "vencido" || perfil.estado === "en_gracia" ? "Venció" : "Vence"} el{" "}
             <strong className="text-foreground">{fecha(perfil.vencimiento)}</strong>
+          </p>
+        )}
+        {perfil.congelada && (
+          <p className="mt-2 flex items-center gap-2 text-sm font-medium text-clase">
+            <Snowflake className="size-4" /> {perfil.congelada}. Si venís antes, se descongela sola.
           </p>
         )}
       </section>

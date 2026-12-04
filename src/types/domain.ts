@@ -87,6 +87,9 @@ export interface Socio {
   anonimizado?: boolean
   /** Recibe los avisos automáticos de cuota por email (se puede dar de baja). */
   avisosEmail?: boolean
+  /** Congelamiento vigente o programado (fechas YYYY-MM-DD, inclusive). */
+  congeladoDesde?: string | null
+  congeladoHasta?: string | null
 }
 
 export type EstadoCuota = "al_dia" | "por_vencer" | "en_gracia" | "vencido" | "por_clase" | "inactivo"

@@ -9,7 +9,7 @@ import { supabaseServer } from "@/lib/supabase/server"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { crearPreferencia } from "@/lib/mercadopago"
 import { headers } from "next/headers"
-import { calcularEstado } from "@/lib/domain/cuota"
+import { calcularEstado, congelamiento } from "@/lib/domain/cuota"
 import { rutinaSchema } from "@/lib/schemas"
 import { esMusculo } from "@/lib/catalogo-ejercicios"
 import type { MusculoPropio } from "@/lib/musculos"
@@ -180,6 +180,8 @@ export interface PerfilSocio {
   detalle: string
   recordatorio: string | null
   vencimiento: string | null
+  /** "Congelada hasta el 20/12" o "Se congela del …": null si no hay congelamiento. */
+  congelada: string | null
   fechaAlta: string
   /** Fechas de las asistencias de los últimos 120 días. */
   asistencias: string[]
@@ -215,6 +217,8 @@ interface CrudoPerfil extends Crudo {
   apellido?: string
   plan?: string | null
   fecha_alta?: string
+  congelado_desde?: string | null
+  congelado_hasta?: string | null
   asistencias?: string[]
   pagos?: { fecha: string; plan: string | null; hasta: string | null }[]
   rutinas?: RutinaPerfil[]
@@ -260,6 +264,7 @@ function aPerfil(r: CrudoPerfil | null): ResultadoPerfil {
       detalle,
       recordatorio,
       vencimiento: r.vencimiento ?? null,
+      congelada: congelamiento({ congeladoDesde: r.congelado_desde, congeladoHasta: r.congelado_hasta })?.texto ?? null,
       fechaAlta: r.fecha_alta ?? "",
       asistencias: r.asistencias ?? [],
       ultimos30: (r.asistencias ?? []).filter((a) => new Date(a).getTime() >= Date.now() - 30 * 24 * 3600e3).length,

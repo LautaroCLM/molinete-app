@@ -70,6 +70,14 @@ export const importacionSchema = z
   .min(1, "No hay socios para importar.")
   .max(2000, "Se pueden importar hasta 2000 socios por vez.")
 
+export const congelarSchema = z.object({
+  socioId: z.string().uuid("Elegí un socio."),
+  desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí desde cuándo."),
+  dias: z.coerce.number({ error: "Ingresá los días." }).int("Los días tienen que ser un número entero.").min(1, "Mínimo 1 día.").max(90, "Se puede congelar hasta 90 días."),
+  motivo: z.string().trim().max(200, "El motivo es muy largo (máximo 200 letras).").default(""),
+})
+export type CongelarInput = z.input<typeof congelarSchema>
+
 export const cobroSchema = z.object({
   socioId: z.string().min(1, "Elegí un socio."),
   planId: z.string().min(1, "Elegí qué cobrar."),

@@ -429,6 +429,40 @@ async function main() {
   chequeo("sin sesión no se registran contactos", !!(await anon.rpc("registrar_contacto_riesgo", { p_socio: juan.id, p_canal: "otro" })).error)
   await admin.from("recordatorios").delete().eq("gym_id", gymDemo.id)
 
+  console.log("\nCongelar la cuota")
+  {
+    const orig = (await admin.from("socios").select("vencimiento, ultima_asistencia, activo").eq("id", juan.id).single()).data!
+    const diaAR = (mas = 0) => new Date(Date.now() + mas * 86400e3).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" })
+    const venceBase = diaAR(10)
+    await admin.from("socios").update({ vencimiento: venceBase, activo: true }).eq("id", juan.id)
+    const vence = async () => (await admin.from("socios").select("vencimiento, congelado_desde, congelado_hasta").eq("id", juan.id).single()).data!
+    const cong = await sofia.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(0), p_dias: 5, p_motivo: "Viaje" })
+    const v1 = await vence()
+    chequeo("recepción congela la cuota 5 días", !cong.error && v1.vencimiento === diaAR(15) && v1.congelado_desde === diaAR(0) && v1.congelado_hasta === diaAR(4), cong.error?.message)
+    chequeo("no se puede congelar dos veces a la vez", !!(await sofia.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(0), p_dias: 3, p_motivo: "" })).error)
+    chequeo("el personal ve el congelamiento", ((await sofia.from("congelamientos").select("id").eq("socio_id", juan.id)).data ?? []).length === 1)
+    chequeo("otro gimnasio no lo ve", ((await otro.from("congelamientos").select("id")).data ?? []).length === 0)
+    const aMano = await dueno.from("socios").update({ congelado_hasta: diaAR(60) }).eq("id", juan.id).select("id")
+    chequeo("ni el dueño cambia el congelamiento a mano", !!aMano.error)
+    const sede = (await admin.from("sedes").select("id").eq("gym_id", gymDemo.id).limit(1).single()).data!
+    const asis = (await admin.from("asistencias").insert({ gym_id: gymDemo.id, socio_id: juan.id, sede_id: sede.id, origen: "recepcion" }).select("id").single()).data!
+    const v2 = await vence()
+    chequeo("si viene durante el congelamiento, se termina solo y devuelve los días", v2.vencimiento === venceBase && v2.congelado_hasta === null)
+    await admin.from("asistencias").delete().eq("id", asis.id)
+    const prog = await sofia.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(3), p_dias: 7, p_motivo: "" })
+    chequeo("se puede programar para más adelante", !prog.error && (await vence()).vencimiento === diaAR(17), prog.error?.message)
+    const canc = await sofia.rpc("terminar_congelamiento", { p_socio: juan.id })
+    chequeo("cancelarlo antes de que empiece devuelve todo", !canc.error && (await vence()).vencimiento === venceBase, canc.error?.message)
+    chequeo("no se congela más de 90 días", !!(await sofia.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(0), p_dias: 91, p_motivo: "" })).error)
+    chequeo("no se congela desde una fecha pasada", !!(await sofia.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(-1), p_dias: 5, p_motivo: "" })).error)
+    chequeo("no se congela una cuota vencida", !!(await sofia.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(12), p_dias: 5, p_motivo: "" })).error)
+    chequeo("otro gimnasio no congela socios ajenos", !!(await otro.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(0), p_dias: 5, p_motivo: "" })).error)
+    chequeo("sin sesión no se congela", !!(await anon.rpc("congelar_cuota", { p_socio: juan.id, p_desde: diaAR(0), p_dias: 5, p_motivo: "" })).error)
+    chequeo("sin sesión no se termina un congelamiento", !!(await anon.rpc("terminar_congelamiento", { p_socio: juan.id })).error)
+    await admin.from("congelamientos").delete().eq("socio_id", juan.id)
+    await admin.from("socios").update({ vencimiento: orig.vencimiento, ultima_asistencia: orig.ultima_asistencia, activo: orig.activo, congelado_desde: null, congelado_hasta: null }).eq("id", juan.id)
+  }
+
   console.log("\nVideos de técnica y biblioteca de ejercicios")
   const conVideo = (video: string) => ({ nombre: "Rutina con video", descripcion: "", dias: [{ nombre: "Día A", ejercicios: [{ nombre: "Sentadilla", series: "4", repeticiones: "8", descanso: "90 s", nota: "", video }] }] })
   const malos = ["http://www.youtube.com/watch?v=abc123", "https://evil.com/watch?v=abc", "javascript:alert(1)", "https://youtube.com.evil.com/watch?v=1", "https://www.youtube.com/watch?v=a b", "https://www.instagram.com/p/abc/"]

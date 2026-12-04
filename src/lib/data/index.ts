@@ -12,7 +12,7 @@ import { differenceInCalendarDays, format, getDay, parseISO, startOfDay, startOf
 import { supabaseServer } from "@/lib/supabase/server"
 import { emailConfigurado } from "@/lib/email"
 import { mpConfigurado } from "@/lib/mercadopago"
-import { calcularEstado, type EstadoSocio } from "@/lib/domain/cuota"
+import { calcularEstado, congelamiento, type EstadoSocio } from "@/lib/domain/cuota"
 import { normalizar } from "@/lib/format"
 import { esMusculo, type MusculoId } from "@/lib/catalogo-ejercicios"
 import {
@@ -360,12 +360,23 @@ export async function getSocio(id: string) {
   const sb = await db()
   const socio = (await getSociosBase()).find((s) => s.id === id)
   if (!socio) return null
-  const [pagosR, asistR, usuarios, planes] = await Promise.all([
+  const [pagosR, asistR, usuarios, planes, congR] = await Promise.all([
     sb.from("pagos").select("*, movimiento:movimientos(anulado_at)").eq("socio_id", id).order("fecha", { ascending: false }).limit(100),
     sb.from("asistencias").select("*").eq("socio_id", id).order("fecha", { ascending: false }).limit(400),
     getUsuarios(),
     getPlanes(),
+    sb.from("congelamientos").select("*").eq("socio_id", id).order("creado_en", { ascending: false }).limit(20),
   ])
+  const congelamientos = chequear(congR).map((c) => ({
+    id: c.id,
+    desde: c.desde,
+    hasta: c.hasta,
+    dias: c.dias,
+    motivo: c.motivo,
+    creadoEn: c.creado_en,
+    terminadoEn: c.terminado_en,
+    usuario: usuarios.find((u) => u.id === c.usuario_id),
+  }))
   const pagos = chequear(pagosR).map((p) => ({
     id: p.id,
     monto: Number(p.monto),
@@ -384,7 +395,7 @@ export async function getSocio(id: string) {
   }))
   const hace30 = subDays(new Date(), 30)
   const ultimos30 = asistencias.filter((a) => parseISO(a.fecha) >= hace30).length
-  return { socio, pagos, asistencias, ultimos30 }
+  return { socio, pagos, asistencias, ultimos30, congelamientos }
 }
 
 /** ¿El socio ya eligió su PIN? (solo personal del gimnasio) */
@@ -602,7 +613,7 @@ export async function getSociosEnRiesgo() {
 
   const lista: (SocioRiesgo & { orden: number })[] = []
   for (const s of socios) {
-    if (!s.activo || s.anonimizado) continue
+    if (!s.activo || s.anonimizado || congelamiento(s)?.estado === "congelada") continue
     const f = frec.get(s.id)
     const e = s.estado
     const sinVenir = s.ultimaAsistencia ? diasDesde(s.ultimaAsistencia) : null

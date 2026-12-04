@@ -80,6 +80,8 @@ export const mapSocio = (s: Fila<"socios">): Socio => ({
   ultimaAsistencia: s.ultima_asistencia,
   anonimizado: !!s.anonimizado_en,
   avisosEmail: s.avisos_email,
+  congeladoDesde: s.congelado_desde,
+  congeladoHasta: s.congelado_hasta,
 })
 
 export const mapCaja = (c: Fila<"cajas">): Caja => ({

@@ -229,6 +229,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"congelamientos": {
+                  Row: {
+                    "creado_en": string,"desde": string,"dias": number,"gym_id": string,"hasta": string,"id": string,"motivo": string,"socio_id": string,"terminado_en": string | null,"usuario_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"desde": string,"dias": number,"gym_id": string,"hasta": string,"id"?: string,"motivo"?: string,"socio_id": string,"terminado_en"?: string | null,"usuario_id"?: string | null
+                  }
+                  Update: {
+                    "creado_en"?: string,"desde"?: string,"dias"?: number,"gym_id"?: string,"hasta"?: string,"id"?: string,"motivo"?: string,"socio_id"?: string,"terminado_en"?: string | null,"usuario_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "congelamientos_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "congelamientos_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "congelamientos_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"entrenamiento_series": {
                   Row: {
                     "e1rm": number | null,"ejercicio": string,"entrenamiento_id": string,"es_record": boolean,"gym_id": string,"id": string,"orden": number,"peso": number | null,"repeticiones": number | null,"serie": number,"socio_id": string
@@ -915,14 +947,14 @@ isOneToOne: false
                   ]
                 },"socios": {
                   Row: {
-                    "activo": boolean,"anonimizado_en": string | null,"apellido": string,"avisos_email": boolean,"clases_restantes": number | null,"created_at": string,"dni": string,"email": string,"fecha_alta": string,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
+                    "activo": boolean,"anonimizado_en": string | null,"apellido": string,"avisos_email": boolean,"clases_restantes": number | null,"congelado_desde": string | null,"congelado_hasta": string | null,"created_at": string,"dni": string,"email": string,"fecha_alta": string,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido": string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"created_at"?: string,"dni": string,"email"?: string,"fecha_alta"?: string,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido": string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"dni": string,"email"?: string,"fecha_alta"?: string,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Update: {
-                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido"?: string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"created_at"?: string,"dni"?: string,"email"?: string,"fecha_alta"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido"?: string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"dni"?: string,"email"?: string,"fecha_alta"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Relationships: [
                     {
@@ -986,6 +1018,9 @@ isOneToOne: false
 "_caja_abierta":
 { Args: { "p_usuario": string }; Returns: string
                            },
+"_hoy_gym":
+{ Args: { "p_gym": string }; Returns: string
+                           },
 "_pago_online_nuevo":
 { Args: { "p_gym": string,"p_origen": string,"p_plan": string,"p_socio": string,"p_usuario": string }; Returns: Json
                            },
@@ -1020,6 +1055,9 @@ isOneToOne: false
                            },
 "_sede_principal":
 { Args: { "p_gym": string }; Returns: string
+                           },
+"_terminar_congelamiento":
+{ Args: { "p_socio": string }; Returns: number
                            },
 "_video_valido":
 { Args: { "p_url": string }; Returns: boolean
@@ -1094,6 +1132,9 @@ isOneToOne: false
                            },
 "cobrar":
 { Args: { "p_medio": string,"p_monto": number,"p_plan": string,"p_socio": string }; Returns: Json
+                           },
+"congelar_cuota":
+{ Args: { "p_desde": string,"p_dias": number,"p_motivo": string,"p_socio": string }; Returns: undefined
                            },
 "crear_gimnasio_admin":
 { Args: { "p_apellido"?: string,"p_direccion"?: string,"p_email": string,"p_email_gym"?: string,"p_localidad"?: string,"p_nombre": string,"p_nombre_gym": string,"p_telefono"?: string }; Returns: string
@@ -1278,6 +1319,9 @@ isOneToOne: false
                            },
 "socio_tiene_pin":
 { Args: { "p_socio": string }; Returns: boolean
+                           },
+"terminar_congelamiento":
+{ Args: { "p_socio": string }; Returns: undefined
                            },
 "vender":
 { Args: { "p_items": Json,"p_medio": string }; Returns: string

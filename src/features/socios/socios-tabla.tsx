@@ -15,7 +15,8 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, X } from "lucide-react"
+import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, Snowflake, X } from "lucide-react"
+import { congelamiento } from "@/lib/domain/cuota"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -99,7 +100,14 @@ export function SociosTabla({ socios, filtroInicial }: { socios: SocioConEstado[
         header: "Estado",
         cell: ({ row: { original: s } }) => (
           <div className="flex flex-col items-start gap-0.5">
-            <EstadoBadge estado={s.estado.estado} />
+            <span className="flex items-center gap-1.5">
+              <EstadoBadge estado={s.estado.estado} />
+              {congelamiento(s)?.estado === "congelada" && (
+                <span title={congelamiento(s)!.texto} role="img" aria-label={congelamiento(s)!.texto}>
+                  <Snowflake className="size-4 text-clase" />
+                </span>
+              )}
+            </span>
             {s.vencimiento && s.estado.estado !== "inactivo" && (
               <span className="text-xs text-muted-foreground">
                 {s.estado.estado === "vencido" || s.estado.estado === "en_gracia" ? "Venció" : "Vence"} {fecha(s.vencimiento)}
