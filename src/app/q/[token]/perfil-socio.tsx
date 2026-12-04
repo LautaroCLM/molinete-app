@@ -13,6 +13,7 @@ import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { GraficoProgreso } from "./grafico-progreso"
 import { MiProgreso } from "./mi-progreso"
+import { MedicionesApp, type AccionesMediciones } from "./mediciones-app"
 import { ProductosSocio } from "./productos-socio"
 import { ClasesSocio } from "./clases-socio"
 import { cn } from "@/lib/utils"
@@ -171,6 +172,7 @@ export function PerfilVista({
   onEmpezar,
   onProgreso,
   onMiProgreso,
+  mediciones,
   onRecords,
   onMusculos,
   onProductos,
@@ -192,6 +194,7 @@ export function PerfilVista({
   onEmpezar?: (rutina: RutinaPerfil, diaIdx: number) => void
   onProgreso?: () => Promise<ResultadoProgreso>
   onMiProgreso?: () => Promise<ResultadoMiProgreso>
+  mediciones?: AccionesMediciones
   onRecords?: () => Promise<ResultadoRecords>
   onMusculos?: (dias: 7 | 30 | 90) => Promise<ResultadoMusculos>
   onProductos?: () => Promise<ResultadoProductos>
@@ -307,6 +310,8 @@ export function PerfilVista({
       {avisos}
 
       {onMiProgreso && <MiProgreso onCargar={onMiProgreso} rachaActual={perfil.rachaSemanas} />}
+
+      {mediciones && <MedicionesApp acciones={mediciones} />}
 
       {(perfil.rutinas.length > 0 || onCrearRutina) && (
         <SeccionRutinas rutinas={perfil.rutinas} onEmpezar={onEmpezar} onCrear={onCrearRutina} onEditar={onEditarRutina} onEliminar={onEliminarRutina} pendiente={pendiente} />

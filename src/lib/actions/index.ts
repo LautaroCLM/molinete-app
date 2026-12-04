@@ -43,6 +43,7 @@ import {
   congelarSchema,
   descuentoSchema,
   tareaSchema,
+  medicionSchema,
   socioSchema,
   ventaSchema,
   type ResultadoAccion,
@@ -860,6 +861,37 @@ export async function borrarTarea(id: string): Promise<ResultadoAccion> {
     const { data, error } = await sb.from("tareas").delete().eq("id", id).select("id")
     if (error) return { ok: false, error: traducir(error) }
     if (!data?.length) return { ok: false, error: "Solo quien la creó o el dueño pueden borrarla." }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+// ---------- Mediciones corporales ----------
+export async function guardarMedicion(socioId: string, datos: unknown): Promise<ResultadoAccion> {
+  const r = medicionSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    const { gym, usuario } = await getSesion()
+    const sb = await supabaseServer()
+    const { fecha, notas, ...valores } = r.data
+    const { error } = await sb.from("mediciones").insert({ gym_id: gym.id, socio_id: socioId, fecha, notas, ...valores, origen: "personal", cargada_por: usuario.id })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function borrarMedicion(id: string): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { data, error } = await sb.from("mediciones").delete().eq("id", id).select("id")
+    if (error) return { ok: false, error: traducir(error) }
+    if (!data?.length) return { ok: false, error: "Solo la puede borrar quien la cargó o el dueño." }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }

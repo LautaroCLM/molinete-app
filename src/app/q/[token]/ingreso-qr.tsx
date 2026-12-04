@@ -23,6 +23,9 @@ import {
   cargarHistorial,
   cargarProgreso,
   cargarMiProgreso,
+  cargarMediciones,
+  guardarMedicionSocio,
+  borrarMedicionSocio,
   cargarMusculos,
   cargarProductos,
   cargarClases,
@@ -336,6 +339,11 @@ export function IngresoQR({
             onEmpezar={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)}
             onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)}
             onMiProgreso={() => cargarMiProgreso(token, vista.dispositivo, vista.pin)}
+            mediciones={{
+              cargar: () => cargarMediciones(token, vista.dispositivo, vista.pin),
+              guardar: (d) => guardarMedicionSocio(token, vista.dispositivo, vista.pin, d),
+              borrar: (id) => borrarMedicionSocio(token, vista.dispositivo, vista.pin, id),
+            }}
             onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}
             onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
             onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}

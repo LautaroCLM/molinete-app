@@ -14,7 +14,8 @@ import type { TotalesProgreso } from "@/lib/domain/logros"
 import { after } from "next/server"
 import { headers } from "next/headers"
 import { calcularEstado, congelamiento } from "@/lib/domain/cuota"
-import { rutinaSchema } from "@/lib/schemas"
+import { medicionSchema, rutinaSchema } from "@/lib/schemas"
+import { CAMPOS_MEDICION, type Medicion } from "@/lib/domain/mediciones"
 import { esMusculo } from "@/lib/catalogo-ejercicios"
 import type { MusculoPropio } from "@/lib/musculos"
 import { revalidatePath } from "next/cache"
@@ -441,6 +442,9 @@ export type ResultadoRecords = { ok: true; ejercicios: RecordEjercicio[] } | { o
 const MSG_RUTINA: Record<string, string> = {
   LIMITE_RUTINAS: "Ya tenés 10 rutinas propias. Borrá alguna para crear otra.",
   RUTINA_INEXISTENTE: "No encontramos esa rutina. Puede que ya la hayas borrado.",
+  MEDICION_LIMITE: "Cargaste muchas mediciones hoy. Probá mañana.",
+  MEDICION_INVALIDA: "Revisá los valores: alguno está fuera de rango.",
+  MEDICION_INEXISTENTE: "No encontramos esa medición. Puede que ya la hayas borrado.",
 }
 
 function falloGeneral(r: (CrudoPerfil & { detalle?: string }) | null): { ok: false; codigo: string; mensaje: string } {
@@ -712,4 +716,48 @@ export async function cargarMiProgreso(token: string, dispositivo: string, pin: 
       clases: n(r.clases),
     },
   }
+}
+
+// ---------- Mediciones corporales ----------
+export type ResultadoMediciones = { ok: true; mediciones: Medicion[] } | { ok: false; codigo: string; mensaje: string }
+
+export async function cargarMediciones(token: string, dispositivo: string, pin: string): Promise<ResultadoMediciones> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_mediciones", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as (CrudoPerfil & { mediciones?: Record<string, unknown>[] }) | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+  return {
+    ok: true,
+    mediciones: (r.mediciones ?? []).map((m) => ({
+      id: String(m.id),
+      fecha: String(m.fecha),
+      notas: String(m.notas ?? ""),
+      origen: m.origen === "socio" ? "socio" : "personal",
+      cargadaPor: null,
+      ...(Object.fromEntries(CAMPOS_MEDICION.map((c) => [c.k, num(m[c.k])])) as Omit<Medicion, "id" | "fecha" | "notas" | "origen" | "cargadaPor">),
+    })),
+  }
+}
+
+/** El socio carga su propia medición (validada acá: la base recibe números, no textos con coma). */
+export async function guardarMedicionSocio(token: string, dispositivo: string, pin: string, datos: unknown): Promise<ResultadoSimple> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const v = medicionSchema.safeParse(datos)
+  if (!v.success) return { ok: false, codigo: "MEDICION_INVALIDA", mensaje: v.error.issues[0]?.message ?? MSG_RUTINA.MEDICION_INVALIDA }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_medicion_guardar", { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_datos: v.data })
+  const r = data as unknown as CrudoPerfil | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  return { ok: true }
+}
+
+export async function borrarMedicionSocio(token: string, dispositivo: string, pin: string, id: string): Promise<ResultadoSimple> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin) || !/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_medicion_borrar", { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_id: id })
+  const r = data as unknown as CrudoPerfil | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  return { ok: true }
 }

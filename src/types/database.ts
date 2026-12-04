@@ -431,6 +431,38 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"mediciones": {
+                  Row: {
+                    "altura": number | null,"brazo": number | null,"cadera": number | null,"cargada_por": string | null,"cintura": number | null,"created_at": string,"fecha": string,"grasa": number | null,"gym_id": string,"id": string,"musculo": number | null,"muslo": number | null,"notas": string,"origen": string,"pecho": number | null,"peso": number | null,"socio_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "altura"?: number | null,"brazo"?: number | null,"cadera"?: number | null,"cargada_por"?: string | null,"cintura"?: number | null,"created_at"?: string,"fecha": string,"grasa"?: number | null,"gym_id": string,"id"?: string,"musculo"?: number | null,"muslo"?: number | null,"notas"?: string,"origen"?: string,"pecho"?: number | null,"peso"?: number | null,"socio_id": string
+                  }
+                  Update: {
+                    "altura"?: number | null,"brazo"?: number | null,"cadera"?: number | null,"cargada_por"?: string | null,"cintura"?: number | null,"created_at"?: string,"fecha"?: string,"grasa"?: number | null,"gym_id"?: string,"id"?: string,"musculo"?: number | null,"muslo"?: number | null,"notas"?: string,"origen"?: string,"pecho"?: number | null,"peso"?: number | null,"socio_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mediciones_cargada_por_fkey"
+      columns: ["cargada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mediciones_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mediciones_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"movimientos": {
                   Row: {
                     "anulado_at": string | null,"anulado_por": string | null,"caja_id": string | null,"categoria": string,"descripcion": string,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"motivo_anulacion": string | null,"sede_id": string | null,"tipo": string,"usuario_id": string
@@ -1391,6 +1423,15 @@ isOneToOne: false
                            },
 "qr_ingresar":
 { Args: { "p_codigo"?: string,"p_dispositivo": string,"p_token": string }; Returns: Json
+                           },
+"qr_medicion_borrar":
+{ Args: { "p_dispositivo": string,"p_id": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"qr_medicion_guardar":
+{ Args: { "p_datos": Json,"p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"qr_mediciones":
+{ Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_mi_progreso":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json

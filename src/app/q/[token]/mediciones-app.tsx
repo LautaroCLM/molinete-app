@@ -1,0 +1,64 @@
+"use client"
+
+import { useCallback, useEffect, useState } from "react"
+import { Mediciones } from "@/features/mediciones/mediciones"
+import type { ResultadoMediciones, ResultadoSimple } from "@/lib/actions/qr"
+import type { Medicion } from "@/lib/domain/mediciones"
+
+export interface AccionesMediciones {
+  cargar: () => Promise<ResultadoMediciones>
+  guardar: (datos: unknown) => Promise<ResultadoSimple>
+  borrar: (id: string) => Promise<ResultadoSimple>
+}
+
+/** "Tus mediciones" en la app del socio: ve las que cargó el gimnasio y carga o borra las suyas. */
+export function MedicionesApp({ acciones }: { acciones: AccionesMediciones }) {
+  const [lista, setLista] = useState<Medicion[] | null | "error">(null)
+
+  const recargar = useCallback(async () => {
+    const r = await acciones.cargar().catch(() => null)
+    setLista(r?.ok ? r.mediciones : "error")
+  }, [acciones])
+
+  useEffect(() => {
+    let vivo = true
+    acciones
+      .cargar()
+      .then((r) => vivo && setLista(r.ok ? r.mediciones : "error"))
+      .catch(() => vivo && setLista("error"))
+    return () => {
+      vivo = false
+    }
+    // Se carga una vez al abrir el perfil.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (lista === "error") return null
+  return (
+    <section className="rounded-2xl border bg-card p-5" aria-busy={lista === null}>
+      <h2 className="font-semibold">Tus mediciones</h2>
+      <p className="mt-0.5 text-sm text-muted-foreground">Peso y medidas: las que cargues vos y las que te tome el gimnasio.</p>
+      <div className="mt-4">
+        {lista === null ? (
+          <div className="shimmer h-24 rounded-xl" />
+        ) : (
+          <Mediciones
+            paraSocio
+            mediciones={lista}
+            puedeBorrar={(m) => m.origen === "socio"}
+            onGuardar={async (d) => {
+              const r = await acciones.guardar(d)
+              if (r.ok) await recargar()
+              return r
+            }}
+            onBorrar={async (id) => {
+              const r = await acciones.borrar(id)
+              if (r.ok) await recargar()
+              return r
+            }}
+          />
+        )}
+      </div>
+    </section>
+  )
+}

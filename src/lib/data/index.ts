@@ -14,6 +14,7 @@ import { emailConfigurado } from "@/lib/email"
 import { mpConfigurado } from "@/lib/mercadopago"
 import { calcularEstado, congelamiento, type EstadoSocio } from "@/lib/domain/cuota"
 import { proximoCumple } from "@/lib/domain/cumpleanos"
+import { CAMPOS_MEDICION, type Medicion, type ValoresMedicion } from "@/lib/domain/mediciones"
 import { normalizar } from "@/lib/format"
 import { esMusculo, type MusculoId } from "@/lib/catalogo-ejercicios"
 import {
@@ -405,6 +406,28 @@ export interface Tarea {
   creadaEn: string
   hechaEn: string | null
   hechaPor: string | null
+}
+
+/** Mediciones corporales de un socio, de la más vieja a la más nueva. */
+export async function getMediciones(socioId: string): Promise<(Medicion & { cargadaPorId: string | null })[]> {
+  const sb = await db()
+  const [filas, usuarios] = await Promise.all([
+    sb.from("mediciones").select("*").eq("socio_id", socioId).order("fecha").order("created_at").limit(200).then(chequear),
+    usuariosPorId(),
+  ])
+  const n = (v: number | null) => (v === null ? null : Number(v))
+  return filas.map((m) => {
+    const u = m.cargada_por ? usuarios.get(m.cargada_por) : undefined
+    return {
+      id: m.id,
+      fecha: m.fecha,
+      notas: m.notas,
+      origen: m.origen as Medicion["origen"],
+      cargadaPor: u ? `${u.nombre} ${u.apellido}`.trim() : null,
+      cargadaPorId: m.cargada_por,
+      ...(Object.fromEntries(CAMPOS_MEDICION.map((c) => [c.k, n(m[c.k])])) as ValoresMedicion),
+    }
+  })
 }
 
 /** Pendientes (todas) y hechas en los últimos 2 días; del gimnasio o de un socio. */

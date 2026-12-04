@@ -542,6 +542,43 @@ async function main() {
     chequeo("sin celular vinculado no", ((await anon.rpc("qr_mi_progreso", { ...base9, p_dispositivo: crypto.randomUUID(), p_pin: "4821" })).data as unknown as RP)?.ok !== true)
   }
 
+  console.log("\nMediciones corporales")
+  {
+    await admin.from("mediciones").delete().eq("socio_id", juan.id)
+    const duenoId = (await dueno.auth.getUser()).data.user!.id
+    const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date())
+    const base = { gym_id: gymDemo.id, socio_id: juan.id, fecha: hoy }
+    const m1 = await sofia.from("mediciones").insert({ ...base, peso: 80.5, grasa: 18, cargada_por: sofiaId }).select("id").single()
+    chequeo("recepción carga una medición", !m1.error, m1.error?.message)
+    chequeo("no puede cargarla a nombre de otro", !!(await sofia.from("mediciones").insert({ ...base, peso: 80, cargada_por: duenoId })).error)
+    chequeo("ni como si la hubiera cargado el socio", !!(await sofia.from("mediciones").insert({ ...base, peso: 80, cargada_por: sofiaId, origen: "socio" })).error)
+    chequeo("rechaza valores fuera de rango", !!(await sofia.from("mediciones").insert({ ...base, peso: 900, cargada_por: sofiaId })).error)
+    chequeo("ni una medición vacía", !!(await sofia.from("mediciones").insert({ ...base, cargada_por: sofiaId })).error)
+    chequeo("otro gimnasio no la ve", ((await otro.from("mediciones").select("id").eq("socio_id", juan.id)).data ?? []).length === 0)
+    chequeo("ni puede cargarle mediciones a un socio ajeno", !!(await otro.from("mediciones").insert({ ...base, peso: 70, cargada_por: (await otro.auth.getUser()).data.user!.id })).error)
+    chequeo("sin sesión no se lee nada", ((await anon.from("mediciones").select("id")).data ?? []).length === 0)
+    const m2 = (await dueno.from("mediciones").insert({ ...base, cintura: 85, cargada_por: duenoId }).select("id").single()).data!
+    const borraAjena = await sofia.from("mediciones").delete().eq("id", m2.id).select()
+    chequeo("recepción no borra la medición que cargó otro", (borraAjena.data ?? []).length === 0)
+    chequeo("el dueño sí puede borrar cualquiera", ((await dueno.from("mediciones").delete().eq("id", m1.data!.id).select()).data ?? []).length === 1)
+
+    type RM = { ok?: boolean; error?: string; id?: string; mediciones?: { id: string; origen: string; peso: number | null }[] }
+    const pin = { ...base9, p_pin: "4821" }
+    const g = (await anon.rpc("qr_medicion_guardar", { ...pin, p_datos: { peso: 79.2, notas: "en ayunas" } })).data as unknown as RM
+    chequeo("el socio carga su medición desde la app", g?.ok === true && !!g.id, JSON.stringify(g))
+    const lista = (await anon.rpc("qr_mediciones", pin)).data as unknown as RM
+    chequeo("y ve las suyas y las del gimnasio", lista?.ok === true && lista.mediciones?.some((m) => m.id === g.id && m.origen === "socio") === true && lista.mediciones?.some((m) => m.id === m2.id) === true)
+    chequeo("con otro PIN no", ((await anon.rpc("qr_mediciones", { ...base9, p_pin: "0000" })).data as unknown as RM)?.ok !== true && ((await anon.rpc("qr_medicion_guardar", { ...base9, p_pin: "0000", p_datos: { peso: 70 } })).data as unknown as RM)?.ok !== true)
+    chequeo("valores fuera de rango no se guardan", ((await anon.rpc("qr_medicion_guardar", { ...pin, p_datos: { peso: 5 } })).data as unknown as RM)?.error === "MEDICION_INVALIDA")
+    chequeo("ni texto en lugar de números", ((await anon.rpc("qr_medicion_guardar", { ...pin, p_datos: { peso: "mucho" } })).data as unknown as RM)?.error === "MEDICION_INVALIDA")
+    chequeo("el socio no borra la que cargó el gimnasio", ((await anon.rpc("qr_medicion_borrar", { ...pin, p_id: m2.id })).data as unknown as RM)?.error === "MEDICION_INEXISTENTE")
+    chequeo("pero sí la suya", ((await anon.rpc("qr_medicion_borrar", { ...pin, p_id: g.id! })).data as unknown as RM)?.ok === true)
+    for (let i = 0; i < 10; i++) await anon.rpc("qr_medicion_guardar", { ...pin, p_datos: { peso: 79 } })
+    chequeo("tope de 10 por día desde la app", ((await anon.rpc("qr_medicion_guardar", { ...pin, p_datos: { peso: 79 } })).data as unknown as RM)?.error === "MEDICION_LIMITE")
+    chequeo("no se escribe directo en la tabla sin sesión", !!(await anon.from("mediciones").insert({ ...base, peso: 70 })).error)
+    await admin.from("mediciones").delete().eq("socio_id", juan.id)
+  }
+
   console.log("\nNotificaciones push")
   {
     const sub = (n: string, extra = {}) => ({ ...base9, p_pin: "4821", p_endpoint: `https://fcm.googleapis.com/fcm/send/prueba-${n}`, p_p256dh: "B" + "A".repeat(86), p_auth: "x".repeat(22), ...extra })
@@ -886,6 +923,7 @@ async function main() {
   const vincB = (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: dniBorrable })).data as unknown as RQ
   await admin.from("push_suscripciones").insert({ gym_id: gymDemo.id, socio_id: borrable.id, dispositivo: vincB.dispositivo!, endpoint: "https://fcm.googleapis.com/fcm/send/borrable", p256dh: "B" + "A".repeat(86), auth: "x".repeat(22), qr_token: tokenQRr })
   await admin.from("auditoria").insert({ gym_id: gymDemo.id, usuario_id: (await dueno.auth.getUser()).data.user!.id, accion: "Prueba", detalle: "Borrable Deprueba · Mensual · $ 1" })
+  await admin.from("mediciones").insert({ gym_id: gymDemo.id, socio_id: borrable.id, fecha: "2026-01-01", peso: 70 })
   chequeo("recepción no puede borrar los datos de un socio", !!(await sofia.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
   chequeo("el dueño de otro gimnasio tampoco", !!(await otro.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
   const sinConfirmar = await dueno.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "si" })
@@ -898,6 +936,7 @@ async function main() {
     fila.nombre === "Socio" && fila.apellido === "eliminado" && fila.dni.startsWith("0") && fila.dni !== dniBorrable && !fila.telefono && !fila.email && !fila.observaciones && !fila.activo && !!fila.anonimizado_en,
   )
   chequeo("su fecha de nacimiento se borra y no se puede volver a cargar", !fila.fecha_nacimiento && !!(await admin.from("socios").update({ fecha_nacimiento: "1990-05-05" }).eq("id", borrable.id)).error)
+  chequeo("sus mediciones corporales se borran", ((await admin.from("mediciones").select("id").eq("socio_id", borrable.id)).data ?? []).length === 0)
   chequeo("deja de recibir notificaciones push", ((await admin.from("push_suscripciones").select("id").eq("socio_id", borrable.id)).data ?? []).length === 0)
   chequeo("su celular queda desvinculado", ((await admin.from("socio_dispositivos").select("token").eq("socio_id", borrable.id)).data ?? []).length === 0 && !!vincB.dispositivo)
   chequeo("su nombre desaparece del historial", ((await admin.from("auditoria").select("id").eq("gym_id", gymDemo.id).like("detalle", "%Borrable Deprueba%")).data ?? []).length === 0)

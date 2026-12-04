@@ -3,6 +3,7 @@
  */
 import { esMusculo } from "@/lib/catalogo-ejercicios"
 import { z } from "zod"
+import { CAMPOS_MEDICION, leerNumero, type CampoMedicion } from "@/lib/domain/mediciones"
 
 export type ResultadoAccion<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
@@ -107,6 +108,28 @@ export const tareaSchema = z.object({
   socioId: z.string().uuid().nullable().optional(),
 })
 export type TareaInput = z.input<typeof tareaSchema>
+
+/** Medición corporal: todos los campos opcionales (al menos uno), con los mismos rangos que la base. */
+export const medicionSchema = z
+  .object({
+    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí la fecha."),
+    notas: z.string().trim().max(300, "Las notas son muy largas (máximo 300 letras).").optional().default(""),
+    ...Object.fromEntries(
+      CAMPOS_MEDICION.map((c) => [
+        c.k,
+        z.preprocess(
+          leerNumero,
+          z
+            .number({ error: `Revisá ${c.nombre.toLowerCase()}.` })
+            .min(c.min, `${c.nombre}: entre ${c.min} y ${c.max} ${c.unidad}.`)
+            .max(c.max, `${c.nombre}: entre ${c.min} y ${c.max} ${c.unidad}.`)
+            .nullable(),
+        ),
+      ]),
+    ) as unknown as Record<CampoMedicion, z.ZodType<number | null, unknown>>,
+  })
+  .refine((d) => CAMPOS_MEDICION.some((c) => (d as Record<string, unknown>)[c.k] != null), { message: "Cargá al menos un dato.", path: ["peso"] })
+export type MedicionInput = z.output<typeof medicionSchema>
 
 export const cobroSchema = z.object({
   socioId: z.string().min(1, "Elegí un socio."),
