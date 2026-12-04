@@ -4,7 +4,8 @@ import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { useMemo, useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { ArrowLeft, CalendarCheck, TriangleAlert } from "lucide-react"
+import { format } from "date-fns"
+import { ArrowLeft, BadgePercent, CalendarCheck, TriangleAlert } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,6 +16,7 @@ import { usePanel } from "@/components/layout/panel-context"
 import { SocioPicker } from "@/features/socios/socio-picker"
 import { MedioPagoSelector } from "@/features/caja/medio-pago-selector"
 import { calcularNuevoVencimiento } from "@/lib/domain/cuota"
+import { descuentoAplica, precioConDescuento, textoDescuento } from "@/lib/domain/descuentos"
 import { registrarCobro } from "@/lib/actions"
 import { cobroSchema } from "@/lib/schemas"
 import { dni, fecha, pesos } from "@/lib/format"
@@ -57,12 +59,17 @@ function Contenido({ inicial }: { inicial: SocioIndice | null }) {
 }
 
 function FormCobro({ socio, volver }: { socio: SocioIndice; volver: () => void }) {
-  const { planes, gym, cerrar, cajaAbierta } = usePanel()
+  const { planes, descuentos, gym, cerrar, cajaAbierta } = usePanel()
   const activos = planes.filter((p) => p.activo)
   const planInicial = activos.find((p) => p.id === socio.planId) ?? activos[0]
+  const [hoy] = useState(() => format(new Date(), "yyyy-MM-dd"))
+  const aplicables = (id: string) => descuentos.filter((d) => descuentoAplica(d, id, hoy))
+  const descuentoPara = (id: string) => aplicables(id).find((d) => d.id === socio.descuentoId) ?? null
   const [planId, setPlanId] = useState(planInicial?.id ?? "")
   const plan = planes.find((p) => p.id === planId)!
-  const [monto, setMonto] = useState(String(plan.precio))
+  const [descuentoId, setDescuentoId] = useState<string | null>(() => descuentoPara(planInicial?.id ?? "")?.id ?? null)
+  const descuento = descuentos.find((d) => d.id === descuentoId) ?? null
+  const [monto, setMonto] = useState(() => String(descuento ? precioConDescuento(plan.precio, descuento) : plan.precio))
   const [medio, setMedio] = useState<MedioPago | undefined>()
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [pendiente, start] = useTransition()
@@ -73,13 +80,22 @@ function FormCobro({ socio, volver }: { socio: SocioIndice; volver: () => void }
   )
 
   function cambiarPlan(id: string) {
+    const p = planes.find((x) => x.id === id)!
+    const d = descuento && descuentoAplica(descuento, id, hoy) ? descuento : descuentoPara(id)
     setPlanId(id)
-    setMonto(String(planes.find((p) => p.id === id)!.precio))
+    setDescuentoId(d?.id ?? null)
+    setMonto(String(d ? precioConDescuento(p.precio, d) : p.precio))
+  }
+
+  function cambiarDescuento(id: string) {
+    const d = descuentos.find((x) => x.id === id) ?? null
+    setDescuentoId(d?.id ?? null)
+    setMonto(String(d ? precioConDescuento(plan.precio, d) : plan.precio))
   }
 
   function enviar(e: React.FormEvent) {
     e.preventDefault()
-    const datos = { socioId: socio.id, planId, monto, medio }
+    const datos = { socioId: socio.id, planId, monto, medio, descuentoId }
     const r = cobroSchema.safeParse(datos)
     if (!r.success) {
       setErrores(Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message])))
@@ -140,6 +156,30 @@ function FormCobro({ socio, volver }: { socio: SocioIndice; volver: () => void }
           </PrefijoPesos>
         </Field>
       </div>
+
+      {aplicables(planId).length > 0 && (
+        <Field label="Descuento" htmlFor="cobro-descuento">
+          <Select value={descuentoId ?? "ninguno"} onValueChange={cambiarDescuento}>
+            <SelectTrigger id="cobro-descuento" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ninguno">Sin descuento</SelectItem>
+              {aplicables(planId).map((d) => (
+                <SelectItem key={d.id} value={d.id}>
+                  {d.nombre} · {textoDescuento(d)}
+                  {d.id === socio.descuentoId ? " (el suyo)" : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {descuento && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <BadgePercent className="size-3.5" /> {pesos(plan.precio)} − {textoDescuento(descuento)} = {pesos(precioConDescuento(plan.precio, descuento))}
+            </p>
+          )}
+        </Field>
+      )}
 
       <Field label="Medio de pago" id="cobro-medio" error={errores.medio}>
         <MedioPagoSelector id="cobro-medio" value={medio} onChange={setMedio} />

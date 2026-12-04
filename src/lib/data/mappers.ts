@@ -1,6 +1,7 @@
 import type { Database } from "@/types/database"
 import type {
   Caja,
+  Descuento,
   CategoriaMovimiento,
   CategoriaProducto,
   UbicacionProducto,
@@ -82,6 +83,18 @@ export const mapSocio = (s: Fila<"socios">): Socio => ({
   avisosEmail: s.avisos_email,
   congeladoDesde: s.congelado_desde,
   congeladoHasta: s.congelado_hasta,
+  descuentoId: s.descuento_id,
+})
+
+export const mapDescuento = (d: Fila<"descuentos">): Descuento => ({
+  id: d.id,
+  nombre: d.nombre,
+  tipo: d.tipo as Descuento["tipo"],
+  valor: Number(d.valor),
+  planes: d.planes,
+  desde: d.desde,
+  hasta: d.hasta,
+  activo: d.activo,
 })
 
 export const mapCaja = (c: Fila<"cajas">): Caja => ({

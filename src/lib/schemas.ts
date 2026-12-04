@@ -23,6 +23,7 @@ export const socioSchema = z.object({
   fechaAlta: z.string().min(1, "Elegí la fecha de alta."),
   planId: z.string().min(1, "Elegí un plan."),
   observaciones: z.string().optional().default(""),
+  descuentoId: z.string().uuid().nullable().optional().default(null),
 })
 export type SocioInput = z.input<typeof socioSchema>
 
@@ -78,11 +79,28 @@ export const congelarSchema = z.object({
 })
 export type CongelarInput = z.input<typeof congelarSchema>
 
+const fechaOpcional = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).nullable().optional()
+
+export const descuentoSchema = z
+  .object({
+    nombre: z.string().trim().min(1, "Ponele un nombre.").max(60, "El nombre es muy largo."),
+    tipo: z.enum(["porcentaje", "monto"], { error: "Elegí el tipo de descuento." }),
+    valor: z.coerce.number({ error: "Ingresá el valor." }).positive("El valor tiene que ser mayor a cero."),
+    planes: z.array(z.string().uuid()).nullable(),
+    desde: fechaOpcional,
+    hasta: fechaOpcional,
+  })
+  .refine((d) => d.tipo !== "porcentaje" || d.valor < 100, { message: "El porcentaje tiene que ser menor a 100.", path: ["valor"] })
+  .refine((d) => d.planes === null || d.planes.length > 0, { message: "Elegí al menos un plan.", path: ["planes"] })
+  .refine((d) => !d.desde || !d.hasta || d.desde <= d.hasta, { message: "La fecha de fin es anterior a la de inicio.", path: ["hasta"] })
+export type DescuentoInput = z.input<typeof descuentoSchema>
+
 export const cobroSchema = z.object({
   socioId: z.string().min(1, "Elegí un socio."),
   planId: z.string().min(1, "Elegí qué cobrar."),
   monto,
   medio,
+  descuentoId: z.string().uuid().nullable().optional().default(null),
 })
 export type CobroInput = z.input<typeof cobroSchema>
 

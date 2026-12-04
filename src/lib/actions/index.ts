@@ -39,6 +39,7 @@ import {
   reglasSchema,
   rutinaSchema,
   congelarSchema,
+  descuentoSchema,
   socioSchema,
   ventaSchema,
   type ResultadoAccion,
@@ -82,6 +83,8 @@ const ERRORES: Record<string, string> = {
   STOCK_SOLO_POR_MOVIMIENTO: "El stock se modifica con un movimiento de stock.",
   MONTO_INVALIDO: "El monto tiene que ser mayor a cero.",
   SOCIO_INACTIVO: "El socio está dado de baja.",
+  DESCUENTO_NO_APLICA: "Ese descuento no se puede usar para este plan hoy (revisá su vigencia y planes).",
+  DESCUENTO_INEXISTENTE: "Ese descuento no existe.",
   CONGELAR_DIAS: "Se puede congelar de 1 a 90 días.",
   CONGELAR_FECHA: "El congelamiento puede empezar hoy o en los próximos 30 días.",
   CONGELAR_SIN_VENCIMIENTO: "Solo se congelan las cuotas con vencimiento (no los packs ni el pago por clase).",
@@ -176,6 +179,7 @@ export async function guardarSocio(datos: unknown, id?: string): Promise<Resulta
     fecha_alta: r.data.fechaAlta,
     plan_id: r.data.planId,
     observaciones: r.data.observaciones,
+    descuento_id: r.data.descuentoId,
   }
   const res = id
     ? await sb.from("socios").update(fila).eq("id", id).select("id").single()
@@ -203,6 +207,7 @@ export async function registrarCobro(datos: unknown): Promise<ResultadoAccion<{ 
     p_plan: r.data.planId,
     p_monto: r.data.monto,
     p_medio: r.data.medio,
+    p_descuento: r.data.descuentoId ?? undefined,
   })
   if (error) return { ok: false, error: traducir(error) }
   refrescar()
@@ -914,6 +919,36 @@ export async function guardarPlan(datos: unknown, id?: string): Promise<Resultad
     }
     const { error } = id ? await sb.from("planes").update(fila).eq("id", id) : await sb.from("planes").insert({ ...fila, gym_id: gym.id })
     if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function guardarDescuento(datos: unknown, id?: string): Promise<ResultadoAccion> {
+  const r = descuentoSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    const { gym } = await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const fila = { nombre: r.data.nombre, tipo: r.data.tipo, valor: r.data.valor, planes: r.data.planes, desde: r.data.desde || null, hasta: r.data.hasta || null }
+    const { error } = id ? await sb.from("descuentos").update(fila).eq("id", id) : await sb.from("descuentos").insert({ ...fila, gym_id: gym.id })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function cambiarEstadoDescuento(id: string, activo: boolean): Promise<ResultadoAccion> {
+  try {
+    await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { data, error } = await sb.from("descuentos").update({ activo }).eq("id", id).select("id")
+    if (error) return { ok: false, error: traducir(error) }
+    if (!data?.length) return { ok: false, error: ERRORES.SIN_PERMISO }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }

@@ -90,6 +90,22 @@ export interface Socio {
   /** Congelamiento vigente o programado (fechas YYYY-MM-DD, inclusive). */
   congeladoDesde?: string | null
   congeladoHasta?: string | null
+  /** Descuento fijo del socio (estudiante, pareja…): se propone solo al cobrar. */
+  descuentoId?: string | null
+}
+
+/** Descuento o promoción que define el dueño y recepción aplica al cobrar. */
+export interface Descuento {
+  id: ID
+  nombre: string
+  tipo: "porcentaje" | "monto"
+  valor: number
+  /** Planes a los que aplica; null = todos. */
+  planes: ID[] | null
+  /** Vigencia opcional (YYYY-MM-DD, inclusive). */
+  desde: string | null
+  hasta: string | null
+  activo: boolean
 }
 
 export type EstadoCuota = "al_dia" | "por_vencer" | "en_gracia" | "vencido" | "por_clase" | "inactivo"

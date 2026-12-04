@@ -17,6 +17,7 @@ import { normalizar } from "@/lib/format"
 import { esMusculo, type MusculoId } from "@/lib/catalogo-ejercicios"
 import {
   mapCaja,
+  mapDescuento,
   mapGym,
   mapMovimiento,
   mapMovimientoStock,
@@ -28,6 +29,7 @@ import {
 import type {
   Caja,
   CategoriaMovimiento,
+  Descuento,
   EstadoCuota,
   Gym,
   MedioPago,
@@ -278,6 +280,34 @@ export async function getAumentos(): Promise<AumentoPrecios[]> {
 }
 
 // ---------- Planes ----------
+export const getDescuentos = cache(async (): Promise<Descuento[]> => {
+  const sb = await db()
+  const data = chequear(await sb.from("descuentos").select("*").order("created_at"))
+  return data.map(mapDescuento)
+})
+
+/** Por descuento: cobros y pesos descontados en los últimos 30 días (sin cobros anulados). */
+export async function getUsoDescuentos(): Promise<Record<string, { cobros: number; descontado: number }>> {
+  const sb = await db()
+  const filas = await todas((d, h) =>
+    sb
+      .from("pagos")
+      .select("id, descuento_id, monto, monto_lista, movimiento:movimientos(anulado_at)")
+      .not("descuento_id", "is", null)
+      .gte("fecha", subDays(new Date(), 30).toISOString())
+      .order("id")
+      .range(d, h),
+  )
+  const uso: Record<string, { cobros: number; descontado: number }> = {}
+  for (const f of filas) {
+    if (!f.descuento_id || f.movimiento?.anulado_at) continue
+    const u = (uso[f.descuento_id] ??= { cobros: 0, descontado: 0 })
+    u.cobros++
+    u.descontado += Math.max(0, Number(f.monto_lista ?? f.monto) - Number(f.monto))
+  }
+  return uso
+}
+
 export const getPlanes = cache(async (): Promise<Plan[]> => {
   const sb = await db()
   const data = chequear(await sb.from("planes").select("*").order("created_at"))
@@ -335,6 +365,7 @@ export interface SocioIndice {
   dias: number | null
   vinoHoy: boolean
   vencimiento: string | null
+  descuentoId: string | null
 }
 
 export async function getIndiceSocios(): Promise<SocioIndice[]> {
@@ -353,6 +384,7 @@ export async function getIndiceSocios(): Promise<SocioIndice[]> {
     dias: s.estado.dias,
     vinoHoy: !!s.ultimaAsistencia && parseISO(s.ultimaAsistencia) >= hoy,
     vencimiento: s.vencimiento,
+    descuentoId: s.descuentoId ?? null,
   }))
 }
 
@@ -383,6 +415,8 @@ export async function getSocio(id: string) {
     medio: p.medio as MedioPago,
     fecha: p.fecha,
     vencimientoHasta: p.vencimiento_hasta,
+    descuento: p.descuento_nombre,
+    montoLista: p.monto_lista === null ? null : Number(p.monto_lista),
     anulado: !!p.movimiento?.anulado_at,
     plan: planes.find((x) => x.id === p.plan_id),
     usuario: usuarios.find((u) => u.id === p.usuario_id),

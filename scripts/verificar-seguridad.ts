@@ -635,6 +635,43 @@ async function main() {
   const anuladoDosVeces = await dueno.rpc("anular_movimiento", { p_movimiento: mov1, p_motivo: "otra vez" })
   chequeo("no se puede anular dos veces", !!anuladoDosVeces.error && anuladoDosVeces.error.message.includes("YA_ANULADO"))
 
+  console.log("\nDescuentos y promociones")
+  {
+    const otroPlan = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).eq("activo", true).neq("id", planMensual.id).limit(1).single()).data!
+    const nuevo = await dueno.from("descuentos").insert({ gym_id: gymDemo.id, nombre: "Prueba 20", tipo: "porcentaje", valor: 20, planes: [planMensual.id] }).select("id").single()
+    chequeo("el dueño crea un descuento", !nuevo.error, nuevo.error?.message)
+    const desc = nuevo.data!.id
+    chequeo("recepción no crea descuentos", !!(await sofia.from("descuentos").insert({ gym_id: gymDemo.id, nombre: "Trucho", tipo: "porcentaje", valor: 90 })).error)
+    const editRecep = await sofia.from("descuentos").update({ valor: 99 }).eq("id", desc).select("id")
+    chequeo("recepción no edita descuentos", !!editRecep.error || (editRecep.data ?? []).length === 0)
+    chequeo("recepción ve los descuentos", ((await sofia.from("descuentos").select("id").eq("id", desc)).data ?? []).length === 1)
+    chequeo("otro gimnasio no los ve", ((await otro.from("descuentos").select("id").eq("id", desc)).data ?? []).length === 0)
+    chequeo("un porcentaje mayor a 100 se rechaza", !!(await dueno.from("descuentos").insert({ gym_id: gymDemo.id, nombre: "X", tipo: "porcentaje", valor: 150 })).error)
+
+    const monto = Math.round(planMensual.precio * 0.8)
+    const cd = await sofia.rpc("cobrar", { p_socio: sociosTodos.id, p_plan: planMensual.id, p_monto: monto, p_medio: "efectivo", p_descuento: desc })
+    const pagoD = cd.data ? (await admin.from("pagos").select("descuento_id, descuento_nombre, monto, monto_lista, movimiento_id").eq("id", (cd.data as { pago_id: string }).pago_id).single()).data : null
+    chequeo("se cobra con descuento y queda registrado", !cd.error && pagoD?.descuento_nombre === "Prueba 20" && Number(pagoD?.monto_lista) === Number(planMensual.precio), cd.error?.message)
+    if (pagoD) await dueno.rpc("anular_movimiento", { p_movimiento: pagoD.movimiento_id, p_motivo: "prueba" })
+    const noAplica = await sofia.rpc("cobrar", { p_socio: sociosTodos.id, p_plan: otroPlan.id, p_monto: 100, p_medio: "efectivo", p_descuento: desc })
+    chequeo("no se usa en un plan que no incluye", !!noAplica.error && noAplica.error.message.includes("DESCUENTO_NO_APLICA"))
+    await admin.from("descuentos").update({ hasta: "2020-01-31" }).eq("id", desc)
+    const vencido = await sofia.rpc("cobrar", { p_socio: sociosTodos.id, p_plan: planMensual.id, p_monto: 100, p_medio: "efectivo", p_descuento: desc })
+    chequeo("una promo vencida no se puede usar", !!vencido.error && vencido.error.message.includes("DESCUENTO_NO_APLICA"))
+    const ajeno = await otro.from("descuentos").insert({ gym_id: (await admin.from("perfiles").select("gym_id").eq("id", (await otro.auth.getUser()).data.user!.id).single()).data!.gym_id, nombre: "Ajeno", tipo: "monto", valor: 500 }).select("id").single()
+    if (ajeno.data) {
+      const conAjeno = await sofia.rpc("cobrar", { p_socio: sociosTodos.id, p_plan: planMensual.id, p_monto: 100, p_medio: "efectivo", p_descuento: ajeno.data.id })
+      chequeo("no se usa un descuento de otro gimnasio", !!conAjeno.error)
+      const asignarAjeno = await sofia.from("socios").update({ descuento_id: ajeno.data.id }).eq("id", sociosTodos.id).select("id")
+      chequeo("no se asigna a un socio un descuento de otro gimnasio", !!asignarAjeno.error)
+      await admin.from("descuentos").delete().eq("id", ajeno.data.id)
+    }
+    const asignar = await sofia.from("socios").update({ descuento_id: desc }).eq("id", sociosTodos.id).select("id")
+    chequeo("recepción asigna un descuento fijo al socio", !asignar.error && (asignar.data ?? []).length === 1, asignar.error?.message)
+    await admin.from("socios").update({ descuento_id: null }).eq("id", sociosTodos.id)
+    await admin.from("descuentos").delete().eq("id", desc)
+  }
+
   const stockDe = async (productoId: string) => (await admin.from("stock_sedes").select("stock").eq("producto_id", productoId).eq("sede_id", sedeDemo.id).single()).data!.stock
   const conStock = (await admin.from("stock_sedes").select("producto_id, stock").eq("sede_id", sedeDemo.id).gte("stock", 5).limit(1).single()).data!
   const prodV = { id: conStock.producto_id, stock: conStock.stock }

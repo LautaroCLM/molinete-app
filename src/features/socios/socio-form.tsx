@@ -14,10 +14,13 @@ import { guardarSocio } from "@/lib/actions"
 import { socioSchema, type SocioInput } from "@/lib/schemas"
 import { pesos } from "@/lib/format"
 import { TIPOS_PLAN } from "@/lib/labels"
+import { usePanel } from "@/components/layout/panel-context"
+import { textoDescuento } from "@/lib/domain/descuentos"
 import type { Plan, Socio } from "@/types/domain"
 
 export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) {
   const router = useRouter()
+  const { descuentos } = usePanel()
   const [pendiente, start] = useTransition()
   const [errores, setErrores] = useState<Partial<Record<keyof SocioInput, string>>>({})
   const [datos, setDatos] = useState<SocioInput>({
@@ -29,6 +32,7 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
     fechaAlta: format(socio ? new Date(socio.fechaAlta) : new Date(), "yyyy-MM-dd"),
     planId: socio?.planId ?? planes.find((p) => p.activo)?.id ?? "",
     observaciones: socio?.observaciones ?? "",
+    descuentoId: socio?.descuentoId ?? null,
   })
   const set = (k: keyof SocioInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDatos((d) => ({ ...d, [k]: e.target.value }))
@@ -112,6 +116,25 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
               </p>
               <p className="mt-1 text-muted-foreground">{TIPOS_PLAN[plan.tipo].descripcion}</p>
             </div>
+          )}
+          {(descuentos.some((d) => d.activo) || datos.descuentoId) && (
+            <Field label="Descuento fijo" htmlFor="descuento" className="mt-4" hint="Opcional. Se propone solo cada vez que le cobran.">
+              <Select value={datos.descuentoId ?? "ninguno"} onValueChange={(v) => setDatos((d) => ({ ...d, descuentoId: v === "ninguno" ? null : v }))}>
+                <SelectTrigger id="descuento" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ninguno">Sin descuento</SelectItem>
+                  {descuentos
+                    .filter((d) => d.activo || d.id === datos.descuentoId)
+                    .map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.nombre} · {textoDescuento(d)}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </Field>
           )}
         </Panel>
         <div className="flex flex-col gap-2 lg:sticky lg:top-24">

@@ -261,6 +261,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"descuentos": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"desde": string | null,"gym_id": string,"hasta": string | null,"id": string,"nombre": string,"planes": (string)[] | null,"tipo": string,"valor": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"desde"?: string | null,"gym_id": string,"hasta"?: string | null,"id"?: string,"nombre": string,"planes"?: (string)[] | null,"tipo": string,"valor": number
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"desde"?: string | null,"gym_id"?: string,"hasta"?: string | null,"id"?: string,"nombre"?: string,"planes"?: (string)[] | null,"tipo"?: string,"valor"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "descuentos_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"entrenamiento_series": {
                   Row: {
                     "e1rm": number | null,"ejercicio": string,"entrenamiento_id": string,"es_record": boolean,"gym_id": string,"id": string,"orden": number,"peso": number | null,"repeticiones": number | null,"serie": number,"socio_id": string
@@ -495,17 +515,23 @@ isOneToOne: true
                   ]
                 },"pagos": {
                   Row: {
-                    "activo_anterior": boolean | null,"clases_anterior": number | null,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"movimiento_id": string,"plan_anterior": string | null,"plan_id": string,"snapshot": boolean,"socio_id": string,"usuario_id": string,"vencimiento_anterior": string | null,"vencimiento_hasta": string | null
+                    "activo_anterior": boolean | null,"clases_anterior": number | null,"descuento_id": string | null,"descuento_nombre": string | null,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"monto_lista": number | null,"movimiento_id": string,"plan_anterior": string | null,"plan_id": string,"snapshot": boolean,"socio_id": string,"usuario_id": string,"vencimiento_anterior": string | null,"vencimiento_hasta": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo_anterior"?: boolean | null,"clases_anterior"?: number | null,"fecha"?: string,"gym_id": string,"id"?: string,"medio": string,"monto": number,"movimiento_id": string,"plan_anterior"?: string | null,"plan_id": string,"snapshot"?: boolean,"socio_id": string,"usuario_id": string,"vencimiento_anterior"?: string | null,"vencimiento_hasta"?: string | null
+                    "activo_anterior"?: boolean | null,"clases_anterior"?: number | null,"descuento_id"?: string | null,"descuento_nombre"?: string | null,"fecha"?: string,"gym_id": string,"id"?: string,"medio": string,"monto": number,"monto_lista"?: number | null,"movimiento_id": string,"plan_anterior"?: string | null,"plan_id": string,"snapshot"?: boolean,"socio_id": string,"usuario_id": string,"vencimiento_anterior"?: string | null,"vencimiento_hasta"?: string | null
                   }
                   Update: {
-                    "activo_anterior"?: boolean | null,"clases_anterior"?: number | null,"fecha"?: string,"gym_id"?: string,"id"?: string,"medio"?: string,"monto"?: number,"movimiento_id"?: string,"plan_anterior"?: string | null,"plan_id"?: string,"snapshot"?: boolean,"socio_id"?: string,"usuario_id"?: string,"vencimiento_anterior"?: string | null,"vencimiento_hasta"?: string | null
+                    "activo_anterior"?: boolean | null,"clases_anterior"?: number | null,"descuento_id"?: string | null,"descuento_nombre"?: string | null,"fecha"?: string,"gym_id"?: string,"id"?: string,"medio"?: string,"monto"?: number,"monto_lista"?: number | null,"movimiento_id"?: string,"plan_anterior"?: string | null,"plan_id"?: string,"snapshot"?: boolean,"socio_id"?: string,"usuario_id"?: string,"vencimiento_anterior"?: string | null,"vencimiento_hasta"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "pagos_descuento_id_fkey"
+      columns: ["descuento_id"]
+isOneToOne: false
+      referencedRelation: "descuentos"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "pagos_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -947,17 +973,23 @@ isOneToOne: false
                   ]
                 },"socios": {
                   Row: {
-                    "activo": boolean,"anonimizado_en": string | null,"apellido": string,"avisos_email": boolean,"clases_restantes": number | null,"congelado_desde": string | null,"congelado_hasta": string | null,"created_at": string,"dni": string,"email": string,"fecha_alta": string,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
+                    "activo": boolean,"anonimizado_en": string | null,"apellido": string,"avisos_email": boolean,"clases_restantes": number | null,"congelado_desde": string | null,"congelado_hasta": string | null,"created_at": string,"descuento_id": string | null,"dni": string,"email": string,"fecha_alta": string,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido": string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"dni": string,"email"?: string,"fecha_alta"?: string,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido": string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"dni": string,"email"?: string,"fecha_alta"?: string,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Update: {
-                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido"?: string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"dni"?: string,"email"?: string,"fecha_alta"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido"?: string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"dni"?: string,"email"?: string,"fecha_alta"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "socios_descuento_id_fkey"
+      columns: ["descuento_id"]
+isOneToOne: false
+      referencedRelation: "descuentos"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "socios_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -1037,6 +1069,9 @@ isOneToOne: false
 { Args: { "p_codigo": string,"p_sede": Omit<Database["public"]['Tables']["sedes"]['Row'], Database["public"]['Tables']["sedes"]['ComputedFields']> }; Returns: boolean
                            },
 "_qr_perfil":
+{ Args: { "p_socio": string }; Returns: Json
+                           },
+"_qr_perfil_base":
 { Args: { "p_socio": string }; Returns: Json
                            },
 "_qr_registrar":
@@ -1131,7 +1166,7 @@ isOneToOne: false
 { Args: { "p_caja": string,"p_monto_contado": number,"p_observaciones"?: string }; Returns: number
                            },
 "cobrar":
-{ Args: { "p_medio": string,"p_monto": number,"p_plan": string,"p_socio": string }; Returns: Json
+{ Args: { "p_descuento"?: string,"p_medio": string,"p_monto": number,"p_plan": string,"p_socio": string }; Returns: Json
                            },
 "congelar_cuota":
 { Args: { "p_desde": string,"p_dias": number,"p_motivo": string,"p_socio": string }; Returns: undefined

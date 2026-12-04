@@ -2,13 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Building2, Tags, UsersRound, History, QrCode, TrendingUp, MapPin, CreditCard } from "lucide-react"
+import { BadgePercent, Building2, Tags, UsersRound, History, QrCode, TrendingUp, MapPin, CreditCard } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const ITEMS = [
   { href: "/configuracion", label: "Gimnasio", icono: Building2 },
   { href: "/configuracion/sedes", label: "Sedes", icono: MapPin },
   { href: "/configuracion/planes", label: "Planes y cuotas", icono: Tags },
+  { href: "/configuracion/descuentos", label: "Descuentos", icono: BadgePercent },
   { href: "/configuracion/precios", label: "Aumento de precios", icono: TrendingUp },
   { href: "/configuracion/usuarios", label: "Usuarios y roles", icono: UsersRound },
   { href: "/configuracion/qr", label: "Ingreso con QR", icono: QrCode },
