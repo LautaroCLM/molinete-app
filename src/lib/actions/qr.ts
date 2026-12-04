@@ -9,6 +9,8 @@ import { supabaseServer } from "@/lib/supabase/server"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { crearPreferencia } from "@/lib/mercadopago"
 import { clavePublicaPush } from "@/lib/push"
+import { avisarLugaresDeEspera } from "@/lib/avisos-push"
+import { after } from "next/server"
 import { headers } from "next/headers"
 import { calcularEstado, congelamiento } from "@/lib/domain/cuota"
 import { rutinaSchema } from "@/lib/schemas"
@@ -54,6 +56,10 @@ const MENSAJES: Record<string, string> = {
   SIN_CODIGO: "Para elegir tu PIN necesitás un código. Pedilo en recepción (vale 48 horas).",
   CODIGO_INCORRECTO: "El código no es correcto. Revisalo.",
   CODIGO_BLOQUEADO: "Hubo demasiados intentos con ese código. Pedí uno nuevo en recepción.",
+  CLASE_CON_LUGAR: "Se liberó un lugar: ya podés reservarla.",
+  YA_EN_ESPERA: "Ya estás en la lista de espera de esta clase.",
+  ESPERA_LIMITE: "Podés estar en hasta 5 listas de espera a la vez.",
+  NO_EN_ESPERA: "No estabas en la lista de espera.",
 }
 
 interface Crudo {
@@ -510,6 +516,9 @@ export type ClaseSocio = {
   ocupados: number
   reservada: boolean
   cancelable: boolean
+  /** Cuántos esperan un lugar y en qué lugar de la fila está el socio (null si no espera). */
+  esperando: number
+  posicionEspera: number | null
 }
 export type ResultadoClases = { ok: true; clases: ClaseSocio[] } | { ok: false; codigo: string; mensaje: string }
 export type ResultadoSimple = { ok: true } | { ok: false; codigo: string; mensaje: string }
@@ -538,6 +547,8 @@ export async function cargarClases(token: string, dispositivo: string, pin: stri
       ocupados: Number(c.ocupados),
       reservada: c.reservada === true,
       cancelable: c.cancelable === true,
+      esperando: Number(c.esperando ?? 0),
+      posicionEspera: c.posicion_espera == null ? null : Number(c.posicion_espera),
     })),
   }
 }
@@ -549,6 +560,24 @@ export async function cambiarReservaClase(token: string, dispositivo: string, pi
   const sb = await supabaseServer()
   const args = { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_horario: horarioId, p_fecha: fecha }
   const { data, error } = reservar ? await sb.rpc("qr_clase_reservar", args) : await sb.rpc("qr_clase_cancelar", args)
+  const r = data as unknown as (CrudoPerfil & { detalle?: string }) | null
+  if (error || !r) return { ok: false, codigo: "ERROR", mensaje: "No se pudo. Probá de nuevo." }
+  if (r.ok) {
+    // Si se liberó un lugar, el primero de la espera ya entró: avisarle por push sin demorar la respuesta.
+    if (!reservar) after(() => avisarLugaresDeEspera().catch(() => undefined))
+    return { ok: true }
+  }
+  const codigo = r.error ?? "ERROR"
+  return { ok: false, codigo, mensaje: r.detalle ?? MENSAJES[codigo] ?? falloGeneral(r).mensaje }
+}
+
+/** Se anota en la lista de espera de una clase llena, o sale de ella. */
+export async function cambiarEsperaClase(token: string, dispositivo: string, pin: string, horarioId: string, fecha: string, esperar: boolean): Promise<ResultadoSimple> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin) || !esUuid(horarioId) || !esFecha(fecha))
+    return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const args = { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_horario: horarioId, p_fecha: fecha }
+  const { data, error } = esperar ? await sb.rpc("qr_clase_esperar", args) : await sb.rpc("qr_clase_salir_espera", args)
   const r = data as unknown as (CrudoPerfil & { detalle?: string }) | null
   if (error || !r) return { ok: false, codigo: "ERROR", mensaje: "No se pudo. Probá de nuevo." }
   if (r.ok) return { ok: true }

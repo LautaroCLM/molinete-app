@@ -174,6 +174,7 @@ export function PerfilVista({
   onProductos,
   onClases,
   onCambiarClase,
+  onEsperarClase,
   onPagar,
   onCrearRutina,
   onEditarRutina,
@@ -194,6 +195,7 @@ export function PerfilVista({
   onClases?: () => Promise<ResultadoClases>
   onPagar?: () => Promise<ResultadoPagar>
   onCambiarClase?: (horarioId: string, fecha: string, reservar: boolean) => Promise<ResultadoSimple>
+  onEsperarClase?: (horarioId: string, fecha: string, esperar: boolean) => Promise<ResultadoSimple>
   onCrearRutina?: () => void
   onEditarRutina?: (rutina: RutinaPerfil) => void
   onEliminarRutina?: (rutina: RutinaPerfil) => Promise<void>
@@ -212,7 +214,8 @@ export function PerfilVista({
   ].filter((d) => d.valor)
 
   if (verProductos && onProductos) return <ProductosSocio onCargar={onProductos} onVolver={() => setVerProductos(false)} />
-  if (verClases && onClases && onCambiarClase) return <ClasesSocio onCargar={onClases} onCambiar={onCambiarClase} onVolver={() => setVerClases(false)} />
+  if (verClases && onClases && onCambiarClase && onEsperarClase)
+    return <ClasesSocio onCargar={onClases} onCambiar={onCambiarClase} onEsperar={onEsperarClase} onVolver={() => setVerClases(false)} />
 
   return (
     <div className="flex flex-1 flex-col gap-6">

@@ -165,6 +165,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"clases_espera": {
+                  Row: {
+                    "created_at": string,"fecha": string,"gym_id": string,"horario_id": string,"id": string,"socio_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"fecha": string,"gym_id": string,"horario_id": string,"id"?: string,"socio_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"fecha"?: string,"gym_id"?: string,"horario_id"?: string,"id"?: string,"socio_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clases_espera_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clases_espera_horario_id_fkey"
+      columns: ["horario_id"]
+isOneToOne: false
+      referencedRelation: "clases_horarios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clases_espera_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"clases_horarios": {
                   Row: {
                     "actividad": string,"activo": boolean,"created_at": string,"cupo": number,"dia_semana": number,"duracion_min": number,"gym_id": string,"hora": string,"id": string,"instructor": string,"sede_id": string
@@ -193,14 +225,14 @@ isOneToOne: false
                   ]
                 },"clases_reservas": {
                   Row: {
-                    "created_at": string,"fecha": string,"gym_id": string,"horario_id": string,"id": string,"origen": string,"socio_id": string,"usuario_id": string | null
+                    "aviso_pendiente": boolean,"created_at": string,"fecha": string,"gym_id": string,"horario_id": string,"id": string,"origen": string,"socio_id": string,"usuario_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"fecha": string,"gym_id": string,"horario_id": string,"id"?: string,"origen": string,"socio_id": string,"usuario_id"?: string | null
+                    "aviso_pendiente"?: boolean,"created_at"?: string,"fecha": string,"gym_id": string,"horario_id": string,"id"?: string,"origen": string,"socio_id": string,"usuario_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"fecha"?: string,"gym_id"?: string,"horario_id"?: string,"id"?: string,"origen"?: string,"socio_id"?: string,"usuario_id"?: string | null
+                    "aviso_pendiente"?: boolean,"created_at"?: string,"fecha"?: string,"gym_id"?: string,"horario_id"?: string,"id"?: string,"origen"?: string,"socio_id"?: string,"usuario_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1170,6 +1202,9 @@ isOneToOne: false
 "_terminar_congelamiento":
 { Args: { "p_socio": string }; Returns: number
                            },
+"_validar_reserva":
+{ Args: { "h": Omit<Database["public"]['Tables']["clases_horarios"]['Row'], Database["public"]['Tables']["clases_horarios"]['ComputedFields']>,"p_fecha": string,"s": Omit<Database["public"]['Tables']["socios"]['Row'], Database["public"]['Tables']["socios"]['ComputedFields']> }; Returns: undefined
+                           },
 "_video_valido":
 { Args: { "p_url": string }; Returns: boolean
                            },
@@ -1325,7 +1360,13 @@ isOneToOne: false
 "qr_clase_cancelar":
 { Args: { "p_dispositivo": string,"p_fecha": string,"p_horario": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
+"qr_clase_esperar":
+{ Args: { "p_dispositivo": string,"p_fecha": string,"p_horario": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
 "qr_clase_reservar":
+{ Args: { "p_dispositivo": string,"p_fecha": string,"p_horario": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"qr_clase_salir_espera":
 { Args: { "p_dispositivo": string,"p_fecha": string,"p_horario": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_clases":
@@ -1392,6 +1433,9 @@ isOneToOne: false
                            },
 "qr_vincular":
 { Args: { "p_codigo"?: string,"p_dni": string,"p_token": string }; Returns: Json
+                           },
+"quitar_de_espera":
+{ Args: { "p_espera": string }; Returns: undefined
                            },
 "quitar_rutina":
 { Args: { "p_rutina": string,"p_socio": string }; Returns: undefined

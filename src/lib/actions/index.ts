@@ -8,6 +8,8 @@
 import { headers } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { after } from "next/server"
+import { avisarLugaresDeEspera } from "@/lib/avisos-push"
 import type { z } from "zod"
 import { supabaseServer } from "@/lib/supabase/server"
 import { getSesion } from "@/lib/data"
@@ -585,6 +587,21 @@ export async function cancelarReserva(reservaId: string): Promise<ResultadoAccio
     await getSesion()
     const sb = await supabaseServer()
     const { error } = await sb.rpc("cancelar_reserva", { p_reserva: reservaId })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  // Si había lista de espera, el primero ya entró: avisarle por push sin demorar la respuesta.
+  after(() => avisarLugaresDeEspera().catch(() => undefined))
+  refrescar()
+  return { ok: true }
+}
+
+export async function quitarDeEspera(esperaId: string): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("quitar_de_espera", { p_espera: esperaId })
     if (error) return { ok: false, error: traducir(error) }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }

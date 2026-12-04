@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { CalendarClock, Smartphone, UserPlus, X } from "lucide-react"
+import { CalendarClock, Hourglass, Smartphone, UserPlus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/shared/page-header"
 import { SocioPicker } from "@/features/socios/socio-picker"
-import { cancelarReserva, reservarClase } from "@/lib/actions"
+import { cancelarReserva, quitarDeEspera, reservarClase } from "@/lib/actions"
 import type { ClaseDelDia } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
@@ -78,6 +78,12 @@ export function ClasesDelDia({ fecha, esHoy, minutosAhora, clases, esDueno }: { 
                         <span className="sr-only">Reservó desde la app</span>
                       </span>
                     )}
+                    {r.origen === "espera" && (
+                      <span title="Entró desde la lista de espera" className="text-muted-foreground">
+                        <Hourglass className="size-3.5" />
+                        <span className="sr-only">Entró desde la lista de espera</span>
+                      </span>
+                    )}
                     <button
                       type="button"
                       aria-label={`Sacar a ${r.nombre} de la clase`}
@@ -96,6 +102,39 @@ export function ClasesDelDia({ fecha, esHoy, minutosAhora, clases, esDueno }: { 
                   </li>
                 ))}
               </ul>
+
+              {c.espera.length > 0 && (
+                <div className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                    <Hourglass className="size-3.5" /> En espera ({c.espera.length}) · entran solos si se libera un lugar
+                  </p>
+                  <ol className="mt-1 flex flex-col">
+                    {c.espera.map((e, i) => (
+                      <li key={e.id} className="flex items-center gap-2">
+                        <span className="w-5 text-xs text-muted-foreground tabular-nums">{i + 1}.</span>
+                        <Link href={`/clientes/${e.socioId}`} className="min-w-0 flex-1 truncate hover:underline">
+                          {e.nombre}
+                        </Link>
+                        <button
+                          type="button"
+                          aria-label={`Sacar a ${e.nombre} de la lista de espera`}
+                          disabled={pendiente}
+                          className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                          onClick={() =>
+                            start(async () => {
+                              const res = await quitarDeEspera(e.id)
+                              if (res.ok) toast.success(`${e.nombre} salió de la lista de espera.`)
+                              else toast.error(res.error)
+                            })
+                          }
+                        >
+                          <X className="size-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
 
               {!empezada && !llena && (
                 <Button variant="outline" size="sm" className="mt-3 self-start" onClick={() => setAnotando(c)}>

@@ -1,5 +1,5 @@
 import { enviarAvisosDelDia } from "@/lib/avisos-email"
-import { enviarPushDelDia } from "@/lib/avisos-push"
+import { avisarLugaresDeEspera, enviarPushDelDia } from "@/lib/avisos-push"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     return new Response("Falta CRON_SECRET", { status: 503 })
   }
   const origen = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin
-  const [email, push] = await Promise.allSettled([enviarAvisosDelDia(origen.replace(/\/$/, "")), enviarPushDelDia()])
+  const [email, push, espera] = await Promise.allSettled([enviarAvisosDelDia(origen.replace(/\/$/, "")), enviarPushDelDia(), avisarLugaresDeEspera()])
   const valor = <T,>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : { error: String(r.reason) })
-  return Response.json({ ...valor(email), push: valor(push) })
+  return Response.json({ ...valor(email), push: valor(push), espera: valor(espera) })
 }

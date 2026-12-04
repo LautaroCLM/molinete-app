@@ -1,5 +1,6 @@
 import "server-only"
 import { format, subDays } from "date-fns"
+import { es } from "date-fns/locale"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { avisoAutomatico, SIN_REPETIR } from "@/lib/avisos-email"
 import { enviarPushASocios, pushConfigurado } from "@/lib/push"
@@ -82,4 +83,31 @@ export async function enviarPushDelDia(): Promise<ResumenPush> {
     }
   }
   return resumen
+}
+
+/**
+ * Avisa por push a quienes entraron a una clase desde la lista de espera (reservas con aviso pendiente).
+ * Se llama después de cada cancelación y en la tarea diaria, por si alguno quedó sin avisar.
+ */
+export async function avisarLugaresDeEspera(): Promise<number> {
+  const sa = supabaseAdmin()
+  const { data } = await sa
+    .from("clases_reservas")
+    .select("id, socio_id, fecha, gym:gyms(nombre), horario:clases_horarios(actividad, hora)")
+    .eq("aviso_pendiente", true)
+    .limit(200)
+  if (!data?.length) return 0
+  // Se marca antes de mandar: un aviso de más no, uno de menos se tolera.
+  await sa.from("clases_reservas").update({ aviso_pendiente: false }).in("id", data.map((r) => r.id))
+  const por = new Map(data.map((r) => [r.socio_id, r]))
+  const llegaron = await enviarPushASocios([...por.keys()], (id) => {
+    const r = por.get(id)!
+    const cuando = format(new Date(`${r.fecha}T12:00:00`), "EEEE d/M", { locale: es })
+    return {
+      titulo: r.gym?.nombre ?? "Molinete",
+      cuerpo: `¡Se liberó un lugar! Quedaste anotado en ${r.horario?.actividad ?? "la clase"} del ${cuando} a las ${r.horario?.hora.slice(0, 5) ?? ""}. Si no podés ir, cancelalo desde la app.`,
+      etiqueta: `espera-${r.id}`,
+    }
+  })
+  return llegaron.size
 }

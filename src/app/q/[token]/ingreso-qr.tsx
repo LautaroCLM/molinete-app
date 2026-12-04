@@ -26,6 +26,7 @@ import {
   cargarProductos,
   cargarClases,
   cambiarReservaClase,
+  cambiarEsperaClase,
   pagarCuota,
   cargarRecords,
   cargarBiblioteca,
@@ -339,6 +340,7 @@ export function IngresoQR({
             onClases={() => cargarClases(token, vista.dispositivo, vista.pin)}
             onPagar={mpConectado ? () => pagarCuota(token, vista.dispositivo, vista.pin) : undefined}
             onCambiarClase={(h, f, r) => cambiarReservaClase(token, vista.dispositivo, vista.pin, h, f, r)}
+            onEsperarClase={(h, f, e) => cambiarEsperaClase(token, vista.dispositivo, vista.pin, h, f, e)}
             onCrearRutina={() => abrirEditor(vista, null)}
             onEditarRutina={(rutina) => abrirEditor(vista, rutina)}
             onEliminarRutina={async (rutina) => {

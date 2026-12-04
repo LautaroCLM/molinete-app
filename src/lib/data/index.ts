@@ -217,30 +217,35 @@ export async function getHorariosClases(): Promise<HorarioClase[]> {
 }
 
 export interface ClaseDelDia extends HorarioClase {
-  reservas: { id: string; socioId: string; nombre: string; origen: "socio" | "personal" }[]
+  reservas: { id: string; socioId: string; nombre: string; origen: "socio" | "personal" | "espera" }[]
+  /** Lista de espera, en orden de llegada. */
+  espera: { id: string; socioId: string; nombre: string }[]
 }
 
 /** Clases de una fecha (aaaa-mm-dd) con quiénes reservaron. */
 export async function getClasesDelDia(fechaIso: string): Promise<ClaseDelDia[]> {
   const sb = await db()
   const diaSemana = ((parseISO(fechaIso).getDay() + 6) % 7) + 1
-  const [horarios, reservas, socios] = await Promise.all([
+  const [horarios, reservas, espera, socios] = await Promise.all([
     sedeFiltro().then((sede) => {
       const q = sb.from("clases_horarios").select("*").eq("activo", true).eq("dia_semana", diaSemana).order("hora")
       return (sede ? q.eq("sede_id", sede) : q).then(chequear)
     }),
     sb.from("clases_reservas").select("id, horario_id, socio_id, origen").eq("fecha", fechaIso).order("created_at").then(chequear),
+    sb.from("clases_espera").select("id, horario_id, socio_id").eq("fecha", fechaIso).order("created_at").order("id").then(chequear),
     getSociosBase(),
   ])
   const socioDe = new Map(socios.map((s) => [s.id, s]))
+  const nombre = (id: string) => {
+    const s = socioDe.get(id)
+    return s ? `${s.nombre} ${s.apellido}` : "Socio"
+  }
   return horarios.map((h) => ({
     ...aHorario(h),
     reservas: reservas
       .filter((r) => r.horario_id === h.id)
-      .map((r) => {
-        const s = socioDe.get(r.socio_id)
-        return { id: r.id, socioId: r.socio_id, nombre: s ? `${s.nombre} ${s.apellido}` : "Socio", origen: r.origen as "socio" | "personal" }
-      }),
+      .map((r) => ({ id: r.id, socioId: r.socio_id, nombre: nombre(r.socio_id), origen: r.origen as ClaseDelDia["reservas"][number]["origen"] })),
+    espera: espera.filter((e) => e.horario_id === h.id).map((e) => ({ id: e.id, socioId: e.socio_id, nombre: nombre(e.socio_id) })),
   }))
 }
 
@@ -531,7 +536,7 @@ export async function getSocio(id: string) {
   for (const r of chequear(resR)) {
     const h = r.horario as { actividad: string; hora: string } | null
     const dia = DIAS_CORTOS[parseISO(r.fecha).getDay()]
-    linea.push({ id: `res-${r.id}`, fecha: r.created_at, categoria: "clases", tipo: "reserva", titulo: `Reservó ${h?.actividad ?? "una clase"}`, detalle: `Para el ${dia} ${ddmm(r.fecha)}${h ? ` a las ${h.hora.slice(0, 5)}` : ""}${r.origen === "socio" ? " · desde la app" : ""}`, usuario: r.origen === "socio" ? undefined : quien(r.usuario_id) })
+    linea.push({ id: `res-${r.id}`, fecha: r.created_at, categoria: "clases", tipo: "reserva", titulo: `Reservó ${h?.actividad ?? "una clase"}`, detalle: `Para el ${dia} ${ddmm(r.fecha)}${h ? ` a las ${h.hora.slice(0, 5)}` : ""}${r.origen === "socio" ? " · desde la app" : r.origen === "espera" ? " · entró desde la lista de espera" : ""}`, usuario: r.origen === "personal" ? quien(r.usuario_id) : undefined })
   }
   for (const l of chequear(linkR)) {
     const estado = l.estado === "aprobado" ? "pagado" : l.estado === "pendiente" ? "esperando el pago" : l.estado

@@ -1006,6 +1006,45 @@ async function main() {
     const cancApp = (await anon.rpc("qr_clase_cancelar", { ...baseC, p_horario: horId, p_fecha: fechaManana })).data as unknown as RC
     chequeo("el socio cancela con tiempo", cancApp.ok === true && (await verClases())?.ocupados === 0)
 
+    // Lista de espera
+    type RE = { ok?: boolean; error?: string; clases?: { horario_id: string; fecha: string; esperando: number; posicion_espera: number | null; reservada: boolean }[] }
+    const esperar = async (si = true) => (await anon.rpc(si ? "qr_clase_esperar" : "qr_clase_salir_espera", { ...baseC, p_horario: horId, p_fecha: fechaManana })).data as unknown as RE
+    const verEspera = async () => ((await anon.rpc("qr_clases", baseC)).data as unknown as RE).clases?.find((c) => c.horario_id === horId && c.fecha === fechaManana)
+    chequeo("con lugar libre no se anota en la espera (reserva directo)", (await esperar()).error === "CLASE_CON_LUGAR")
+    await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: ana.id })
+    const e1 = await esperar()
+    const v1 = await verEspera()
+    chequeo("con la clase llena, el socio se anota en la espera", e1.ok === true && v1?.posicion_espera === 1 && v1?.esperando === 1, JSON.stringify(e1))
+    chequeo("no se anota dos veces", (await esperar()).error === "YA_EN_ESPERA")
+    chequeo("con otro PIN no", ((await anon.rpc("qr_clase_esperar", { ...baseC, p_pin: "0000", p_horario: horId, p_fecha: fechaManana })).data as unknown as RE).ok !== true)
+    chequeo("recepción ve la lista de espera", ((await sofia.from("clases_espera").select("id").eq("horario_id", horId)).data ?? []).length === 1)
+    chequeo("otro gimnasio y sin sesión no la ven", ((await otro.from("clases_espera").select("id").eq("horario_id", horId)).data ?? []).length === 0 && ((await anon.from("clases_espera").select("id")).data ?? []).length === 0)
+    chequeo("no se escribe directo en la lista", !!(await anon.from("clases_espera").insert({ gym_id: gymDemo.id, horario_id: horId, fecha: fechaManana, socio_id: juan.id })).error)
+    const reservaAna = (await sofia.from("clases_reservas").select("id").eq("horario_id", horId).eq("socio_id", ana.id).single()).data!
+    await sofia.rpc("cancelar_reserva", { p_reserva: reservaAna.id })
+    const promovida = (await admin.from("clases_reservas").select("origen, aviso_pendiente").eq("horario_id", horId).eq("socio_id", juan.id).maybeSingle()).data
+    chequeo("al liberarse el lugar, el primero de la espera entra solo (y queda el aviso pendiente)", promovida?.origen === "espera" && promovida.aviso_pendiente === true && (await verEspera())?.reservada === true)
+    chequeo("y sale de la lista de espera", ((await admin.from("clases_espera").select("id").eq("horario_id", horId)).data ?? []).length === 0)
+    // Ahora Juan ocupa el lugar y Ana espera; si Juan cancela pero Ana no cumple las reglas, no entra.
+    await admin.from("clases_espera").insert({ gym_id: gymDemo.id, horario_id: horId, fecha: fechaManana, socio_id: ana.id })
+    const planMensualE = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).eq("tipo", "mensual").limit(1).single()).data!
+    await admin.from("socios").update({ plan_id: planMensualE.id, vencimiento: "2020-01-01" }).eq("id", ana.id)
+    await anon.rpc("qr_clase_cancelar", { ...baseC, p_horario: horId, p_fecha: fechaManana })
+    chequeo("si el primero de la espera tiene la cuota vencida, no entra (sigue esperando)", ((await admin.from("clases_reservas").select("id").eq("horario_id", horId)).data ?? []).length === 0 && ((await admin.from("clases_espera").select("id").eq("socio_id", ana.id)).data ?? []).length === 1)
+    await admin.from("socios").update({ plan_id: planPorClase.id }).eq("id", ana.id)
+    const espAna = (await admin.from("clases_espera").select("id").eq("socio_id", ana.id).single()).data!
+    chequeo("el dueño de otro gimnasio no saca a nadie de la espera", !!(await otro.rpc("quitar_de_espera", { p_espera: espAna.id })).error)
+    chequeo("recepción saca a alguien de la espera", !(await sofia.rpc("quitar_de_espera", { p_espera: espAna.id })).error && ((await admin.from("clases_espera").select("id").eq("socio_id", ana.id)).data ?? []).length === 0)
+    // Juan se anota y sale; y si se da de baja, sale solo.
+    await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: ana.id })
+    await esperar()
+    chequeo("el socio sale de la espera", (await esperar(false)).ok === true && (await verEspera())?.posicion_espera === null)
+    await esperar()
+    await admin.from("socios").update({ activo: false }).eq("id", juan.id)
+    chequeo("quien se da de baja sale de las listas de espera", ((await admin.from("clases_espera").select("id").eq("socio_id", juan.id)).data ?? []).length === 0)
+    await admin.from("socios").update({ activo: true }).eq("id", juan.id)
+    await admin.from("clases_reservas").delete().eq("horario_id", horId)
+
     // Cuota vencida
     const planMensual = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).eq("tipo", "mensual").limit(1).single()).data!
     await admin.from("socios").update({ plan_id: planMensual.id, vencimiento: "2020-01-01", activo: true }).eq("id", ana.id)
