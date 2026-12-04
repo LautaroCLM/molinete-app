@@ -1,6 +1,5 @@
 "use client"
 
-import { aAviso } from "@/features/avisos/a-aviso"
 import { useAvisar } from "@/features/avisos/use-avisar"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { useMemo, useState } from "react"
@@ -31,7 +30,17 @@ import { EstadoBadge } from "@/components/shared/estado-badge"
 import { usePanel } from "@/components/layout/panel-context"
 import { dni, fecha, hace, normalizar } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { FiltroSocios, SocioConEstado } from "@/lib/data"
+import type { FiltroSocios } from "@/lib/data"
+import type { SocioParaAvisar } from "@/features/avisos/avisos-cuotas"
+
+/** Lo mínimo de cada socio para la tabla (y para avisar por WhatsApp desde el menú de la fila). */
+export interface FilaSocio extends SocioParaAvisar {
+  dni: string
+  activo: boolean
+  ultimaAsistencia: string | null
+  congeladoDesde: string | null
+  congeladoHasta: string | null
+}
 
 const FILTROS: { id: FiltroSocios; label: string }[] = [
   { id: "todos", label: "Todos" },
@@ -41,8 +50,8 @@ const FILTROS: { id: FiltroSocios; label: string }[] = [
   { id: "inactivos", label: "Inactivos" },
 ]
 
-function pasaFiltro(s: SocioConEstado, f: FiltroSocios) {
-  const e = s.estado.estado
+function pasaFiltro(s: FilaSocio, f: FiltroSocios) {
+  const e = s.estado
   if (f === "activos") return s.activo
   if (f === "por_vencer") return e === "por_vencer"
   if (f === "vencidos") return e === "vencido" || e === "en_gracia"
@@ -50,7 +59,7 @@ function pasaFiltro(s: SocioConEstado, f: FiltroSocios) {
   return true
 }
 
-export function SociosTabla({ socios, filtroInicial }: { socios: SocioConEstado[]; filtroInicial: FiltroSocios }) {
+export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; filtroInicial: FiltroSocios }) {
   const [filtro, setFiltro] = useState<FiltroSocios>(filtroInicial)
   const [q, setQ] = useState("")
   const [sorting, setSorting] = useState<SortingState>([])
@@ -70,7 +79,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: SocioConEstado[
     )
   }, [socios, filtro, q])
 
-  const columnas = useMemo<ColumnDef<SocioConEstado>[]>(
+  const columnas = useMemo<ColumnDef<FilaSocio>[]>(
     () => [
       {
         id: "socio",
@@ -90,27 +99,27 @@ export function SociosTabla({ socios, filtroInicial }: { socios: SocioConEstado[
       },
       {
         id: "plan",
-        accessorFn: (s) => s.plan?.nombre ?? "",
+        accessorFn: (s) => s.plan,
         header: "Plan",
         cell: ({ getValue }) => <span className="text-muted-foreground">{getValue<string>()}</span>,
       },
       {
         id: "estado",
-        accessorFn: (s) => s.estado.dias ?? (s.estado.estado === "por_clase" ? 999 : -999),
+        accessorFn: (s) => s.dias ?? (s.estado === "por_clase" ? 999 : -999),
         header: "Estado",
         cell: ({ row: { original: s } }) => (
           <div className="flex flex-col items-start gap-0.5">
             <span className="flex items-center gap-1.5">
-              <EstadoBadge estado={s.estado.estado} />
+              <EstadoBadge estado={s.estado} />
               {congelamiento(s)?.estado === "congelada" && (
                 <span title={congelamiento(s)!.texto} role="img" aria-label={congelamiento(s)!.texto}>
                   <Snowflake className="size-4 text-clase" />
                 </span>
               )}
             </span>
-            {s.vencimiento && s.estado.estado !== "inactivo" && (
+            {s.vencimiento && s.estado !== "inactivo" && (
               <span className="text-xs text-muted-foreground">
-                {s.estado.estado === "vencido" || s.estado.estado === "en_gracia" ? "Venció" : "Vence"} {fecha(s.vencimiento)}
+                {s.estado === "vencido" || s.estado === "en_gracia" ? "Venció" : "Vence"} {fecha(s.vencimiento)}
               </span>
             )}
           </div>
@@ -158,7 +167,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: SocioConEstado[
                 <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}`)}>Ver ficha</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}/editar`)}>Editar datos</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {aplica(aAviso(s))?.telefonoOk && <DropdownMenuItem onSelect={() => avisar(aAviso(s))}>Avisar la cuota por WhatsApp</DropdownMenuItem>}
+                {aplica(s)?.telefonoOk && <DropdownMenuItem onSelect={() => avisar(s)}>Avisar la cuota por WhatsApp</DropdownMenuItem>}
                 <DropdownMenuItem asChild>
                   <a href={`https://wa.me/549${s.telefono.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
                     Escribir por WhatsApp

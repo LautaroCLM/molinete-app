@@ -73,7 +73,7 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 - Pendientes del análisis del 2026-12-02 (requieren decisión de producto):
   - Publicación desde la PC con `vercel deploy` (sube archivos locales, no el commit): conviene conectar Vercel al repo de GitHub.
   - El administrador elige la contraseña del dueño al dar el alta; no hay doble factor (decidido: no hace falta por ahora).
-  - El panel carga todos los socios (con DNI) en cada pantalla: revisar al pasar de ~2.000 socios.
+  - El panel carga el índice de todos los socios (con DNI) en cada pantalla. Medido en local con 3.148 socios: ~1 MB sin comprimir (~110 KB comprimido) y ~250 ms más por pantalla (con 148 socios: 83 KB). Aceptable hasta ~2.000 socios; más allá, pasar Ctrl+K, llegada y cobro a búsqueda en el servidor. La pantalla Socios ya manda solo los campos de la tabla y los avisos de quienes tienen la cuota por vencer o vencida (3,7 MB → 2,6 MB con 3.148 socios).
 
 ## Decisiones técnicas relevantes
 - Next.js 16 (App Router, `proxy.ts`), Tailwind 4 + shadcn/ui, Recharts, zod; `cacheComponents` desactivado (todo depende de la sesión).

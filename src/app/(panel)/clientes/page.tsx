@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { SociosTabla } from "@/features/socios/socios-tabla"
 import { MenuExportar } from "@/components/shared/menu-exportar"
 import { getSesion, getSocios, getUltimosAvisos, type FiltroSocios } from "@/lib/data"
+import { cuandoCuota } from "@/lib/whatsapp"
 import { puede } from "@/lib/permissions"
 
 export const metadata = { title: "Socios" }
@@ -19,6 +20,10 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
   const socios = await getSocios("todos")
   const { usuario } = await getSesion()
   const ultimos = await getUltimosAvisos()
+  // Al navegador va solo lo que usa la tabla; los avisos, solo de quienes tienen la cuota por vencer o vencida.
+  const avisos = socios.map(aAviso)
+  const filas = socios.map((s, i) => ({ ...avisos[i], dni: s.dni, activo: s.activo, ultimaAsistencia: s.ultimaAsistencia ?? null, congeladoDesde: s.congeladoDesde ?? null, congeladoHasta: s.congeladoHasta ?? null }))
+  const paraAvisar = avisos.filter((a) => cuandoCuota({ estado: a.estado, dias: a.dias, vencimiento: a.vencimiento, planTipo: a.planTipo, clases: a.clases }))
 
   return (
     <>
@@ -27,7 +32,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
         descripcion="Buscá, filtrá y gestioná a las personas que entrenan en el gimnasio."
         acciones={
           <>
-            <AvisosCuotas socios={socios.map(aAviso)} ultimos={ultimos} />
+            <AvisosCuotas socios={paraAvisar} ultimos={ultimos} />
             {puede(usuario.rol, "reportes.ver") && (
               <MenuExportar
                 tipo="socios"
@@ -60,7 +65,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
-      <SociosTabla socios={socios} filtroInicial={inicial} />
+      <SociosTabla socios={filas} filtroInicial={inicial} />
     </>
   )
 }
