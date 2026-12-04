@@ -27,6 +27,7 @@ import { SidebarNav, SidebarUsuario } from "./sidebar"
 import { cerrarSesion } from "@/lib/actions"
 import { useBusqueda } from "./command-search"
 import { SelectorSede } from "./selector-sede"
+import { Ayuda } from "./ayuda"
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -107,6 +108,7 @@ export function Header() {
             <TooltipContent>Atajo: F4</TooltipContent>
           </Tooltip>
 
+          <Ayuda />
           <MenuUsuario />
         </div>
       </div>
