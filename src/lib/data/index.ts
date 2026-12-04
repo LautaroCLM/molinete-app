@@ -388,6 +388,46 @@ export async function getIndiceSocios(): Promise<SocioIndice[]> {
   }))
 }
 
+// ---------- Tareas del equipo ----------
+export interface Tarea {
+  id: string
+  texto: string
+  para: string | null
+  socio: { id: string; nombre: string } | null
+  asignadaA: { id: string; nombre: string } | null
+  creadaPor: { id: string; nombre: string } | null
+  creadaEn: string
+  hechaEn: string | null
+  hechaPor: string | null
+}
+
+/** Pendientes (todas) y hechas en los últimos 2 días; del gimnasio o de un socio. */
+export async function getTareas(socioId?: string): Promise<Tarea[]> {
+  const sb = await db()
+  const desde = subDays(new Date(), 2).toISOString()
+  let q = sb.from("tareas").select("*, socio:socios(id, nombre, apellido)").or(`hecha_en.is.null,hecha_en.gte.${desde}`)
+  if (socioId) q = q.eq("socio_id", socioId)
+  const [filas, usuarios] = await Promise.all([q.order("creada_en", { ascending: false }).limit(200).then(chequear), getUsuarios()])
+  const persona = (id: string | null) => {
+    const u = usuarios.find((x) => x.id === id)
+    return u ? { id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() } : null
+  }
+  return filas.map((t) => {
+    const s = t.socio as { id: string; nombre: string; apellido: string } | null
+    return {
+      id: t.id,
+      texto: t.texto,
+      para: t.para,
+      socio: s ? { id: s.id, nombre: `${s.nombre} ${s.apellido}`.trim() } : null,
+      asignadaA: persona(t.asignada_a),
+      creadaPor: persona(t.creada_por),
+      creadaEn: t.creada_en,
+      hechaEn: t.hecha_en,
+      hechaPor: persona(t.hecha_por)?.nombre ?? null,
+    }
+  })
+}
+
 // ---------- Línea de tiempo del socio ----------
 export type CategoriaEvento = "pagos" | "asistencias" | "cuota" | "avisos" | "clases" | "entrenamiento"
 

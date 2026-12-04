@@ -95,6 +95,14 @@ export const descuentoSchema = z
   .refine((d) => !d.desde || !d.hasta || d.desde <= d.hasta, { message: "La fecha de fin es anterior a la de inicio.", path: ["hasta"] })
 export type DescuentoInput = z.input<typeof descuentoSchema>
 
+export const tareaSchema = z.object({
+  texto: z.string().trim().min(1, "Escribí la tarea.").max(300, "Es muy larga (máximo 300 letras)."),
+  para: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).nullable().optional(),
+  asignadaA: z.string().uuid().nullable().optional(),
+  socioId: z.string().uuid().nullable().optional(),
+})
+export type TareaInput = z.input<typeof tareaSchema>
+
 export const cobroSchema = z.object({
   socioId: z.string().min(1, "Elegí un socio."),
   planId: z.string().min(1, "Elegí qué cobrar."),

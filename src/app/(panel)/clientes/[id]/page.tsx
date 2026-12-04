@@ -18,7 +18,7 @@ import { BajaSocioBoton } from "@/features/socios/baja-socio"
 import { BorrarDatosSocio } from "@/features/socios/borrar-datos-socio"
 import { AvisosEmailSocio } from "@/features/socios/avisos-email-socio"
 import { AbrirCobro } from "@/features/cobros/abrir-cobro"
-import { getEntrenamientosSocio, getMpConectado, getRutinas, getRutinasDeSocio, getSesion, getSocio, getUltimosAvisos, socioTienePin } from "@/lib/data"
+import { getEntrenamientosSocio, getMpConectado, getRutinas, getRutinasDeSocio, getSesion, getSocio, getTareas, getUltimosAvisos, getUsuarios, socioTienePin } from "@/lib/data"
 import { LinkPagoSocio } from "@/features/cobros/link-pago"
 import { puede } from "@/lib/permissions"
 import { dni, fecha, fechaHora, hace, pesos } from "@/lib/format"
@@ -26,6 +26,7 @@ import { ESTADOS_CUOTA, MEDIOS_PAGO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { CongelarCuota } from "@/features/socios/congelar-cuota"
 import { LineaTiempo } from "@/features/socios/linea-tiempo"
+import { TareasPanel } from "@/features/tareas/tareas-panel"
 import { congelamiento } from "@/lib/domain/cuota"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -47,7 +48,8 @@ export default async function SocioPage({
   const { socio, pagos, asistencias, ultimos30, congelamientos, linea } = data
   const congelada = congelamiento(socio)
   const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), getSesion()])
-  const mpConectado = await getMpConectado()
+  const [mpConectado, tareas, usuarios] = await Promise.all([getMpConectado(), getTareas(id), getUsuarios()])
+  const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   const borrado = !!socio.anonimizado
   const e = ESTILO_ESTADO[socio.estado.estado]
   const debe = socio.estado.estado === "vencido" || socio.estado.estado === "en_gracia"
@@ -124,6 +126,8 @@ export default async function SocioPage({
               {socio.observaciones && <Dato icono={<StickyNote />} etiqueta="Observaciones" valor={socio.observaciones} />}
             </dl>
           </Panel>
+
+          {!borrado && <TareasPanel tareas={tareas} equipo={equipo} socioId={socio.id} />}
 
           {!borrado && (
             <>

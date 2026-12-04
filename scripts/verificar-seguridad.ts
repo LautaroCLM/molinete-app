@@ -463,6 +463,29 @@ async function main() {
     await admin.from("socios").update({ vencimiento: orig.vencimiento, ultima_asistencia: orig.ultima_asistencia, activo: orig.activo, congelado_desde: null, congelado_hasta: null }).eq("id", juan.id)
   }
 
+  console.log("\nTareas del equipo")
+  {
+    const sofiaId = (await sofia.auth.getUser()).data.user!.id
+    const duenoUid = (await dueno.auth.getUser()).data.user!.id
+    const otroUid = (await otro.auth.getUser()).data.user!.id
+    const t1 = await sofia.from("tareas").insert({ gym_id: gymDemo.id, texto: "Llamar a Juan", socio_id: juan.id, asignada_a: duenoUid }).select("id, creada_por").single()
+    chequeo("recepción anota una tarea", !t1.error && t1.data?.creada_por === sofiaId, t1.error?.message)
+    chequeo("no se anota a nombre de otro", !!(await sofia.from("tareas").insert({ gym_id: gymDemo.id, texto: "Trucha", creada_por: duenoUid })).error)
+    chequeo("no se asigna a alguien de otro gimnasio", !!(await sofia.from("tareas").insert({ gym_id: gymDemo.id, texto: "X", asignada_a: otroUid })).error)
+    const socioAjeno = (await otro.from("socios").select("id").limit(1).maybeSingle()).data
+    if (socioAjeno) chequeo("no se ata a un socio de otro gimnasio", !!(await sofia.from("tareas").insert({ gym_id: gymDemo.id, texto: "X", socio_id: socioAjeno.id })).error)
+    chequeo("otro gimnasio no la ve", ((await otro.from("tareas").select("id").eq("id", t1.data!.id)).data ?? []).length === 0)
+    chequeo("sin sesión no se ve", ((await anon.from("tareas").select("id")).data ?? []).length === 0)
+    const hecha = await dueno.from("tareas").update({ hecha_en: "2000-01-01T00:00:00Z", creada_por: duenoUid }).eq("id", t1.data!.id).select("hecha_en, hecha_por, creada_por").single()
+    chequeo("el dueño la marca hecha y queda quién y cuándo (sin poder cambiar quién la anotó)", !hecha.error && hecha.data?.hecha_por === duenoUid && hecha.data?.creada_por === sofiaId && !!hecha.data?.hecha_en && !hecha.data.hecha_en.startsWith("2000"), hecha.error?.message)
+    const t2 = (await dueno.from("tareas").insert({ gym_id: gymDemo.id, texto: "Del dueño" }).select("id").single()).data!
+    const borraAjena = await sofia.from("tareas").delete().eq("id", t2.id).select("id")
+    chequeo("recepción no borra tareas de otro", (borraAjena.data ?? []).length === 0)
+    const borraDueno = await dueno.from("tareas").delete().eq("id", t1.data!.id).select("id")
+    chequeo("el dueño borra cualquiera", (borraDueno.data ?? []).length === 1)
+    await admin.from("tareas").delete().eq("gym_id", gymDemo.id)
+  }
+
   console.log("\nVideos de técnica y biblioteca de ejercicios")
   const conVideo = (video: string) => ({ nombre: "Rutina con video", descripcion: "", dias: [{ nombre: "Día A", ejercicios: [{ nombre: "Sentadilla", series: "4", repeticiones: "8", descanso: "90 s", nota: "", video }] }] })
   const malos = ["http://www.youtube.com/watch?v=abc123", "https://evil.com/watch?v=abc", "javascript:alert(1)", "https://youtube.com.evil.com/watch?v=1", "https://www.youtube.com/watch?v=a b", "https://www.instagram.com/p/abc/"]

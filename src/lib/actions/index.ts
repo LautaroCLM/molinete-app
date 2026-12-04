@@ -40,6 +40,7 @@ import {
   rutinaSchema,
   congelarSchema,
   descuentoSchema,
+  tareaSchema,
   socioSchema,
   ventaSchema,
   type ResultadoAccion,
@@ -85,6 +86,7 @@ const ERRORES: Record<string, string> = {
   SOCIO_INACTIVO: "El socio está dado de baja.",
   DESCUENTO_NO_APLICA: "Ese descuento no se puede usar para este plan hoy (revisá su vigencia y planes).",
   DESCUENTO_INEXISTENTE: "Ese descuento no existe.",
+  USUARIO_INEXISTENTE: "Esa persona no es del equipo.",
   CONGELAR_DIAS: "Se puede congelar de 1 a 90 días.",
   CONGELAR_FECHA: "El congelamiento puede empezar hoy o en los próximos 30 días.",
   CONGELAR_SIN_VENCIMIENTO: "Solo se congelan las cuotas con vencimiento (no los packs ni el pago por clase).",
@@ -796,6 +798,50 @@ export async function registrarAviso(socioId: string, tipo: "por_vencer" | "venc
     const sb = await supabaseServer()
     const { error } = await sb.rpc("registrar_aviso", { p_socio: socioId, p_tipo: tipo })
     if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+// ---------- Tareas del equipo ----------
+export async function crearTarea(datos: unknown): Promise<ResultadoAccion> {
+  const r = tareaSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    const { gym } = await getSesion()
+    const sb = await supabaseServer()
+    const { error } = await sb.from("tareas").insert({ gym_id: gym.id, texto: r.data.texto, para: r.data.para || null, asignada_a: r.data.asignadaA ?? null, socio_id: r.data.socioId ?? null })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function marcarTarea(id: string, hecha: boolean): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { data, error } = await sb.from("tareas").update({ hecha_en: hecha ? new Date().toISOString() : null }).eq("id", id).select("id")
+    if (error) return { ok: false, error: traducir(error) }
+    if (!data?.length) return { ok: false, error: "Esa tarea ya no existe." }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+export async function borrarTarea(id: string): Promise<ResultadoAccion> {
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    const { data, error } = await sb.from("tareas").delete().eq("id", id).select("id")
+    if (error) return { ok: false, error: traducir(error) }
+    if (!data?.length) return { ok: false, error: "Solo quien la creó o el dueño pueden borrarla." }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }

@@ -1035,6 +1035,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tareas": {
+                  Row: {
+                    "asignada_a": string | null,"creada_en": string,"creada_por": string,"gym_id": string,"hecha_en": string | null,"hecha_por": string | null,"id": string,"para": string | null,"socio_id": string | null,"texto": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asignada_a"?: string | null,"creada_en"?: string,"creada_por"?: string,"gym_id": string,"hecha_en"?: string | null,"hecha_por"?: string | null,"id"?: string,"para"?: string | null,"socio_id"?: string | null,"texto": string
+                  }
+                  Update: {
+                    "asignada_a"?: string | null,"creada_en"?: string,"creada_por"?: string,"gym_id"?: string,"hecha_en"?: string | null,"hecha_por"?: string | null,"id"?: string,"para"?: string | null,"socio_id"?: string | null,"texto"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tareas_asignada_a_fkey"
+      columns: ["asignada_a"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tareas_creada_por_fkey"
+      columns: ["creada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tareas_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tareas_hecha_por_fkey"
+      columns: ["hecha_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tareas_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
