@@ -9,9 +9,10 @@ import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
 import { TareasPanel } from "@/features/tareas/tareas-panel"
 import { CumpleanosPanel } from "@/features/socios/cumpleanos-panel"
+import { PrimerosPasos } from "@/features/dashboard/primeros-pasos"
 import { puede } from "@/lib/permissions"
 import { fechaLarga, hora, num, pesos, fechaHora } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
@@ -26,7 +27,8 @@ function saludo() {
 
 export default async function DashboardPage() {
   const { usuario, gym } = await getSesion()
-  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples] = await Promise.all([
+  const esDueno = puede(usuario.rol, "configuracion.ver")
+  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos] = await Promise.all([
     getDashboard(),
     getAsistencias({ limite: 8 }),
     getCajaAbierta(usuario.id),
@@ -35,6 +37,7 @@ export default async function DashboardPage() {
     getTareas(),
     getUsuarios(),
     getCumpleanos(),
+    esDueno ? getPrimerosPasos() : null,
   ])
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   const enRiesgo = riesgo.pendientes.length
@@ -53,6 +56,8 @@ export default async function DashboardPage() {
           </BotonAccion>
         }
       />
+
+      {pasos && <PrimerosPasos pasos={pasos} gymId={gym.id} />}
 
       {(d.cajasViejas.length > 0 || d.stockBajo.length > 0 || enRiesgo > 0) && (
         <div className="mb-6 flex flex-col gap-2 lg:flex-row">

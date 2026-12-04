@@ -1262,3 +1262,50 @@ export async function getConfigQR() {
     sede: sedes.length > 1 ? data.nombre : null,
   }
 }
+
+// ---------- Primeros pasos ----------
+export type PasoId =
+  | "datos"
+  | "planes"
+  | "socios"
+  | "cobro"
+  | "qr"
+  | "avisos"
+  | "clases"
+  | "productos"
+  | "rutinas"
+  | "descuentos"
+  | "mercadopago"
+
+/** Qué pasos de la puesta en marcha ya hizo el gimnasio (lo deduce de sus datos; nada se guarda aparte). */
+export async function getPrimerosPasos(): Promise<Record<PasoId, boolean>> {
+  const { gym } = await getSesion()
+  const sb = await db()
+  const hay = async (q: PromiseLike<{ count: number | null }>) => ((await q).count ?? 0) > 0
+  const [g, planes, socios, cobro, qr, clases, productos, rutinas, descuentos, mercadopago] = await Promise.all([
+    sb.from("gyms").select("logo_url, telefono, avisos_email, msg_por_vencer").eq("id", gym.id).maybeSingle(),
+    hay(sb.from("planes").select("id", { count: "exact", head: true })),
+    hay(sb.from("socios").select("id", { count: "exact", head: true }).is("anonimizado_en", null)),
+    hay(sb.from("pagos").select("id", { count: "exact", head: true })),
+    hay(sb.from("asistencias").select("id", { count: "exact", head: true }).eq("origen", "qr")),
+    hay(sb.from("clases_horarios").select("id", { count: "exact", head: true })),
+    hay(sb.from("productos").select("id", { count: "exact", head: true })),
+    hay(sb.from("rutinas").select("id", { count: "exact", head: true })),
+    hay(sb.from("descuentos").select("id", { count: "exact", head: true })),
+    getMpConectado(),
+  ])
+  const d = g.data
+  return {
+    datos: !!d?.logo_url && !!d.telefono,
+    planes,
+    socios,
+    cobro,
+    qr,
+    avisos: !!d?.avisos_email || !!d?.msg_por_vencer,
+    clases,
+    productos,
+    rutinas,
+    descuentos,
+    mercadopago,
+  }
+}
