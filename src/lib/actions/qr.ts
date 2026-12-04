@@ -182,6 +182,8 @@ export interface PerfilSocio {
   vencimiento: string | null
   /** "Congelada hasta el 20/12" o "Se congela del …": null si no hay congelamiento. */
   congelada: string | null
+  /** Hoy es su cumpleaños (en la fecha del gimnasio). */
+  cumpleHoy: boolean
   fechaAlta: string
   /** Fechas de las asistencias de los últimos 120 días. */
   asistencias: string[]
@@ -219,6 +221,7 @@ interface CrudoPerfil extends Crudo {
   fecha_alta?: string
   congelado_desde?: string | null
   congelado_hasta?: string | null
+  cumple_hoy?: boolean
   asistencias?: string[]
   pagos?: { fecha: string; plan: string | null; hasta: string | null }[]
   rutinas?: RutinaPerfil[]
@@ -265,6 +268,7 @@ function aPerfil(r: CrudoPerfil | null): ResultadoPerfil {
       recordatorio,
       vencimiento: r.vencimiento ?? null,
       congelada: congelamiento({ congeladoDesde: r.congelado_desde, congeladoHasta: r.congelado_hasta })?.texto ?? null,
+      cumpleHoy: r.cumple_hoy === true,
       fechaAlta: r.fecha_alta ?? "",
       asistencias: r.asistencias ?? [],
       ultimos30: (r.asistencias ?? []).filter((a) => new Date(a).getTime() >= Date.now() - 30 * 24 * 3600e3).length,

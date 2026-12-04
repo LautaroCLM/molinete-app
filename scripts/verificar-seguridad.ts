@@ -513,6 +513,25 @@ async function main() {
   const perfil9 = ((await anon.rpc("qr_perfil" as never, { ...base9, p_pin: "4821" } as never)).data as unknown) as { rutinas?: { dias: { ejercicios: { video: string }[] }[] }[] }
   chequeo("el perfil del socio incluye el video de cada ejercicio", perfil9.rutinas?.[0]?.dias[0]?.ejercicios[0]?.video === "https://www.youtube.com/watch?v=abc123")
 
+  console.log("\nCumpleaños")
+  {
+    const hoyGym = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date())
+    const nac = `${Number(hoyGym.slice(0, 4)) - 30}${hoyGym.slice(4)}`
+    const otroDia = `1990-${hoyGym.slice(5, 7) === "06" ? "07" : "06"}-15`
+    const perfilCumple = async () => ((await anon.rpc("qr_perfil" as never, { ...base9, p_pin: "4821" } as never)).data as unknown as { cumple_hoy?: boolean })?.cumple_hoy
+    const carga = await sofia.from("socios").update({ fecha_nacimiento: nac }).eq("id", juan.id).select("fecha_nacimiento").single()
+    chequeo("recepción carga la fecha de nacimiento", !carga.error && carga.data?.fecha_nacimiento === nac, carga.error?.message)
+    chequeo("la app del socio sabe que hoy es su cumpleaños", (await perfilCumple()) === true)
+    await sofia.from("socios").update({ fecha_nacimiento: otroDia }).eq("id", juan.id)
+    chequeo("y otro día no", (await perfilCumple()) === false)
+    chequeo("no se acepta una fecha futura", !!(await sofia.from("socios").update({ fecha_nacimiento: "2999-01-01" }).eq("id", juan.id)).error)
+    chequeo("ni una anterior a 1900", !!(await sofia.from("socios").update({ fecha_nacimiento: "1850-01-01" }).eq("id", juan.id)).error)
+    chequeo("otro gimnasio no la ve", ((await otro.from("socios").select("fecha_nacimiento").eq("id", juan.id)).data ?? []).length === 0)
+    await admin.from("socios").update({ fecha_nacimiento: null }).eq("id", juan.id)
+  }
+
+  console.log("\nBiblioteca de ejercicios")
+
   // Biblioteca
   const e1 = await sofia.rpc("guardar_ejercicio_biblioteca", { p_nombre: "Hip thrust", p_grupo: "Glúteos", p_video: "https://youtu.be/abc" })
   chequeo("recepción agrega un ejercicio a la biblioteca", !e1.error && !!e1.data, e1.error?.message)
@@ -824,7 +843,7 @@ async function main() {
   console.log("\nBorrar datos de un socio (Ley 25.326)")
   const dniBorrable = "39999911"
   await admin.from("socios").delete().eq("gym_id", gymDemo.id).eq("dni", dniBorrable)
-  const borrable = (await admin.from("socios").insert({ gym_id: gymDemo.id, nombre: "Borrable", apellido: "Deprueba", dni: dniBorrable, telefono: "1155550000", email: "borrable@x.com", observaciones: "nota privada" }).select("id").single()).data!
+  const borrable = (await admin.from("socios").insert({ gym_id: gymDemo.id, nombre: "Borrable", apellido: "Deprueba", dni: dniBorrable, telefono: "1155550000", email: "borrable@x.com", observaciones: "nota privada", fecha_nacimiento: "1990-05-05" }).select("id").single()).data!
   const vincB = (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: dniBorrable })).data as unknown as RQ
   await admin.from("auditoria").insert({ gym_id: gymDemo.id, usuario_id: (await dueno.auth.getUser()).data.user!.id, accion: "Prueba", detalle: "Borrable Deprueba · Mensual · $ 1" })
   chequeo("recepción no puede borrar los datos de un socio", !!(await sofia.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })).error)
@@ -833,11 +852,12 @@ async function main() {
   chequeo("sin escribir BORRAR no se borra", !!sinConfirmar.error && sinConfirmar.error.message.includes("CONFIRMACION_INVALIDA"))
   const borrado = await dueno.rpc("socio_anonimizar", { p_socio: borrable.id, p_confirmacion: "BORRAR" })
   chequeo("el dueño borra los datos personales", !borrado.error, borrado.error?.message)
-  const fila = (await admin.from("socios").select("nombre, apellido, dni, telefono, email, observaciones, activo, anonimizado_en").eq("id", borrable.id).single()).data!
+  const fila = (await admin.from("socios").select("nombre, apellido, dni, telefono, email, observaciones, activo, anonimizado_en, fecha_nacimiento").eq("id", borrable.id).single()).data!
   chequeo(
     "nombre, DNI, teléfono, email y notas quedan anonimizados",
     fila.nombre === "Socio" && fila.apellido === "eliminado" && fila.dni.startsWith("0") && fila.dni !== dniBorrable && !fila.telefono && !fila.email && !fila.observaciones && !fila.activo && !!fila.anonimizado_en,
   )
+  chequeo("su fecha de nacimiento se borra y no se puede volver a cargar", !fila.fecha_nacimiento && !!(await admin.from("socios").update({ fecha_nacimiento: "1990-05-05" }).eq("id", borrable.id)).error)
   chequeo("su celular queda desvinculado", ((await admin.from("socio_dispositivos").select("token").eq("socio_id", borrable.id)).data ?? []).length === 0 && !!vincB.dispositivo)
   chequeo("su nombre desaparece del historial", ((await admin.from("auditoria").select("id").eq("gym_id", gymDemo.id).like("detalle", "%Borrable Deprueba%")).data ?? []).length === 0)
   chequeo("las asistencias se conservan (sin datos personales)", ((await admin.from("asistencias").select("id").eq("socio_id", borrable.id)).data ?? []).length > 0)

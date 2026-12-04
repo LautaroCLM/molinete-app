@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { format } from "date-fns"
+import { format, parseISO } from "date-fns"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -29,10 +29,12 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
     dni: socio?.dni ?? "",
     telefono: socio?.telefono ?? "",
     email: socio?.email ?? "",
-    fechaAlta: format(socio ? new Date(socio.fechaAlta) : new Date(), "yyyy-MM-dd"),
+    // parseISO: "2024-11-23" es la fecha local (new Date() la toma en UTC y la corre un día).
+    fechaAlta: format(socio ? parseISO(socio.fechaAlta) : new Date(), "yyyy-MM-dd"),
     planId: socio?.planId ?? planes.find((p) => p.activo)?.id ?? "",
     observaciones: socio?.observaciones ?? "",
     descuentoId: socio?.descuentoId ?? null,
+    fechaNacimiento: socio?.fechaNacimiento ?? "",
   })
   const set = (k: keyof SocioInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDatos((d) => ({ ...d, [k]: e.target.value }))
@@ -72,6 +74,9 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
             </Field>
             <Field label="Fecha de alta" htmlFor="fechaAlta" error={errores.fechaAlta}>
               <Input id="fechaAlta" type="date" value={datos.fechaAlta} onChange={set("fechaAlta")} />
+            </Field>
+            <Field label="Fecha de nacimiento" htmlFor="fechaNacimiento" error={errores.fechaNacimiento} hint="Opcional. Para saludarlo en su cumple.">
+              <Input id="fechaNacimiento" type="date" value={datos.fechaNacimiento} onChange={set("fechaNacimiento")} min="1900-01-01" max={format(new Date(), "yyyy-MM-dd")} />
             </Field>
           </div>
         </Panel>

@@ -6,7 +6,7 @@ import { PinSocio } from "@/features/socios/pin-socio"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Banknote, DoorOpen, Pencil, Phone, Mail, CalendarDays, IdCard, StickyNote } from "lucide-react"
+import { ArrowLeft, Banknote, DoorOpen, Pencil, Phone, Mail, CalendarDays, IdCard, StickyNote, Cake } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -22,6 +22,7 @@ import { getEntrenamientosSocio, getMpConectado, getRutinas, getRutinasDeSocio, 
 import { LinkPagoSocio } from "@/features/cobros/link-pago"
 import { puede } from "@/lib/permissions"
 import { dni, fecha, fechaHora, hace, pesos } from "@/lib/format"
+import { edad, proximoCumple } from "@/lib/domain/cumpleanos"
 import { ESTADOS_CUOTA, MEDIOS_PAGO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { CongelarCuota } from "@/features/socios/congelar-cuota"
@@ -121,6 +122,7 @@ export default async function SocioPage({
               <Dato icono={<Phone />} etiqueta="Teléfono" valor={socio.telefono || "Sin cargar"} />
               <Dato icono={<Mail />} etiqueta="Email" valor={socio.email || "Sin cargar"} />
               {!borrado && socio.email && <AvisosEmailSocio socioId={socio.id} activos={socio.avisosEmail !== false} />}
+              {socio.fechaNacimiento && <Dato icono={<Cake />} etiqueta="Nacimiento" valor={textoNacimiento(socio.fechaNacimiento)} />}
               <Dato icono={<CalendarDays />} etiqueta="Alta" valor={fecha(socio.fechaAlta)} />
               {!borrado && <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />}
               {socio.observaciones && <Dato icono={<StickyNote />} etiqueta="Observaciones" valor={socio.observaciones} />}
@@ -233,6 +235,15 @@ export default async function SocioPage({
       </div>
     </>
   )
+}
+
+/** "12/03/1990 · 35 años · ¡Hoy cumple!" o "… · cumple en 5 días". */
+function textoNacimiento(nacimiento: string) {
+  const hoy = new Date()
+  hoy.setHours(0, 0, 0, 0)
+  const p = proximoCumple(nacimiento, hoy)
+  const extra = p.dias === 0 ? " · ¡Hoy cumple!" : p.dias === 1 ? " · cumple mañana" : p.dias <= 30 ? ` · cumple en ${p.dias} días` : ""
+  return `${fecha(nacimiento)} · ${edad(nacimiento, hoy)} años${extra}`
 }
 
 function Dato({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta: string; valor: string }) {

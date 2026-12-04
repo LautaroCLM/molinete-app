@@ -3,7 +3,7 @@
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
-import { ArrowLeft, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Snowflake, Store, Trash2, Trophy } from "lucide-react"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Snowflake, Store, Trash2, Trophy } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -237,6 +237,11 @@ export function PerfilVista({
         </div>
       </div>
 
+      {perfil.cumpleHoy && (
+        <p className="flex items-center gap-3 rounded-2xl bg-ok-soft px-4 py-3 font-semibold text-ok">
+          <Cake className="size-6 shrink-0" aria-hidden /> ¡Feliz cumpleaños, {perfil.nombre.split(" ")[0]}! Que tengas un gran día.
+        </p>
+      )}
       <section className={cn("rounded-2xl p-5", e.fondo)}>
         <div className="flex items-start justify-between gap-4">
           <p className={cn("num-display text-4xl", e.texto)}>{perfil.titulo}</p>

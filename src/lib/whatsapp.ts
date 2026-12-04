@@ -66,6 +66,11 @@ export function enlaceWhatsApp(telefonoNormalizado: string, mensaje: string): st
   return `https://wa.me/${telefonoNormalizado}?text=${encodeURIComponent(mensaje)}`
 }
 
+/** Saludo de cumpleaños (no es configurable). */
+export function mensajeCumple(v: { nombre: string; gimnasio: string }): string {
+  return `¡Feliz cumpleaños, ${v.nombre}! Todo el equipo de ${v.gimnasio} te desea un gran día. ¡Que lo festejes a lo grande y te esperamos para seguir entrenando!`
+}
+
 /** Mensaje para un socio en riesgo de irse, según el motivo (no es configurable). */
 export function mensajeRiesgo(motivo: "no_renovo" | "dejo_de_venir" | "viene_menos" | "nuevo_sin_arrancar", v: { nombre: string; gimnasio: string }): string {
   const hola = `Hola ${v.nombre}! Te escribimos de ${v.gimnasio}.`

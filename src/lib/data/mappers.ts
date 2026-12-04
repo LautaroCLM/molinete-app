@@ -84,6 +84,7 @@ export const mapSocio = (s: Fila<"socios">): Socio => ({
   congeladoDesde: s.congelado_desde,
   congeladoHasta: s.congelado_hasta,
   descuentoId: s.descuento_id,
+  fechaNacimiento: s.fecha_nacimiento,
 })
 
 export const mapDescuento = (d: Fila<"descuentos">): Descuento => ({

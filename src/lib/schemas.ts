@@ -24,6 +24,11 @@ export const socioSchema = z.object({
   planId: z.string().min(1, "Elegí un plan."),
   observaciones: z.string().optional().default(""),
   descuentoId: z.string().uuid().nullable().optional().default(null),
+  fechaNacimiento: z
+    .string()
+    .optional()
+    .default("")
+    .refine((v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= "1900-01-01" && v <= new Date().toISOString().slice(0, 10)), "Revisá la fecha de nacimiento."),
 })
 export type SocioInput = z.input<typeof socioSchema>
 

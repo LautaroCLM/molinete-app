@@ -13,6 +13,7 @@ import { supabaseServer } from "@/lib/supabase/server"
 import { emailConfigurado } from "@/lib/email"
 import { mpConfigurado } from "@/lib/mercadopago"
 import { calcularEstado, congelamiento, type EstadoSocio } from "@/lib/domain/cuota"
+import { proximoCumple } from "@/lib/domain/cumpleanos"
 import { normalizar } from "@/lib/format"
 import { esMusculo, type MusculoId } from "@/lib/catalogo-ejercicios"
 import {
@@ -736,6 +737,16 @@ export interface SocioRiesgo {
 
 /** Tras un contacto, el socio sale de la lista de pendientes por estos días. */
 export const DIAS_SIN_INSISTIR = 14
+
+/** Socios activos que cumplen años hoy o en los próximos 7 días (los de hoy primero). */
+export async function getCumpleanos() {
+  const hoy = startOfDay(new Date())
+  return (await getSociosBase())
+    .filter((s) => s.activo && !s.anonimizado && s.fechaNacimiento)
+    .map((s) => ({ socio: s, ...proximoCumple(s.fechaNacimiento!, hoy) }))
+    .filter((c) => c.dias <= 7)
+    .sort((a, b) => a.dias - b.dias || a.socio.apellido.localeCompare(b.socio.apellido))
+}
 
 /**
  * Socios activos con señales de que se pueden ir: no renovaron hace poco, dejaron de venir,

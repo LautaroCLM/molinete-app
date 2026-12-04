@@ -9,8 +9,9 @@ import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getDashboard, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
 import { TareasPanel } from "@/features/tareas/tareas-panel"
+import { CumpleanosPanel } from "@/features/socios/cumpleanos-panel"
 import { puede } from "@/lib/permissions"
 import { fechaLarga, hora, num, pesos, fechaHora } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
@@ -24,8 +25,8 @@ function saludo() {
 }
 
 export default async function DashboardPage() {
-  const { usuario } = await getSesion()
-  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios] = await Promise.all([
+  const { usuario, gym } = await getSesion()
+  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples] = await Promise.all([
     getDashboard(),
     getAsistencias({ limite: 8 }),
     getCajaAbierta(usuario.id),
@@ -33,6 +34,7 @@ export default async function DashboardPage() {
     getSociosEnRiesgo(),
     getTareas(),
     getUsuarios(),
+    getCumpleanos(),
   ])
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   const enRiesgo = riesgo.pendientes.length
@@ -150,7 +152,8 @@ export default async function DashboardPage() {
       </div>
 
       <div className="stagger grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-        <TareasPanel tareas={tareas} equipo={equipo} className={verTotales ? "lg:col-span-2 xl:col-span-3" : undefined} />
+        <TareasPanel tareas={tareas} equipo={equipo} className={verTotales ? (cumples.length ? "lg:col-span-2" : "lg:col-span-2 xl:col-span-3") : undefined} />
+        {cumples.length > 0 && <CumpleanosPanel cumples={cumples} gimnasio={gym.nombre} />}
         <Panel
           titulo="Cuotas por vencer"
           descripcion="Próximos 7 días"

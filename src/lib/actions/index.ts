@@ -182,6 +182,7 @@ export async function guardarSocio(datos: unknown, id?: string): Promise<Resulta
     plan_id: r.data.planId,
     observaciones: r.data.observaciones,
     descuento_id: r.data.descuentoId,
+    fecha_nacimiento: r.data.fechaNacimiento || null,
   }
   const res = id
     ? await sb.from("socios").update(fila).eq("id", id).select("id").single()

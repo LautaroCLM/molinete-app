@@ -92,6 +92,8 @@ export interface Socio {
   congeladoHasta?: string | null
   /** Descuento fijo del socio (estudiante, pareja…): se propone solo al cobrar. */
   descuentoId?: string | null
+  /** Opcional (YYYY-MM-DD): para saludarlo en su cumpleaños. */
+  fechaNacimiento?: string | null
 }
 
 /** Descuento o promoción que define el dueño y recepción aplica al cobrar. */
