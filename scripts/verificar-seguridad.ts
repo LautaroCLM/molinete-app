@@ -958,14 +958,17 @@ async function main() {
   chequeo("una fila inválida frena todo, con el número de fila", !!conError.error && /Fila 2/.test(conError.error.details ?? ""), conError.error?.details ?? undefined)
   chequeo("y no queda nada guardado a medias", ((await admin.from("socios").select("id").eq("gym_id", gymDemo.id).in("dni", dnisImp)).data ?? []).length === 0)
   const planAjeno = (await otro.from("planes").select("id").limit(1).maybeSingle()).data
+  const nacMal = await dueno.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0], { fecha_nacimiento: "2999-01-01" })] })
+  chequeo("rechaza una fecha de nacimiento futura, con el número de fila", !!nacMal.error && /Fila 1/.test(nacMal.error.details ?? ""), nacMal.error?.details ?? undefined)
   if (planAjeno) chequeo("no acepta un plan de otro gimnasio", !!(await dueno.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0], { plan_id: planAjeno.id })] })).error)
-  const imp = await dueno.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0]), filaImp(dnisImp[1]), filaImp("40112908")] })
+  const imp = await dueno.rpc("importar_socios", { p_filas: [filaImp(dnisImp[0], { fecha_nacimiento: "1990-05-20" }), filaImp(dnisImp[1]), filaImp("40112908")] })
   const resImp = imp.data as unknown as { creados?: number; existentes?: number }
   chequeo("el dueño importa y los DNI ya cargados se saltean", !imp.error && resImp?.creados === 2 && resImp?.existentes === 1, imp.error?.message ?? JSON.stringify(resImp))
   const juanSigue = (await admin.from("socios").select("nombre").eq("gym_id", gymDemo.id).eq("dni", "40112908").single()).data
   chequeo("al saltear no se pisan los datos del socio existente", juanSigue?.nombre === "Juan")
-  const imp1 = (await admin.from("socios").select("vencimiento, plan_id").eq("gym_id", gymDemo.id).eq("dni", dnisImp[0]).single()).data
+  const imp1 = (await admin.from("socios").select("vencimiento, plan_id, fecha_nacimiento").eq("gym_id", gymDemo.id).eq("dni", dnisImp[0]).single()).data
   chequeo("se guarda el plan y el vencimiento del archivo", imp1?.vencimiento === "2026-12-31" && imp1?.plan_id === planImp.id)
+  chequeo("y la fecha de nacimiento", imp1?.fecha_nacimiento === "1990-05-20")
   chequeo("el otro gimnasio no ve los socios importados", ((await otro.from("socios").select("id").in("dni", dnisImp)).data ?? []).length === 0)
   await admin.from("socios").delete().eq("gym_id", gymDemo.id).in("dni", dnisImp)
 
@@ -1093,6 +1096,13 @@ async function main() {
     await sofia.rpc("reservar_clase", { p_horario: horId, p_fecha: fechaManana, p_socio: ana.id })
     await esperar()
     chequeo("el socio sale de la espera", (await esperar(false)).ok === true && (await verEspera())?.posicion_espera === null)
+    await esperar()
+    // Con más cupo, el que esperaba entra solo.
+    const masCupo = await dueno.rpc("guardar_horario_clase", { p_horario: { ...horarioDatos, id: horId, cupo: 2 } })
+    const porCupo = (await admin.from("clases_reservas").select("id, origen, aviso_pendiente").eq("horario_id", horId).eq("socio_id", juan.id).maybeSingle()).data
+    chequeo("al subir el cupo, entra el primero de la lista de espera", !masCupo.error && porCupo?.origen === "espera" && porCupo.aviso_pendiente === true, masCupo.error?.message)
+    await admin.from("clases_horarios").update({ cupo: 1 }).eq("id", horId)
+    await admin.from("clases_reservas").delete().eq("id", porCupo?.id ?? "00000000-0000-0000-0000-000000000000")
     await esperar()
     await admin.from("socios").update({ activo: false }).eq("id", juan.id)
     chequeo("quien se da de baja sale de las listas de espera", ((await admin.from("clases_espera").select("id").eq("socio_id", juan.id)).data ?? []).length === 0)
@@ -1223,6 +1233,21 @@ async function main() {
     const anuMP = await dueno.rpc("anular_movimiento", { p_movimiento: movId, p_motivo: "Prueba E2E" })
     chequeo("el dueño puede anular un cobro online y la cuota vuelve atrás", !anuMP.error && (await admin.from("socios").select("vencimiento").eq("id", juan.id).single()).data?.vencimiento === juanAntes.vencimiento, anuMP.error?.message)
     chequeo("el otro gimnasio no ve los pagos online", ((await otro.from("pagos_online").select("id")).data ?? []).length === 0)
+    // Con el descuento fijo del socio, el link sale con descuento y el pago lo guarda.
+    const descMP = (await admin.from("descuentos").insert({ gym_id: gymDemo.id, nombre: "Estudiante E2E", tipo: "porcentaje", valor: 20 }).select("id").single()).data!
+    await admin.from("socios").update({ descuento_id: descMP.id }).eq("id", juan.id)
+    const conDesc = await sofia.rpc("crear_pago_online", { p_socio: juan.id, p_plan: planMP.id })
+    const pd = conDesc.data as unknown as { id: string; monto: number; monto_lista: number; descuento: string | null } | null
+    if (pd) idsPago.push(pd.id)
+    const esperado = Math.round(Number(planMP.precio) * 0.8)
+    chequeo("el link usa el descuento fijo del socio", !conDesc.error && Number(pd?.monto) === esperado && Number(pd?.monto_lista) === Number(planMP.precio) && pd?.descuento === "Estudiante E2E", conDesc.error?.message ?? JSON.stringify(pd))
+    const accDesc = await admin.rpc("acreditar_pago_online", { p_id: pd!.id, p_mp_payment_id: "222", p_monto: esperado })
+    const pagoDesc = (await admin.from("pagos").select("monto, monto_lista, descuento_nombre").eq("id", ((await admin.from("pagos_online").select("pago_id").eq("id", pd!.id).single()).data!).pago_id!).single()).data
+    chequeo("al acreditarse, el pago guarda el descuento y el precio de lista", accDesc.data === "ACREDITADO" && Number(pagoDesc?.monto) === esperado && Number(pagoDesc?.monto_lista) === Number(planMP.precio) && pagoDesc?.descuento_nombre === "Estudiante E2E", accDesc.error?.message)
+    await admin.from("descuentos").update({ activo: false }).eq("id", descMP.id)
+    const sinDescVig = (await sofia.rpc("crear_pago_online", { p_socio: juan.id, p_plan: planMP.id })).data as unknown as { id: string; monto: number } | null
+    if (sinDescVig) idsPago.push(sinDescVig.id)
+    chequeo("si el descuento ya no está activo, el link va a precio de lista", Number(sinDescVig?.monto) === Number(planMP.precio))
     const web = await fetch(`${process.env.SITIO_VERIFICAR ?? "http://localhost:3000"}/api/mercadopago/webhook?g=no-es-un-gym`, { method: "POST", body: "{}" }).then((r) => r.status).catch(() => 0)
     chequeo("el aviso de Mercado Pago ignora pedidos inválidos sin romperse", web === 200 || web === 0, `HTTP ${web}`)
   } finally {
@@ -1231,7 +1256,8 @@ async function main() {
     await admin.from("pagos_online").delete().eq("gym_id", gymDemo.id)
     if (pagosE2E.length) await admin.from("pagos").delete().in("id", pagosE2E)
     if (movsE2E.length) await admin.from("movimientos").delete().in("id", movsE2E)
-    await admin.from("socios").update(juanAntes).eq("id", juan.id)
+    await admin.from("socios").update({ ...juanAntes, descuento_id: null }).eq("id", juan.id)
+    await admin.from("descuentos").delete().eq("gym_id", gymDemo.id).eq("nombre", "Estudiante E2E")
     await admin.from("mp_cuentas").delete().eq("gym_id", gymDemo.id)
   }
 

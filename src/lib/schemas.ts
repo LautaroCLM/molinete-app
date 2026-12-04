@@ -71,6 +71,7 @@ export const importacionSchema = z
       observaciones: z.string().max(500),
       fechaAlta: fechaIso,
       vencimiento: fechaIso,
+      fechaNacimiento: fechaIso.optional().default(null),
       planId: z.string().uuid().nullable(),
     }),
   )

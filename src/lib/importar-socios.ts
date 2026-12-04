@@ -12,6 +12,7 @@ const ENCABEZADOS = {
   plan: ["plan", "membresia", "abono", "tipo de plan"],
   vencimiento: ["vencimiento", "vence", "vto", "fecha de vencimiento", "proximo vencimiento", "vencimiento cuota"],
   fechaAlta: ["alta", "fecha de alta", "ingreso", "fecha de ingreso", "inscripcion", "fecha de inscripcion"],
+  fechaNacimiento: ["fecha de nacimiento", "nacimiento", "fecha nacimiento", "fecha nac", "f nac", "f de nac", "cumpleanos", "cumple"],
   observaciones: ["observaciones", "obs", "notas", "nota", "comentarios"],
 } as const
 export type Campo = keyof typeof ENCABEZADOS
@@ -31,6 +32,7 @@ export interface FilaImportada {
   observaciones: string
   fechaAlta: string | null
   vencimiento: string | null
+  fechaNacimiento: string | null
   planTexto: string
   planId: string | null
   estado: "ok" | "existe" | "repetido" | "error"
@@ -78,6 +80,15 @@ function aFecha(c: Celda): string | null | "invalida" {
   m = t.match(/^(\d{4})-(\d{2})-(\d{2})/)
   if (m) return iso(Number(m[1]), Number(m[2]), Number(m[3])) ?? "invalida"
   return "invalida"
+}
+
+/** Fecha de nacimiento: año de 2 cifras en el futuro → siglo pasado ("15/03/85" es 1985); entre 1900 y hoy. */
+function fechaNacimiento(c: Celda): string | null | "invalida" {
+  let f = aFecha(c)
+  if (f === null || f === "invalida") return f
+  const hoy = new Date().toISOString().slice(0, 10)
+  if (f > hoy && Number(f.slice(0, 4)) >= 2000) f = `${Number(f.slice(0, 4)) - 100}${f.slice(4)}`
+  return f < "1900-01-01" || f > hoy ? "invalida" : f
 }
 
 function textoCelda(v: ExcelJS.CellValue): Celda {
@@ -227,6 +238,7 @@ export async function analizarArchivo(
     if (planTexto && !planId) sinCoincidir.add(planTexto)
     const venc = aFecha(col(f, "vencimiento"))
     const alta = aFecha(col(f, "fechaAlta"))
+    const nac = fechaNacimiento(col(f, "fechaNacimiento"))
 
     const base = {
       fila: filaEnc + 2 + i,
@@ -238,6 +250,7 @@ export async function analizarArchivo(
       observaciones: txt(col(f, "observaciones")).slice(0, 500),
       fechaAlta: alta === "invalida" ? null : alta,
       vencimiento: venc === "invalida" ? null : venc,
+      fechaNacimiento: nac === "invalida" ? null : nac,
       planTexto,
       planId,
     }
@@ -247,6 +260,7 @@ export async function analizarArchivo(
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return error("El email no parece válido.")
     if (venc === "invalida") return error("No entendemos la fecha de vencimiento (usá dd/mm/aaaa).")
     if (alta === "invalida") return error("No entendemos la fecha de alta (usá dd/mm/aaaa).")
+    if (nac === "invalida") return error("La fecha de nacimiento no es válida (usá dd/mm/aaaa).")
     if (vistos.has(dni)) return { ...base, estado: "repetido", motivo: "El DNI aparece más de una vez en el archivo." }
     vistos.add(dni)
     if (existentes.has(dni)) return { ...base, estado: "existe", motivo: "Ya está cargado en el gimnasio." }

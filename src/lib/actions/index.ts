@@ -398,7 +398,7 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
 
 /** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
 // ---------- Mercado Pago ----------
-export type LinkPago = { link: string; monto: number; socio: string; telefono: string; venceEn: string }
+export type LinkPago = { link: string; monto: number; montoLista: number; descuento: string | null; socio: string; telefono: string; venceEn: string }
 
 /** Link de pago de Mercado Pago por el plan elegido (reusa uno pendiente y vigente si ya existe). */
 export async function crearLinkPago(socioId: string, planId: string): Promise<ResultadoAccion<LinkPago>> {
@@ -408,7 +408,7 @@ export async function crearLinkPago(socioId: string, planId: string): Promise<Re
     const sb = await supabaseServer()
     const { data, error } = await sb.rpc("crear_pago_online", { p_socio: socioId, p_plan: planId })
     if (error || !data) return { ok: false, error: error ? traducir(error) : "No se pudo generar el link." }
-    const p = data as { id: string; link: string | null; monto: number; vence_en: string; titulo: string; socio: string; email: string | null; telefono: string }
+    const p = data as { id: string; link: string | null; monto: number; monto_lista: number; descuento: string | null; vence_en: string; titulo: string; socio: string; email: string | null; telefono: string }
     let link = p.link
     if (!link) {
       const pref = await crearPreferencia(gym.id, { id: p.id, titulo: p.titulo, monto: Number(p.monto), venceEn: p.vence_en, email: p.email, gimnasio: gym.nombre }, process.env.NEXT_PUBLIC_SITE_URL ?? (await origen()))
@@ -416,7 +416,7 @@ export async function crearLinkPago(socioId: string, planId: string): Promise<Re
       link = pref.link
     }
     refrescar()
-    return { ok: true, data: { link, monto: Number(p.monto), socio: p.socio, telefono: p.telefono, venceEn: p.vence_en } }
+    return { ok: true, data: { link, monto: Number(p.monto), montoLista: Number(p.monto_lista), descuento: p.descuento, socio: p.socio, telefono: p.telefono, venceEn: p.vence_en } }
   } catch (e) {
     const m = (e as Error).message ?? ""
     return { ok: false, error: m.startsWith("MP_") ? "Mercado Pago no respondió. Probá de nuevo en un momento o reconectá la cuenta." : traducir(e as Error) }
@@ -552,6 +552,8 @@ export async function guardarHorarioClase(datos: unknown, id?: string): Promise<
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }
+  // Con más cupo pueden haber entrado los de la lista de espera: avisarles por push.
+  after(() => avisarLugaresDeEspera().catch(() => undefined))
   refrescar()
   return { ok: true }
 }
@@ -565,6 +567,7 @@ export async function archivarHorarioClase(id: string, activo: boolean): Promise
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }
+  if (activo) after(() => avisarLugaresDeEspera().catch(() => undefined))
   refrescar()
   return { ok: true }
 }
@@ -685,6 +688,7 @@ export async function confirmarImportacion(datos: unknown, planPorDefecto: strin
       observaciones: f.observaciones,
       fecha_alta: f.fechaAlta,
       vencimiento: f.vencimiento,
+      fecha_nacimiento: f.fechaNacimiento,
       plan_id: f.planId ?? planPorDefecto,
     }))
     const { data, error } = await sb.rpc("importar_socios", { p_filas: filas })

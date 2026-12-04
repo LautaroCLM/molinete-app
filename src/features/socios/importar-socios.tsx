@@ -31,6 +31,7 @@ const CAMPOS: Record<string, string> = {
   plan: "Plan",
   vencimiento: "Vencimiento",
   fechaAlta: "Fecha de alta",
+  fechaNacimiento: "Fecha de nacimiento",
   observaciones: "Observaciones",
 }
 
@@ -84,7 +85,7 @@ export function ImportarSocios({ planes }: { planes: { id: string; nombre: strin
             La primera fila tiene que tener los nombres de las columnas. <strong className="text-foreground">Nombre y DNI son obligatorios</strong>; el apellido puede
             venir en su propia columna o junto al nombre (“Apellido, Nombre”).
           </li>
-          <li>También reconocemos: teléfono, email, plan (con el mismo nombre que en Configuración), vencimiento, fecha de alta y observaciones.</li>
+          <li>También reconocemos: teléfono, email, plan (con el mismo nombre que en Configuración), vencimiento, fecha de alta, fecha de nacimiento y observaciones.</li>
           <li>Las fechas van como dd/mm/aaaa. Los DNI que ya están cargados se saltean: no se pisa ningún dato.</li>
         </ul>
         <Button variant="outline" asChild className="mt-4">
@@ -163,6 +164,7 @@ function Revision({
           observaciones: f.observaciones,
           fechaAlta: f.fechaAlta,
           vencimiento: f.vencimiento,
+          fechaNacimiento: f.fechaNacimiento,
           planId: f.planId,
         })),
         planDefecto === SIN_PLAN ? null : planDefecto,

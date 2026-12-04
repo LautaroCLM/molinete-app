@@ -21,9 +21,10 @@ export async function GET() {
         { titulo: "Plan", ancho: 18 },
         { titulo: "Vencimiento", tipo: "fecha", ancho: 14 },
         { titulo: "Fecha de alta", tipo: "fecha", ancho: 14 },
+        { titulo: "Fecha de nacimiento", tipo: "fecha", ancho: 14 },
         { titulo: "Observaciones", ancho: 30 },
       ],
-      filas: [["Juana", "Gómez", "30123456", "11 5555-1234", "juana@email.com", plan, new Date(Date.UTC(2026, 11, 31)), new Date(Date.UTC(2026, 0, 15)), "Borrá esta fila de ejemplo"]],
+      filas: [["Juana", "Gómez", "30123456", "11 5555-1234", "juana@email.com", plan, new Date(Date.UTC(2026, 11, 31)), new Date(Date.UTC(2026, 0, 15)), new Date(Date.UTC(1995, 4, 20)), "Borrá esta fila de ejemplo"]],
     },
   ])
   return new Response(new Uint8Array(buffer), {

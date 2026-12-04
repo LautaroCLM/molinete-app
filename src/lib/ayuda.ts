@@ -227,7 +227,7 @@ export const AYUDA: SeccionAyuda[] = [
     soloDueno: true,
     titulo: "Descuentos",
     resumen: "Promociones que recepción elige al cobrar.",
-    temas: [{ pregunta: "¿Qué tipos de descuento hay?", respuesta: "Porcentaje o monto fijo, para todos los planes o algunos, con vigencia opcional. Los links de Mercado Pago todavía cobran el precio de lista." }],
+    temas: [{ pregunta: "¿Qué tipos de descuento hay?", respuesta: "Porcentaje o monto fijo, para todos los planes o algunos, con vigencia opcional. Si el socio tiene un descuento fijo, también se aplica en su link de Mercado Pago." }],
   },
   {
     ruta: "/configuracion/qr",

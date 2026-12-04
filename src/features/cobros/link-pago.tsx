@@ -45,7 +45,8 @@ export function LinkPagoSocio({ socioId, nombre, planId, size = "lg" }: { socioI
             <div className="flex flex-col gap-3">
               <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm break-all">{link.link}</p>
               <p className="text-sm text-muted-foreground">
-                {pesos(link.monto)} · vence el {fechaHora(link.venceEn)}
+                {pesos(link.monto)}
+                {link.descuento && ` con ${link.descuento} (lista ${pesos(link.montoLista)})`} · vence el {fechaHora(link.venceEn)}
               </p>
               <DialogFooter className="gap-2 sm:justify-start">
                 <Button

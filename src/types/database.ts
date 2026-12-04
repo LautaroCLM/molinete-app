@@ -635,14 +635,14 @@ isOneToOne: false
                   ]
                 },"pagos_online": {
                   Row: {
-                    "acreditado_en": string | null,"creado_por": string | null,"created_at": string,"estado": string,"gym_id": string,"id": string,"link": string | null,"monto": number,"mp_payment_id": string | null,"origen": string,"pago_id": string | null,"plan_id": string,"preference_id": string | null,"socio_id": string,"vence_en": string
+                    "acreditado_en": string | null,"creado_por": string | null,"created_at": string,"descuento_id": string | null,"descuento_nombre": string | null,"estado": string,"gym_id": string,"id": string,"link": string | null,"monto": number,"monto_lista": number | null,"mp_payment_id": string | null,"origen": string,"pago_id": string | null,"plan_id": string,"preference_id": string | null,"socio_id": string,"vence_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acreditado_en"?: string | null,"creado_por"?: string | null,"created_at"?: string,"estado"?: string,"gym_id": string,"id"?: string,"link"?: string | null,"monto": number,"mp_payment_id"?: string | null,"origen": string,"pago_id"?: string | null,"plan_id": string,"preference_id"?: string | null,"socio_id": string,"vence_en"?: string
+                    "acreditado_en"?: string | null,"creado_por"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"descuento_nombre"?: string | null,"estado"?: string,"gym_id": string,"id"?: string,"link"?: string | null,"monto": number,"monto_lista"?: number | null,"mp_payment_id"?: string | null,"origen": string,"pago_id"?: string | null,"plan_id": string,"preference_id"?: string | null,"socio_id": string,"vence_en"?: string
                   }
                   Update: {
-                    "acreditado_en"?: string | null,"creado_por"?: string | null,"created_at"?: string,"estado"?: string,"gym_id"?: string,"id"?: string,"link"?: string | null,"monto"?: number,"mp_payment_id"?: string | null,"origen"?: string,"pago_id"?: string | null,"plan_id"?: string,"preference_id"?: string | null,"socio_id"?: string,"vence_en"?: string
+                    "acreditado_en"?: string | null,"creado_por"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"descuento_nombre"?: string | null,"estado"?: string,"gym_id"?: string,"id"?: string,"link"?: string | null,"monto"?: number,"monto_lista"?: number | null,"mp_payment_id"?: string | null,"origen"?: string,"pago_id"?: string | null,"plan_id"?: string,"preference_id"?: string | null,"socio_id"?: string,"vence_en"?: string
                   }
                   Relationships: [
                     {
@@ -650,6 +650,12 @@ isOneToOne: false
       columns: ["creado_por"]
 isOneToOne: false
       referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pagos_online_descuento_id_fkey"
+      columns: ["descuento_id"]
+isOneToOne: false
+      referencedRelation: "descuentos"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "pagos_online_gym_id_fkey"
@@ -1198,6 +1204,9 @@ isOneToOne: false
                            },
 "_precio_aumentado":
 { Args: { "p_porcentaje": number,"p_precio": number,"p_redondeo": number }; Returns: number
+                           },
+"_promover_espera_fecha":
+{ Args: { "p_fecha": string,"p_horario": string }; Returns: undefined
                            },
 "_qr_auth_pin":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
