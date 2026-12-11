@@ -4,7 +4,7 @@
  * - Archivos estáticos con hash (/_next/static): se guardan para abrir más rápido.
  * Nunca guarda páginas, datos ni respuestas de la API.
  */
-const CACHE = "molinete-v1"
+const CACHE = "molinete-v2"
 const OFFLINE = "/offline.html"
 const PRECARGA = [OFFLINE, "/logo-molinete.png", "/icon-192.png"]
 
