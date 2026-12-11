@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowDown, ArrowLeft, ArrowUp, LayoutGrid, Plus, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Dumbbell, LayoutGrid, Plus, Trash2 } from "lucide-react"
 import { SelectorEjercicio, type EjercicioElegido } from "@/components/shared/selector-ejercicio"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -52,7 +52,7 @@ export function RutinaPropiaEditor({
   const [dias, setDias] = useState<DiaForm[]>(() =>
     rutina?.dias.length
       ? rutina.dias.map((d) => ({ key: uid(), nombre: d.nombre, ejercicios: d.ejercicios.map((e) => ({ key: uid(), nombre: e.nombre, series: e.series, repeticiones: e.repeticiones, descanso: e.descanso, nota: e.nota, video: e.video })) }))
-      : [{ key: uid(), nombre: "Día A", ejercicios: [vacio()] }],
+      : [{ key: uid(), nombre: "Día A", ejercicios: [] }],
   )
   const [error, setError] = useState<string>()
   const [pendiente, start] = useTransition()
@@ -77,6 +77,10 @@ export function RutinaPropiaEditor({
   const cambiarEj = (di: number, ei: number, cambio: Partial<EjercicioForm>) =>
     setDias((ds) => ds.map((d, i) => (i === di ? { ...d, ejercicios: d.ejercicios.map((e, j) => (j === ei ? { ...e, ...cambio } : e)) } : d)))
 
+  const conEjercicios = dias.some((d) => d.ejercicios.some((e) => e.nombre.trim()))
+  const vacia = dias.length === 1 && dias[0].ejercicios.length === 0
+  const listo = !!nombre.trim() && conEjercicios
+
   function guardar() {
     const limpio = {
       nombre,
@@ -98,22 +102,49 @@ export function RutinaPropiaEditor({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 pb-28">
-      <button onClick={onCancelar} className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start pr-3 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Cancelar
-      </button>
-
-      <div>
-        <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">{rutina ? "Editar mi rutina" : "Mi rutina"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Solo la ves vos: ni el gimnasio ni otros socios pueden verla.</p>
+    <div className="flex flex-1 flex-col gap-4 pb-10">
+      <div className="sticky top-0 z-20 -mx-5 -mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur">
+        <button type="button" onClick={onCancelar} className="min-h-11 justify-self-start px-2 text-primary hover:underline">
+          Cancelar
+        </button>
+        <h1 className="font-semibold">{rutina ? "Editar rutina" : "Crear rutina"}</h1>
+        <Button type="button" className="justify-self-end" onClick={guardar} disabled={pendiente || !listo}>
+          {pendiente ? "Guardando…" : "Guardar"}
+        </Button>
       </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Nombre de la rutina
-        <Input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Mi rutina de verano" maxLength={80} className="h-12 text-base" autoFocus={!rutina} />
-      </label>
+      {error && (
+        <p role="alert" className="text-sm font-medium text-bad">
+          {error}
+        </p>
+      )}
 
-      {dias.map((dia, di) => (
+      <div>
+        <Input
+          aria-label="Título de la rutina"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          placeholder="Título de la rutina"
+          maxLength={80}
+          className="h-14 rounded-none border-0 border-b bg-transparent px-0 font-display text-2xl font-semibold shadow-none focus-visible:border-primary focus-visible:ring-0 dark:bg-transparent"
+        />
+        <p className="mt-2 text-xs text-muted-foreground">Solo la ves vos: ni el gimnasio ni otros socios pueden verla.</p>
+      </div>
+
+      {vacia && (
+        <div className="flex flex-col items-center gap-4 py-10 text-center">
+          <Dumbbell className="size-12 text-muted-foreground" strokeWidth={1.5} />
+          <p className="text-muted-foreground">Empezá agregando un ejercicio a tu rutina.</p>
+          <Button type="button" size="lg" className="h-12 w-full text-base" onClick={() => setSelector(0)}>
+            <Plus /> Agregar ejercicio
+          </Button>
+          <button type="button" className="min-h-11 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => cambiarDia(0, { ejercicios: [vacio()] })}>
+            O escribilo a mano
+          </button>
+        </div>
+      )}
+
+      {!vacia && dias.map((dia, di) => (
         <section key={dia.key} className="rounded-2xl border bg-card p-4">
           <div className="flex items-center gap-2">
             <Input aria-label={`Nombre del día ${di + 1}`} value={dia.nombre} onChange={(e) => cambiarDia(di, { nombre: e.target.value })} placeholder="Ej.: Día A · Pecho" maxLength={60} className="h-11 font-semibold" />
@@ -169,9 +200,9 @@ export function RutinaPropiaEditor({
         </section>
       ))}
 
-      <Button type="button" size="lg" variant="outline" className="self-start" disabled={dias.length >= 14} onClick={() => setDias((ds) => [...ds, { key: uid(), nombre: `Día ${LETRAS[ds.length] ?? ds.length + 1}`, ejercicios: [vacio()] }])}>
+      {!vacia && <Button type="button" size="lg" variant="outline" className="self-start" disabled={dias.length >= 14} onClick={() => setDias((ds) => [...ds, { key: uid(), nombre: `Día ${LETRAS[ds.length] ?? ds.length + 1}`, ejercicios: [vacio()] }])}>
         <Plus /> Agregar día
-      </Button>
+      </Button>}
 
       {selector !== null && <SelectorEjercicio biblioteca={biblioteca} onAgregar={(el) => agregarElegidos(selector, el)} onCerrar={() => setSelector(null)} />}
 
@@ -180,19 +211,6 @@ export function RutinaPropiaEditor({
           <option key={n} value={n} />
         ))}
       </datalist>
-
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-5 pt-3 pb-4 backdrop-blur">
-        <div className="mx-auto flex max-w-md flex-col gap-2">
-          {error && (
-            <p role="alert" className="text-sm font-medium text-bad">
-              {error}
-            </p>
-          )}
-          <Button size="lg" className="h-14 text-lg" onClick={guardar} disabled={pendiente}>
-            {pendiente ? "Guardando…" : "Guardar rutina"}
-          </Button>
-        </div>
-      </div>
     </div>
   )
 }

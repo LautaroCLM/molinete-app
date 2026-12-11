@@ -104,7 +104,9 @@ export function SelectorEjercicio({
         showCloseButton={false}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
-          entrada.current?.focus()
+          // En celulares no enfoca el buscador: abriría el teclado tapando la lista.
+          if (window.matchMedia("(pointer: coarse)").matches) (e.currentTarget as HTMLElement | null)?.focus()
+          else entrada.current?.focus()
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
