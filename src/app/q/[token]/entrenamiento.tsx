@@ -1,5 +1,6 @@
 "use client"
 
+import { NombreEjercicio } from "./detalle-ejercicio"
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { useEffect, useRef, useState, useTransition } from "react"
 import { Check, Minus, PersonStanding, Plus, Trophy } from "lucide-react"
@@ -322,7 +323,7 @@ export function EntrenamientoVista({
             <div className="flex items-start justify-between gap-2">
               <h2 className="font-semibold">
                 <span className="mr-2 text-muted-foreground tabular-nums">{ei + 1}.</span>
-                {e.nombre}
+                <NombreEjercicio nombre={e.nombre} />
               </h2>
               {esRecord(e, historial) && (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">

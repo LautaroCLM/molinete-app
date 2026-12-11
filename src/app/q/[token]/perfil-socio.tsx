@@ -12,6 +12,7 @@ import type { PerfilSocio, ProgresoEjercicio, ResultadoMiProgreso, ResultadoClas
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { GraficoProgreso } from "./grafico-progreso"
+import { NombreEjercicio } from "./detalle-ejercicio"
 import { MiProgreso } from "./mi-progreso"
 import { MedicionesApp, type AccionesMediciones } from "./mediciones-app"
 import { ProductosSocio } from "./productos-socio"
@@ -549,7 +550,7 @@ function RutinasConDatos({
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">
                       <span className="mr-2 text-muted-foreground tabular-nums">{i + 1}.</span>
-                      {e.nombre}
+                      <NombreEjercicio nombre={e.nombre} />
                     </p>
                     {(e.series || e.repeticiones || e.descanso) && (
                       <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">

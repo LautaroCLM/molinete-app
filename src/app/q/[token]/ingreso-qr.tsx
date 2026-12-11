@@ -12,6 +12,7 @@ import { toast } from "sonner"
 import { olvidarPerfil, recordarPerfil } from "@/lib/perfil-guardado"
 import { EntrenamientoVista } from "./entrenamiento"
 import { RutinaPropiaEditor } from "./rutina-propia-editor"
+import { DetalleEjercicioProvider } from "./detalle-ejercicio"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
 import { AvisosPush } from "./avisos-push"
 import {
@@ -329,48 +330,50 @@ export function IngresoQR({
         )}
 
         {vista.tipo === "perfil" && (
-          <PerfilVista
-            perfil={vista.perfil}
-            bienvenida={marca.bienvenida}
-            etiquetaVolver={vista.r ? "Volver" : "Cerrar perfil"}
-            onVolver={() =>
-              vista.r
-                ? setVista({ tipo: "listo", r: vista.r })
-                : setVista({ tipo: "pin", dispositivo: vista.dispositivo, r: null, modo: "entrar", bloqueado: false })
-            }
-            onNoSoyYo={modoApp ? noSoyYo : undefined}
-            onEmpezar={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)}
-            onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)}
-            onMiProgreso={() => cargarMiProgreso(token, vista.dispositivo, vista.pin)}
-            mediciones={{
-              cargar: () => cargarMediciones(token, vista.dispositivo, vista.pin),
-              guardar: (d) => guardarMedicionSocio(token, vista.dispositivo, vista.pin, d),
-              borrar: (id) => borrarMedicionSocio(token, vista.dispositivo, vista.pin, id),
-            }}
-            onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}
-            onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
-            onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}
-            onClases={() => cargarClases(token, vista.dispositivo, vista.pin)}
-            onPagar={mpConectado ? () => pagarCuota(token, vista.dispositivo, vista.pin) : undefined}
-            onCambiarClase={(h, f, r) => cambiarReservaClase(token, vista.dispositivo, vista.pin, h, f, r)}
-            onEsperarClase={(h, f, e) => cambiarEsperaClase(token, vista.dispositivo, vista.pin, h, f, e)}
-            onCrearRutina={() => abrirEditor(vista, null)}
-            onEditarRutina={(rutina) => abrirEditor(vista, rutina)}
-            onEliminarRutina={async (rutina) => {
-              const r = await eliminarRutinaPropia(token, vista.dispositivo, vista.pin, rutina.id)
-              if (!r.ok) return void toast.error(r.mensaje)
-              toast.success("Rutina eliminada.")
-              await recargarPerfil(vista)
-            }}
-            avisos={
-              <AvisosPush
-                onClave={() => clavePush()}
-                onActivar={(sub) => activarPush(token, vista.dispositivo, vista.pin, sub)}
-                onDesactivar={(endpoint) => desactivarPush(token, vista.dispositivo, vista.pin, endpoint)}
-              />
-            }
-            pendiente={pendiente}
-          />
+          <DetalleEjercicioProvider onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)} onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}>
+            <PerfilVista
+              perfil={vista.perfil}
+              bienvenida={marca.bienvenida}
+              etiquetaVolver={vista.r ? "Volver" : "Cerrar perfil"}
+              onVolver={() =>
+                vista.r
+                  ? setVista({ tipo: "listo", r: vista.r })
+                  : setVista({ tipo: "pin", dispositivo: vista.dispositivo, r: null, modo: "entrar", bloqueado: false })
+              }
+              onNoSoyYo={modoApp ? noSoyYo : undefined}
+              onEmpezar={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)}
+              onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)}
+              onMiProgreso={() => cargarMiProgreso(token, vista.dispositivo, vista.pin)}
+              mediciones={{
+                cargar: () => cargarMediciones(token, vista.dispositivo, vista.pin),
+                guardar: (d) => guardarMedicionSocio(token, vista.dispositivo, vista.pin, d),
+                borrar: (id) => borrarMedicionSocio(token, vista.dispositivo, vista.pin, id),
+              }}
+              onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}
+              onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
+              onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}
+              onClases={() => cargarClases(token, vista.dispositivo, vista.pin)}
+              onPagar={mpConectado ? () => pagarCuota(token, vista.dispositivo, vista.pin) : undefined}
+              onCambiarClase={(h, f, r) => cambiarReservaClase(token, vista.dispositivo, vista.pin, h, f, r)}
+              onEsperarClase={(h, f, e) => cambiarEsperaClase(token, vista.dispositivo, vista.pin, h, f, e)}
+              onCrearRutina={() => abrirEditor(vista, null)}
+              onEditarRutina={(rutina) => abrirEditor(vista, rutina)}
+              onEliminarRutina={async (rutina) => {
+                const r = await eliminarRutinaPropia(token, vista.dispositivo, vista.pin, rutina.id)
+                if (!r.ok) return void toast.error(r.mensaje)
+                toast.success("Rutina eliminada.")
+                await recargarPerfil(vista)
+              }}
+              avisos={
+                <AvisosPush
+                  onClave={() => clavePush()}
+                  onActivar={(sub) => activarPush(token, vista.dispositivo, vista.pin, sub)}
+                  onDesactivar={(endpoint) => desactivarPush(token, vista.dispositivo, vista.pin, endpoint)}
+                />
+              }
+              pendiente={pendiente}
+            />
+          </DetalleEjercicioProvider>
         )}
 
         {vista.tipo === "editando" && (
@@ -391,18 +394,20 @@ export function IngresoQR({
         )}
 
         {vista.tipo === "entrenando" && (
-          <EntrenamientoVista
-            key={`${vista.rutina.id}:${vista.diaIdx}`}
-            gymId={gymId}
-            socioId={vista.perfil.socioId}
-            rutina={vista.rutina}
-            diaIdx={vista.diaIdx}
-            historial={vista.historial}
-            bibliotecaMusculos={vista.perfil.bibliotecaMusculos}
-            onGuardar={(datos) => guardarEntrenamiento(token, vista.dispositivo, vista.pin, datos)}
-            onSalir={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
-            onTerminado={() => volverAlPerfil(vista)}
-          />
+          <DetalleEjercicioProvider onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)} onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)} historial={vista.historial}>
+            <EntrenamientoVista
+              key={`${vista.rutina.id}:${vista.diaIdx}`}
+              gymId={gymId}
+              socioId={vista.perfil.socioId}
+              rutina={vista.rutina}
+              diaIdx={vista.diaIdx}
+              historial={vista.historial}
+              bibliotecaMusculos={vista.perfil.bibliotecaMusculos}
+              onGuardar={(datos) => guardarEntrenamiento(token, vista.dispositivo, vista.pin, datos)}
+              onSalir={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
+              onTerminado={() => volverAlPerfil(vista)}
+            />
+          </DetalleEjercicioProvider>
         )}
 
         {vista.tipo === "sin-dispositivo" && (
