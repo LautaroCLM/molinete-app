@@ -1,6 +1,7 @@
 "use client"
 
 import { NombreEjercicio } from "./detalle-ejercicio"
+import { CompartirEntrenamiento, type DatosTarjetas } from "./tarjetas-compartir"
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { useEffect, useRef, useState, useTransition } from "react"
 import { Check, Minus, PersonStanding, Plus, Trophy } from "lucide-react"
@@ -107,6 +108,7 @@ export function EntrenamientoVista({
   onGuardar,
   onSalir,
   onTerminado,
+  gym,
 }: {
   gymId: string
   socioId: string
@@ -118,6 +120,8 @@ export function EntrenamientoVista({
   onGuardar: (datos: DatosEntrenamiento) => Promise<ResultadoGuardado>
   onSalir: () => void
   onTerminado: () => void
+  /** Nombre, logo y color del gimnasio, para las tarjetas para compartir. */
+  gym: { nombre: string; logoUrl: string | null; color: string | null }
 }) {
   const dia = rutina.dias[diaIdx]
   const [inicial] = useState(() => {
@@ -129,6 +133,7 @@ export function EntrenamientoVista({
   const [error, setError] = useState<string>()
   const [confirmaSalir, setConfirmaSalir] = useState(false)
   const [resumen, setResumen] = useState<Extract<ResultadoGuardado, { ok: true }> | null>(null)
+  const [tarjetas, setTarjetas] = useState<DatosTarjetas | null>(null)
   const [pendiente, start] = useTransition()
 
   // Reloj general y descanso entre series
@@ -223,6 +228,17 @@ export function EntrenamientoVista({
       if (!r.ok) return setError(r.mensaje)
       guardarBorrador(gymId, socioId, null)
       saltarDescanso()
+      setTarjetas({
+        diaNombre: dia.nombre,
+        duracionSeg: Math.round((Date.now() - inicial.inicio) / 1000),
+        volumen: r.volumen,
+        series: r.series,
+        ejercicios: hechos,
+        records: r.records,
+        gymNombre: gym.nombre,
+        gymLogo: gym.logoUrl,
+        gymColor: gym.color,
+      })
       setResumen(r)
     })
   }
@@ -234,7 +250,7 @@ export function EntrenamientoVista({
 
   if (resumen) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 pb-6 text-center">
         <span className="grid size-16 place-items-center rounded-full bg-ok-soft text-ok">
           <Check className="size-8" />
         </span>
@@ -264,7 +280,8 @@ export function EntrenamientoVista({
             </ul>
           </div>
         )}
-        <Button size="lg" className="h-14 w-full max-w-xs text-lg" onClick={onTerminado}>
+        {tarjetas && <CompartirEntrenamiento datos={tarjetas} />}
+        <Button size="lg" variant={tarjetas ? "outline" : "default"} className="h-14 w-full max-w-xs text-lg" onClick={onTerminado}>
           Volver a mi perfil
         </Button>
       </div>

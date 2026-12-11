@@ -406,6 +406,7 @@ export function IngresoQR({
               onGuardar={(datos) => guardarEntrenamiento(token, vista.dispositivo, vista.pin, datos)}
               onSalir={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
               onTerminado={() => volverAlPerfil(vista)}
+              gym={{ nombre: gymNombre, logoUrl: marca.logoUrl, color: marca.color }}
             />
           </DetalleEjercicioProvider>
         )}
