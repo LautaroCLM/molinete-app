@@ -153,8 +153,8 @@ src/
   app/auth/                Enlaces de los emails y cierre de sesión
   app/(panel)/             Pantallas del panel
   lib/supabase/            Clientes: con sesión (server.ts) y administrador (admin.ts, solo servidor)
-  lib/data/                Lecturas: las pantallas solo leen desde acá
-  lib/actions/             Escrituras (acciones del servidor)
+  lib/data/                Lecturas por tema (base, socios, caja, clases, rutinas, config, reportes); las pantallas importan de "@/lib/data"
+  lib/actions/             Escrituras por tema (acciones del servidor); utilidades compartidas en comun.ts
   lib/domain/cuota.ts      Estado de la cuota (igual que calcular_vencimiento en SQL)
   types/database.ts        Tipos generados desde la base
 ```

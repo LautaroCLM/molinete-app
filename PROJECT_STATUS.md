@@ -52,6 +52,9 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 - **Mediciones corporales**: peso, % de grasa, masa muscular, perímetros (cintura, cadera, pecho, brazo, muslo) y altura, con IMC, resumen con la diferencia desde la primera medición, gráfico por medida e historial. Las carga el personal desde la ficha (las borra quien la cargó o el dueño) y el socio desde su app con su PIN (`qr_mediciones`, `qr_medicion_guardar` con tope de 10 por día, `qr_medicion_borrar` solo las suyas). Rangos validados en la base y en `src/lib/domain/mediciones.ts`; se borran al anonimizar al socio.
 - **Centro de ayuda** (botón "?" de la barra o tecla ?): panel lateral con las preguntas frecuentes de la pantalla actual, buscador en toda la ayuda y atajos de teclado. Los temas se filtran por rol (recepción no ve los de pantallas del dueño). Contenido en `src/lib/ayuda.ts`: al agregar o cambiar una función, actualizar su texto ahí.
 - **Primeros pasos** (Inicio, solo dueño): guía con 5 pasos esenciales (datos y logo, planes, socios, primer cobro, ingreso con QR) y 6 extras (avisos, clases, rutinas, productos, descuentos, Mercado Pago). El avance se deduce de los datos del gimnasio (`getPrimerosPasos`, sin tabla propia); se oculta sola al completar todo o con "Ocultar guía" (guardado en el navegador, por gimnasio).
+- **Búsqueda de socios en el servidor** (Ctrl+K, registrar llegada y cobrar): la base busca sin acentos por nombre o DNI (`buscar_socios`, con RLS) y el servidor calcula el estado; el panel ya no manda el índice de todos los socios en cada pantalla.
+- **Freno del QR por IP**: el primer ingreso con DNI lo hace el servidor (`qr_vincular` solo con la clave secreta) y pasa un hash de la IP: 10 DNIs fallidos en 10 minutos por IP; de respaldo, 200 por gimnasio. Ya no se puede trabar el QR de todo el gimnasio.
+- **Código por tema**: `src/lib/data` y `src/lib/actions` divididos en módulos (socios, caja, clases, rutinas, config…), con `index.ts` que reexporta todo.
 - **CI en GitHub Actions** (`.github/workflows/ci.yml`): typecheck, lint y tests en cada push a `main`.
 - **Tests de lógica pura** (`npm test`, runner nativo de Node con tsx, sin dependencias nuevas): cuota y vencimientos, descuentos, cumpleaños, mediciones, teléfonos y avisos de WhatsApp, redirecciones seguras e importación de socios. Archivos `*.test.ts` junto a cada módulo.
 - **Auditoría del 2026-12-11**: políticas RLS con `(select …)` (de ~41 ms a ~2 ms en 1.400 movimientos), índices para pagos, movimientos de recepción y planes, headers de seguridad (sin embeber la app en otros sitios) y redirecciones del login y de los emails solo a rutas propias.
@@ -71,11 +74,9 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 - Cobros/ventas anteriores a la migración de anulación no se pueden revertir automáticamente (sin foto del estado previo).
 - Ideas descartadas por ahora: correo propio para recuperar contraseñas, dominio propio.
 - Dominio propio (hoy `molinete-pi.vercel.app`); al cambiarlo, actualizar `site_url` en `config.toml` y aplicarlo.
-- El freno de intentos del QR es por gimnasio, no por IP.
 - Pendientes del análisis del 2026-12-02 (requieren decisión de producto):
   - Publicación desde la PC con `vercel deploy` (sube archivos locales, no el commit): conviene conectar Vercel al repo de GitHub.
   - El administrador elige la contraseña del dueño al dar el alta; no hay doble factor (decidido: no hace falta por ahora).
-  - El panel carga el índice de todos los socios (con DNI) en cada pantalla. Medido en local con 3.148 socios: ~1 MB sin comprimir (~110 KB comprimido) y ~250 ms más por pantalla (con 148 socios: 83 KB). Aceptable hasta ~2.000 socios; más allá, pasar Ctrl+K, llegada y cobro a búsqueda en el servidor. La pantalla Socios ya manda solo los campos de la tabla y los avisos de quienes tienen la cuota por vencer o vencida (3,7 MB → 2,6 MB con 3.148 socios).
 
 ## Decisiones técnicas relevantes
 - Next.js 16 (App Router, `proxy.ts`), Tailwind 4 + shadcn/ui, Recharts, zod; `cacheComponents` desactivado (todo depende de la sesión).

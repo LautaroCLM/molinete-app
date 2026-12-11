@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button"
 import { ESTILO_ESTADO, Disco } from "@/components/shared/estado-badge"
 import { usePanel } from "@/components/layout/panel-context"
 import { SocioPicker } from "@/features/socios/socio-picker"
+import { useSocioInicial } from "@/features/socios/use-buscar-socios"
+import { Skeleton } from "@/components/ui/skeleton"
 import { registrarAsistencia } from "@/lib/actions"
 import { ESTADOS_CUOTA } from "@/lib/labels"
 import { dni, fecha, pesos } from "@/lib/format"
@@ -17,16 +19,37 @@ import { cn } from "@/lib/utils"
 import type { SocioIndice } from "@/lib/data"
 
 export function LlegadaDialog() {
-  const { accion, cerrar, socios } = usePanel()
+  const { accion, cerrar } = usePanel()
   const abierto = accion?.tipo === "llegada"
-  const socioId = accion?.tipo === "llegada" ? accion.socioId : undefined
+  const socioId = abierto ? accion.socioId : undefined
+  const { socio, cargando } = useSocioInicial(socioId)
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && cerrar()}>
       <DialogContent className="gap-0 p-0 sm:max-w-lg">
-        {abierto && <Contenido key={socioId ?? "buscar"} inicial={socios.find((s) => s.id === socioId) ?? null} />}
+        {abierto &&
+          (cargando ? (
+            <Cargando titulo="Registrar llegada" />
+          ) : (
+            <Contenido key={socioId ?? "buscar"} inicial={socio} />
+          ))}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function Cargando({ titulo }: { titulo: string }) {
+  return (
+    <>
+      <DialogHeader className="px-6 pt-5 pb-4">
+        <DialogTitle className="font-display text-2xl font-semibold">{titulo}</DialogTitle>
+        <DialogDescription>Cargando los datos del socio…</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-3 px-6 pb-6" aria-busy>
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-10 w-full rounded-lg" />
+      </div>
+    </>
   )
 }
 

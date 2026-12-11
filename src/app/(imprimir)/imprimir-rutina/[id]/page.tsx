@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { LogoMarca } from "@/components/layout/logo"
-import { getIndiceSocios, getRutina, getSesion } from "@/lib/data"
+import { getRutina, getSesion, getSocioIndice } from "@/lib/data"
 import { fecha } from "@/lib/format"
 import { BotonImprimir } from "../../cartel-qr/boton-imprimir"
 
@@ -14,7 +14,7 @@ export default async function ImprimirRutinaPage({ params, searchParams }: { par
   const { socio: socioId } = await searchParams
   const [{ gym }, rutina] = await Promise.all([getSesion(), getRutina(id)])
   if (!rutina) notFound()
-  const socio = socioId ? (await getIndiceSocios()).find((s) => s.id === socioId) : undefined
+  const socio = socioId ? await getSocioIndice(socioId) : undefined
 
   return (
     <main className="min-h-svh bg-muted/40 py-8 print:bg-white print:py-0">

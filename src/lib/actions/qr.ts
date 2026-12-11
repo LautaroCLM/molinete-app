@@ -4,6 +4,7 @@
  * y traduce la respuesta a lo que se muestra en el celular del socio:
  * nombre de pila y estado de la cuota. Con el PIN del socio (perfil) devuelve además sus datos enmascarados, asistencias y pagos sin montos.
  */
+import { createHmac } from "node:crypto"
 import { format, parseISO } from "date-fns"
 import { supabaseServer } from "@/lib/supabase/server"
 import { supabaseAdmin } from "@/lib/supabase/admin"
@@ -131,11 +132,24 @@ function traducir(r: Crudo | null): ResultadoQR {
 /** Código del QR rotativo (viene en la URL de la pantalla del gimnasio); en modo cartel fijo no hace falta. */
 const codigoQR = (c?: string | null) => (c && /^[0-9a-f]{10}$/.test(c) ? c : undefined)
 
+/**
+ * Origen del pedido para frenar a quien prueba DNIs: hash de la IP (nunca la IP en claro).
+ * En Vercel, x-real-ip / x-forwarded-for los pone la plataforma. IPv6 se agrupa por /64 (una conexión
+ * hogareña tiene miles de direcciones). Con la clave secreta como sal el hash no se puede revertir.
+ */
+async function origenDelPedido(): Promise<string | undefined> {
+  const h = await headers()
+  const ip = (h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0] ?? "").trim()
+  if (!ip) return undefined
+  const clave = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip
+  return createHmac("sha256", process.env.SUPABASE_SECRET_KEY ?? "molinete").update(clave).digest("hex").slice(0, 32)
+}
+
 export async function ingresarConDni(token: string, dni: string, codigo?: string | null): Promise<ResultadoQR> {
   const limpio = dni.replace(/\D/g, "")
   if (limpio.length < 7 || limpio.length > 8) return { ok: false, codigo: "DNI", mensaje: "Ingresá tu DNI sin puntos (7 u 8 números)." }
-  const sb = await supabaseServer()
-  const { data, error } = await sb.rpc("qr_vincular", { p_token: token, p_dni: limpio, p_codigo: codigoQR(codigo) })
+  // Solo el servidor puede vincular (sabe la IP); la base frena por origen y, de respaldo, por gimnasio.
+  const { data, error } = await supabaseAdmin().rpc("qr_vincular", { p_token: token, p_dni: limpio, p_codigo: codigoQR(codigo), p_origen: await origenDelPedido() })
   if (error) return traducir(null)
   revalidatePath("/", "layout")
   return traducir(data as unknown as Crudo)

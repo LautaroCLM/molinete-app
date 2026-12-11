@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react"
-import type { SedesSesion, SocioIndice } from "@/lib/data"
+import type { SedesSesion } from "@/lib/data"
 import type { Descuento, Gym, Plan, Producto, Usuario } from "@/types/domain"
 import { puede, type Permiso } from "@/lib/permissions"
 
@@ -14,7 +14,6 @@ export type AccionRapida =
 interface PanelData {
   usuario: Usuario
   gym: Gym
-  socios: SocioIndice[]
   planes: Plan[]
   descuentos: Descuento[]
   productos: Producto[]
@@ -38,7 +37,7 @@ export function PanelProvider({ children, ...data }: PanelData & { children: Rea
   const value = useMemo<PanelContextValue>(
     () => ({ ...data, puede: (p) => puede(data.usuario.rol, p), accion, abrir, cerrar }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.usuario, data.gym, data.socios, data.planes, data.descuentos, data.productos, data.cajaAbierta, data.sedes, accion, abrir, cerrar],
+    [data.usuario, data.gym, data.planes, data.descuentos, data.productos, data.cajaAbierta, data.sedes, accion, abrir, cerrar],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

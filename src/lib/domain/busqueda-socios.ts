@@ -2,18 +2,17 @@ import { normalizar } from "@/lib/format"
 import type { SocioIndice } from "@/lib/data"
 
 /**
- * Búsqueda instantánea en memoria por nombre, apellido o DNI.
- * Con ~2.000 socios por gimnasio corre en menos de 1 ms por tecla.
- * Prioriza: DNI que empieza igual > apellido/nombre que empieza igual > contiene.
+ * Ordena los candidatos que devolvió la base (buscar_socios) para la búsqueda rápida.
+ * Prioriza: DNI que empieza igual > apellido/nombre que empieza igual > contiene; activos antes.
  */
-export function buscarSocios(indice: SocioIndice[], consulta: string, limite = 8): SocioIndice[] {
+export function ordenarBusqueda(candidatos: SocioIndice[], consulta: string, limite = 8): SocioIndice[] {
   const q = normalizar(consulta)
   if (!q) return []
   const soloNumeros = /^\d+$/.test(q)
   const palabras = q.split(/\s+/)
 
   const puntuados: [SocioIndice, number][] = []
-  for (const s of indice) {
+  for (const s of candidatos) {
     let puntaje = 0
     if (soloNumeros) {
       if (s.dni.startsWith(q)) puntaje = 3

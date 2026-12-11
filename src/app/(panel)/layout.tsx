@@ -6,13 +6,12 @@ import { BusquedaProvider } from "@/components/layout/command-search"
 import { LlegadaDialog } from "@/features/asistencias/llegada-dialog"
 import { CobroDialog } from "@/features/cobros/cobro-dialog"
 import { VentaDialog } from "@/features/inventario/venta-dialog"
-import { getCajaAbierta, getDescuentos, getIndiceSocios, getPlanes, getProductos, getSedes, getSesion, ponerPreciosAlDia } from "@/lib/data"
+import { getCajaAbierta, getDescuentos, getPlanes, getProductos, getSedes, getSesion, ponerPreciosAlDia } from "@/lib/data"
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const sesion = await getSesion()
   await ponerPreciosAlDia() // aumentos programados para hoy, antes de leer planes y productos
-  const [socios, planes, productos, caja, sedes, descuentos] = await Promise.all([
-    getIndiceSocios(),
+  const [planes, productos, caja, sedes, descuentos] = await Promise.all([
     getPlanes(),
     getProductos(),
     getCajaAbierta(sesion.usuario.id),
@@ -24,7 +23,6 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <PanelProvider
       usuario={sesion.usuario}
       gym={sesion.gym}
-      socios={socios}
       planes={planes}
       descuentos={descuentos}
       productos={productos}

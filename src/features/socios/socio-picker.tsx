@@ -1,15 +1,14 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { UserPlus } from "lucide-react"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { Button } from "@/components/ui/button"
-import { usePanel } from "@/components/layout/panel-context"
 import { dni } from "@/lib/format"
 import type { SocioIndice } from "@/lib/data"
-import { buscarSocios } from "./buscar"
+import { useBuscarSocios } from "./use-buscar-socios"
 
 /** Buscador de socios con teclado: escribir, flechas, Enter. */
 export function SocioPicker({
@@ -21,16 +20,16 @@ export function SocioPicker({
   placeholder?: string
   ayuda?: React.ReactNode
 }) {
-  const { socios } = usePanel()
   const [q, setQ] = useState("")
-  const resultados = useMemo(() => buscarSocios(socios, q, 6), [socios, q])
+  const { resultados, buscando } = useBuscarSocios(q, 6)
 
   return (
     <Command shouldFilter={false} loop className="rounded-xl! border bg-card p-0">
       <CommandInput autoFocus value={q} onValueChange={setQ} placeholder={placeholder} className="text-base" />
-      <CommandList className="max-h-80">
-        {!q && <div className="px-4 py-5 text-sm text-muted-foreground">{ayuda ?? "Tip: con el DNI es más rápido."}</div>}
-        {q && (
+      <CommandList className="max-h-80" aria-busy={buscando}>
+        {!q.trim() && <div className="px-4 py-5 text-sm text-muted-foreground">{ayuda ?? "Tip: con el DNI es más rápido."}</div>}
+        {q.trim() && buscando && resultados.length === 0 && <div className="px-4 py-5 text-sm text-muted-foreground">Buscando…</div>}
+        {q.trim() && !buscando && (
           <CommandEmpty className="flex flex-col items-center gap-3 py-6">
             <span>No encontramos a nadie con “{q}”.</span>
             <Button asChild variant="outline" size="sm">

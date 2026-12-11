@@ -14,6 +14,8 @@ import { Field, PrefijoPesos } from "@/components/shared/field"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { usePanel } from "@/components/layout/panel-context"
 import { SocioPicker } from "@/features/socios/socio-picker"
+import { useSocioInicial } from "@/features/socios/use-buscar-socios"
+import { Skeleton } from "@/components/ui/skeleton"
 import { MedioPagoSelector } from "@/features/caja/medio-pago-selector"
 import { calcularNuevoVencimiento } from "@/lib/domain/cuota"
 import { descuentoAplica, precioConDescuento, textoDescuento } from "@/lib/domain/descuentos"
@@ -25,9 +27,10 @@ import type { SocioIndice } from "@/lib/data"
 import type { MedioPago } from "@/types/domain"
 
 export function CobroDialog() {
-  const { accion, cerrar, socios } = usePanel()
+  const { accion, cerrar } = usePanel()
   const abierto = accion?.tipo === "cobro"
-  const socioId = accion?.tipo === "cobro" ? accion.socioId : undefined
+  const socioId = abierto ? accion.socioId : undefined
+  const { socio, cargando } = useSocioInicial(socioId)
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && cerrar()}>
@@ -36,7 +39,15 @@ export function CobroDialog() {
           <DialogTitle className="font-display text-2xl font-semibold">Cobrar cuota o clase</DialogTitle>
           <DialogDescription>El cobro se suma automáticamente a tu caja.</DialogDescription>
         </DialogHeader>
-        {abierto && <Contenido key={socioId ?? "buscar"} inicial={socios.find((s) => s.id === socioId) ?? null} />}
+        {abierto &&
+          (cargando ? (
+            <div className="space-y-3 px-6 pb-6" aria-busy>
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-10 w-full rounded-lg" />
+            </div>
+          ) : (
+            <Contenido key={socioId ?? "buscar"} inicial={socio} />
+          ))}
       </DialogContent>
     </Dialog>
   )

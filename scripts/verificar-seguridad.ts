@@ -138,14 +138,15 @@ async function main() {
   const tokenQR = sedeDemo.qr_token
   const malo = await anon.rpc("qr_gimnasio", { p_token: "no-existe" })
   chequeo("un QR inválido no muestra ningún gimnasio", (malo.data ?? []).length === 0)
-  const desconocido = await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "11111111" })
+  chequeo("un anónimo no puede vincular sin pasar por el servidor", !!(await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "40112908" })).error)
+  const desconocido = await admin.rpc("qr_vincular", { p_token: tokenQR, p_dni: "11111111" })
   chequeo("un DNI inexistente no revela nada", (desconocido.data as { error?: string })?.error === "NO_ENCONTRADO")
   const juan = (await admin.from("socios").select("id").eq("dni", "40112908").single()).data!
   /** Código de alta que da recepción para que el socio elija su PIN (si ya tenía PIN, se lo restablece). */
   const codigoAlta = async (socioId: string) => (await sofia.rpc("socio_codigo_alta", { p_socio: socioId })).data as string
   await admin.from("asistencias").delete().eq("socio_id", juan.id).gte("fecha", new Date(Date.now() - 4 * 3600e3).toISOString())
   const antes = (await admin.from("asistencias").select("id", { count: "exact", head: true }).eq("socio_id", juan.id)).count ?? 0
-  const vinc = (await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "40.112.908" })).data as Record<string, unknown>
+  const vinc = (await admin.rpc("qr_vincular", { p_token: tokenQR, p_dni: "40.112.908" })).data as Record<string, unknown>
   const permitidas = ["ok", "dispositivo", "nombre", "plan_tipo", "vencimiento", "clases_restantes", "dias_gracia", "ya_registrado", "hora"]
   chequeo("con DNI válido registra el ingreso", vinc?.ok === true && vinc.ya_registrado === false)
   chequeo("solo devuelve nombre de pila y datos de la cuota", Object.keys(vinc ?? {}).every((k) => permitidas.includes(k)) && !String(vinc?.nombre).includes(" "))
@@ -162,9 +163,14 @@ async function main() {
     const cruzado = (await anon.rpc("qr_ingresar", { p_token: gymOtro.qr_token, p_dispositivo: vinc.dispositivo as string })).data as { error?: string }
     chequeo("un celular de un gimnasio no sirve en otro", cruzado?.error === "DISPOSITIVO_DESCONOCIDO")
   }
-  for (let i = 0; i < 20; i++) await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: String(20000000 + i) })
-  const bloqueado = (await anon.rpc("qr_vincular", { p_token: tokenQR, p_dni: "40112908" })).data as { error?: string }
-  chequeo("frena a quien prueba muchos DNIs", bloqueado?.error === "DEMASIADOS_INTENTOS")
+  await admin.from("qr_intentos_fallidos").delete().eq("gym_id", gymDemo.id)
+  const vincularDesde = async (origen: string | undefined, dni: string) =>
+    ((await admin.rpc("qr_vincular", { p_token: tokenQR, p_dni: dni, p_origen: origen })).data as { ok?: boolean; error?: string })
+  for (let i = 0; i < 10; i++) await vincularDesde("ip-atacante", String(20000000 + i))
+  chequeo("frena a quien prueba muchos DNIs desde la misma IP", (await vincularDesde("ip-atacante", "40112908"))?.error === "DEMASIADOS_INTENTOS")
+  chequeo("los demás socios del gimnasio siguen entrando", (await vincularDesde("ip-socio", "40112908"))?.ok === true)
+  for (let i = 10; i < 20; i++) await vincularDesde(undefined, String(20000000 + i))
+  chequeo("sin IP conocida, frena por gimnasio como antes", (await vincularDesde(undefined, "40112908"))?.error === "DEMASIADOS_INTENTOS")
   await admin.from("qr_intentos_fallidos").delete().eq("gym_id", gymDemo.id)
   await admin.from("sedes").update({ qr_activo: false }).eq("gym_id", gymDemo.id)
   const pausado = (await anon.rpc("qr_ingresar", { p_token: tokenQR, p_dispositivo: vinc.dispositivo as string })).data as { error?: string }
@@ -183,7 +189,7 @@ async function main() {
   await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
   await admin.from("socio_codigos_alta").delete().eq("socio_id", juan.id)
   const tokenNuevo = nuevoQR.data as string
-  const vinc2 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+  const vinc2 = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const arg = { p_token: tokenNuevo, p_dispositivo: vinc2.dispositivo }
   type Resp = Record<string, unknown> & { ok?: boolean; error?: string }
   const llamar = async (fn: string, extra: Record<string, unknown> = {}) => (await anon.rpc(fn as never, { ...arg, ...extra } as never)).data as unknown as Resp
@@ -262,7 +268,7 @@ async function main() {
   chequeo("recepción asigna la rutina a un socio", !asig.error, asig.error?.message)
 
   // Perfil del socio: qué día le toca hoy por rotación de asistencias
-  const vinc3 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+  const vinc3 = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const arg3 = { p_token: tokenNuevo, p_dispositivo: vinc3.dispositivo }
   const perfil3 = ((await anon.rpc("qr_pin_crear" as never, { ...arg3, p_pin: "4821", p_codigo: await codigoAlta(juan.id) } as never)).data as unknown) as { ok?: boolean; rutinas?: { id: string; hoy: number; dias: { nombre: string; ejercicios: unknown[] }[] }[] }
   chequeo("el perfil trae la rutina asignada con sus días", perfil3?.ok === true && perfil3.rutinas?.[0]?.id === rutinaId && perfil3.rutinas[0].dias.length === 3 && perfil3.rutinas[0].dias[0].ejercicios.length === 1)
@@ -291,7 +297,7 @@ async function main() {
   await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
 
   console.log("\nEntrenamientos del socio")
-  const vinc5 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+  const vinc5 = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const base5 = { p_token: tokenNuevo, p_dispositivo: vinc5.dispositivo }
   type R5 = Record<string, unknown> & { ok?: boolean; error?: string; records?: string[]; id?: string; repetido?: boolean; restantes?: number; series?: number }
   const llamar5 = async (fn: string, extra: Record<string, unknown> = {}) => (await anon.rpc(fn as never, { ...base5, ...extra } as never)).data as unknown as R5
@@ -351,7 +357,7 @@ async function main() {
   await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
 
   console.log("\nProgreso de entrenamientos")
-  const vinc6 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+  const vinc6 = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const base6 = { p_token: tokenNuevo, p_dispositivo: vinc6.dispositivo }
   type R6 = Record<string, unknown> & { ok?: boolean; error?: string; racha_semanas?: number; ejercicios?: { nombre: string; puntos: { fecha: string; peso: number; e1rm: number }[] }[] }
   const llamar6 = async (fn: string, extra: Record<string, unknown> = {}) => (await anon.rpc(fn as never, { ...base6, ...extra } as never)).data as unknown as R6
@@ -507,7 +513,7 @@ async function main() {
 
   // El perfil del socio trae el video del ejercicio
   await sofia.rpc("asignar_rutina", { p_socio: juan.id, p_rutina: idsVid[0] })
-  const vinc9 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+  const vinc9 = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
   const base9 = { p_token: tokenNuevo, p_dispositivo: vinc9.dispositivo }
   await anon.rpc("qr_pin_crear" as never, { ...base9, p_pin: "4821", p_codigo: await codigoAlta(juan.id) } as never)
   const perfil9 = ((await anon.rpc("qr_perfil" as never, { ...base9, p_pin: "4821" } as never)).data as unknown) as { rutinas?: { dias: { ejercicios: { video: string }[] }[] }[] }
@@ -593,7 +599,7 @@ async function main() {
     chequeo("nadie lee las suscripciones (ni el personal, ni otro gimnasio, ni sin sesión)", ((await sofia.from("push_suscripciones").select("id")).data ?? []).length === 0 && ((await otro.from("push_suscripciones").select("id")).data ?? []).length === 0 && ((await anon.from("push_suscripciones").select("id")).data ?? []).length === 0)
     chequeo("no se escribe directo en la tabla", !!(await anon.from("push_suscripciones").insert({ gym_id: gymDemo.id, socio_id: juan.id, dispositivo: base9.p_dispositivo, endpoint: "https://x.com/1", p256dh: "B" + "A".repeat(86), auth: "x".repeat(22), qr_token: "x" })).error)
     // Otro celular del mismo socio: al desvincularlo se va su suscripción
-    const vinc2 = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+    const vinc2 = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
     await anon.rpc("qr_push_suscribir", { ...sub("4"), p_dispositivo: vinc2.dispositivo })
     await admin.from("socio_dispositivos").delete().eq("token", vinc2.dispositivo)
     chequeo("si se desvincula el celular, deja de recibir avisos", ((await admin.from("push_suscripciones").select("id").eq("endpoint", sub("4").p_endpoint)).data ?? []).length === 0)
@@ -630,8 +636,8 @@ async function main() {
   // Puede haber quedado con PIN o celulares de una prueba manual: se arranca de cero.
   await admin.from("socio_pins").delete().eq("socio_id", ana.id)
   await admin.from("socio_dispositivos").delete().eq("socio_id", ana.id)
-  const vJ = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
-  const vA = (await anon.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: ana.dni })).data as { dispositivo: string }
+  const vJ = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: "40112908" })).data as { dispositivo: string }
+  const vA = (await admin.rpc("qr_vincular", { p_token: tokenNuevo, p_dni: ana.dni })).data as { dispositivo: string }
   const bJ = { p_token: tokenNuevo, p_dispositivo: vJ.dispositivo }
   const bA = { p_token: tokenNuevo, p_dispositivo: vA.dispositivo }
   type R7 = Record<string, unknown> & { ok?: boolean; error?: string; detalle?: string; id?: string; rutinas?: { id: string; nombre: string; propia: boolean; hoy: number; dias: unknown[] }[]; ejercicios?: Record<string, unknown>[] }
@@ -875,7 +881,7 @@ async function main() {
   console.log("\nQR rotativo (pantalla del gimnasio)")
   const tokenQRr = (await tokenSede(admin, gymDemo.id)).qr_token
   type RQ = { ok?: boolean; error?: string; dispositivo?: string }
-  const vincQR = async (codigo?: string) => (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: "40112908", ...(codigo ? { p_codigo: codigo } : {}) })).data as unknown as RQ
+  const vincQR = async (codigo?: string) => (await admin.rpc("qr_vincular", { p_token: tokenQRr, p_dni: "40112908", ...(codigo ? { p_codigo: codigo } : {}) })).data as unknown as RQ
   const ingQR = async (disp: string, codigo?: string) => (await anon.rpc("qr_ingresar", { p_token: tokenQRr, p_dispositivo: disp, ...(codigo ? { p_codigo: codigo } : {}) })).data as unknown as RQ
   chequeo("recepción no puede cambiar el modo del QR", (((await sofia.from("sedes").update({ qr_modo: "pantalla" }).eq("gym_id", gymDemo.id).select("id")).data) ?? []).length === 0)
   const aPantalla = await dueno.from("sedes").update({ qr_modo: "pantalla" }).eq("gym_id", gymDemo.id).select("qr_modo")
@@ -920,7 +926,7 @@ async function main() {
   const dniBorrable = "39999911"
   await admin.from("socios").delete().eq("gym_id", gymDemo.id).eq("dni", dniBorrable)
   const borrable = (await admin.from("socios").insert({ gym_id: gymDemo.id, nombre: "Borrable", apellido: "Deprueba", dni: dniBorrable, telefono: "1155550000", email: "borrable@x.com", observaciones: "nota privada", fecha_nacimiento: "1990-05-05" }).select("id").single()).data!
-  const vincB = (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: dniBorrable })).data as unknown as RQ
+  const vincB = (await admin.rpc("qr_vincular", { p_token: tokenQRr, p_dni: dniBorrable })).data as unknown as RQ
   await admin.from("push_suscripciones").insert({ gym_id: gymDemo.id, socio_id: borrable.id, dispositivo: vincB.dispositivo!, endpoint: "https://fcm.googleapis.com/fcm/send/borrable", p256dh: "B" + "A".repeat(86), auth: "x".repeat(22), qr_token: tokenQRr })
   await admin.from("auditoria").insert({ gym_id: gymDemo.id, usuario_id: (await dueno.auth.getUser()).data.user!.id, accion: "Prueba", detalle: "Borrable Deprueba · Mensual · $ 1" })
   await admin.from("mediciones").insert({ gym_id: gymDemo.id, socio_id: borrable.id, fecha: "2026-01-01", peso: 70 })
@@ -1049,7 +1055,7 @@ async function main() {
     chequeo("recepción saca a un socio de la clase", !(await sofia.rpc("cancelar_reserva", { p_reserva: reservaJuan.id })).error)
 
     // Desde la app del socio
-    const vjC = (await anon.rpc("qr_vincular", { p_token: tokenQRr, p_dni: "40112908" })).data as unknown as RQ
+    const vjC = (await admin.rpc("qr_vincular", { p_token: tokenQRr, p_dni: "40112908" })).data as unknown as RQ
     const baseC = { p_token: tokenQRr, p_dispositivo: vjC.dispositivo!, p_pin: "4821" }
     await anon.rpc("qr_pin_crear", { ...baseC, p_codigo: await codigoAlta(juan.id) })
     type RC = { ok?: boolean; error?: string; clases?: { horario_id: string; fecha: string; ocupados: number; reservada: boolean; cupo: number }[] }
@@ -1172,7 +1178,7 @@ async function main() {
     await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
     // Sin ingresos recientes (si no, el QR no lo vuelve a contar dentro de las 3 horas).
     await admin.from("asistencias").delete().eq("socio_id", juan.id).gte("fecha", new Date(Date.now() - 4 * 3600e3).toISOString())
-    const vincS2 = (await anon.rpc("qr_vincular", { p_token: s2.qr_token, p_dni: "40112908" })).data as unknown as RQ
+    const vincS2 = (await admin.rpc("qr_vincular", { p_token: s2.qr_token, p_dni: "40112908" })).data as unknown as RQ
     const asisS2 = (await admin.from("asistencias").select("sede_id").eq("socio_id", juan.id).order("fecha", { ascending: false }).limit(1).single()).data
     chequeo("el ingreso por el QR de una sede queda en esa sede", vincS2.ok === true && asisS2?.sede_id === sede2)
     const otraSede = (await anon.rpc("qr_ingresar", { p_token: (await tokenSede(admin, gymDemo.id)).qr_token, p_dispositivo: vincS2.dispositivo ?? "00000000-0000-4000-8000-000000000000" })).data as unknown as RQ

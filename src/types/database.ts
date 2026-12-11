@@ -803,14 +803,14 @@ isOneToOne: false
                   ]
                 },"qr_intentos_fallidos": {
                   Row: {
-                    "fecha": string,"gym_id": string,"id": number
+                    "fecha": string,"gym_id": string,"id": number,"origen": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "fecha"?: string,"gym_id": string,"id"?: never
+                    "fecha"?: string,"gym_id": string,"id"?: never,"origen"?: string | null
                   }
                   Update: {
-                    "fecha"?: string,"gym_id"?: string,"id"?: never
+                    "fecha"?: string,"gym_id"?: string,"id"?: never,"origen"?: string | null
                   }
                   Relationships: [
                     {
@@ -1305,6 +1305,36 @@ isOneToOne: false
               "cantidad": number,"dow": number,"hora": number
             }[]
                            },
+"buscar_socios":
+{ Args: { "p_limite"?: number,"p_q": string }; Returns: {
+              "activo": boolean,
+"anonimizado_en": string | null,
+"apellido": string,
+"avisos_email": boolean,
+"clases_restantes": number | null,
+"congelado_desde": string | null,
+"congelado_hasta": string | null,
+"created_at": string,
+"descuento_id": string | null,
+"dni": string,
+"email": string,
+"fecha_alta": string,
+"fecha_nacimiento": string | null,
+"gym_id": string,
+"id": string,
+"nombre": string,
+"observaciones": string,
+"plan_id": string | null,
+"telefono": string,
+"ultima_asistencia": string | null,
+"vencimiento": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "socios"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "calcular_vencimiento":
 { Args: { "p_actual": string,"p_duracion": number,"p_hoy": string,"p_tipo": string,"p_venc_dia": number,"p_venc_dias": number,"p_venc_tipo": string }; Returns: string
                            },
@@ -1485,7 +1515,7 @@ isOneToOne: false
 { Args: { "p_dias"?: number,"p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_vincular":
-{ Args: { "p_codigo"?: string,"p_dni": string,"p_token": string }; Returns: Json
+{ Args: { "p_codigo"?: string,"p_dni": string,"p_origen"?: string,"p_token": string }; Returns: Json
                            },
 "quitar_de_espera":
 { Args: { "p_espera": string }; Returns: undefined

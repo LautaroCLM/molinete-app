@@ -16,7 +16,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { EstadoBadge } from "@/components/shared/estado-badge"
-import { buscarSocios } from "@/features/socios/buscar"
+import { useBuscarSocios } from "@/features/socios/use-buscar-socios"
 import { dni } from "@/lib/format"
 import { NAV } from "./nav"
 import { usePanel } from "./panel-context"
@@ -71,9 +71,9 @@ export function BusquedaProvider({ children }: { children: React.ReactNode }) {
 
 function Paleta({ cerrar }: { cerrar: () => void }) {
   const [q, setQ] = useState("")
-  const { socios, abrir, puede } = usePanel()
+  const { abrir, puede } = usePanel()
   const router = useRouter()
-  const resultados = useMemo(() => buscarSocios(socios, q, 7), [socios, q])
+  const { resultados, buscando } = useBuscarSocios(q, 7)
 
   const ir = (href: string) => {
     cerrar()
@@ -83,8 +83,8 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
   return (
     <Command shouldFilter={false} loop>
       <CommandInput value={q} onValueChange={setQ} placeholder="Nombre, apellido o DNI…" className="text-base" />
-      <CommandList className="max-h-[min(28rem,60vh)]">
-        <CommandEmpty>No encontramos socios con “{q}”. Probá con el DNI o dalo de alta.</CommandEmpty>
+      <CommandList className="max-h-[min(28rem,60vh)]" aria-busy={buscando}>
+        <CommandEmpty>{buscando ? "Buscando…" : `No encontramos socios con “${q}”. Probá con el DNI o dalo de alta.`}</CommandEmpty>
         {resultados.length > 0 && (
           <CommandGroup heading="Socios">
             {resultados.map((s) => (
