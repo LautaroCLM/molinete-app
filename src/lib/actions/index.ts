@@ -20,6 +20,7 @@ import { armarMensaje, PLANTILLA_POR_VENCER } from "@/lib/whatsapp"
 import { crearPreferencia, desconectarCuenta, mpConfigurado } from "@/lib/mercadopago"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { puede, type Permiso } from "@/lib/permissions"
+import { rutaInterna } from "@/lib/utils"
 import {
   ajusteStockSchema,
   importacionSchema,
@@ -140,7 +141,7 @@ export async function iniciarSesion(datos: unknown, volver = "/"): Promise<Resul
   const { error } = await sb.auth.signInWithPassword(r.data)
   if (error) return { ok: false, error: "El email o la contraseña no son correctos." }
   await sb.rpc("registrar_acceso")
-  redirect(volver.startsWith("/") && !volver.startsWith("//") ? volver : "/")
+  redirect(rutaInterna(volver))
 }
 
 export async function recuperarContrasena(email: string): Promise<ResultadoAccion> {
@@ -396,7 +397,6 @@ export async function quitarLogo(): Promise<ResultadoAccion> {
   return { ok: true }
 }
 
-/** Dueño y recepción: borra el PIN del perfil del socio (y cierra su sesión en los celulares). */
 // ---------- Mercado Pago ----------
 export type LinkPago = { link: string; monto: number; montoLista: number; descuento: string | null; socio: string; telefono: string; venceEn: string }
 

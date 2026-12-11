@@ -9,6 +9,22 @@ const nextConfig: NextConfig = {
   // Cache de cliente: volver a un módulo visitado hace menos de 30 s es instantáneo.
   // Las acciones (cobrar, vender, etc.) invalidan este cache al revalidar.
   experimental: { staleTimes: { dynamic: 30, static: 180 } },
+  // Headers de seguridad: nadie puede embeber la app en otro sitio (clickjacking), el navegador no adivina
+  // tipos de archivo y no se manda la ruta completa a otros sitios. La app no usa cámara, micrófono ni ubicación.
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        ],
+      },
+    ]
+  },
   turbopack: {
     rules: {
       "*.css": {

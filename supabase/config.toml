@@ -436,6 +436,11 @@ project_id = "qnlydppzwskamjytacfm"
 site_url = "https://molinete-pi.vercel.app"
 additional_redirect_urls = ["https://molinete-pi.vercel.app/**"]
 
+# Emails de Auth por hora (invitaciones y recuperación de contraseña). El valor local (2) dejaba
+# a producción con 2 por hora y devolvía 429 over_email_send_rate_limit. Gmail permite ~500 por día.
+[remotes.production.auth.rate_limit]
+email_sent = 30
+
 # Valores de la nube que no queremos cambiar al aplicar la configuración
 [remotes.production.auth.email]
 enable_confirmations = true

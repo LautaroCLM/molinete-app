@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import type { EmailOtpType } from "@supabase/supabase-js"
 import { supabaseServer } from "@/lib/supabase/server"
+import { rutaInterna } from "@/lib/utils"
 
 /** Destino de los enlaces de los emails (invitación, recuperación, confirmación de cuenta). */
 export async function GET(request: NextRequest) {
@@ -8,8 +9,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = url.searchParams.get("token_hash")
   const type = url.searchParams.get("type") as EmailOtpType | null
   const code = url.searchParams.get("code")
-  const next = url.searchParams.get("next") ?? "/"
-  const destino = next.startsWith("/") && !next.startsWith("//") ? next : "/"
+  const destino = rutaInterna(url.searchParams.get("next"))
 
   const sb = await supabaseServer()
   const { error } = tokenHash && type

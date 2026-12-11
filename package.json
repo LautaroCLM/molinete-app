@@ -14,6 +14,7 @@
     "db:reset": "npx --yes supabase db reset && npm run seed",
     "db:tipos": "npx --yes supabase gen types typescript --local > src/types/database.ts",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --conditions=react-server --test \"src/**/*.test.ts\"",
     "verificar": "tsx scripts/verificar-seguridad.ts"
   },
   "dependencies": {
