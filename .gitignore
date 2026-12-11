@@ -56,3 +56,8 @@ desktop/src-tauri/target/
 desktop/src-tauri/gen/
 # Instaladores generados (se publican con scripts/publicar-escritorio.ps1)
 public/desktop/
+
+# Video promocional (proyecto independiente en video/)
+/video/node_modules
+/video/out
+/video/.claude
