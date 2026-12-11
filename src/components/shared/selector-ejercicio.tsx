@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { CATALOGO, EQUIPOS, MUSCULOS, etiquetaEquipo, etiquetaMusculo, fotoEjercicio, type EquipoId, type MusculoId } from "@/lib/catalogo-ejercicios"
 import { claveEjercicio } from "@/lib/ejercicios-base"
+import { CreditoIlustraciones } from "@/components/shared/credito-ilustraciones"
 import { cn } from "@/lib/utils"
 
 export interface EjercicioElegido {
@@ -218,6 +219,11 @@ export function SelectorEjercicio({
               </li>
             )
           })}
+          {visibles.length > 0 && (
+            <li className="px-4 py-4 text-center">
+              <CreditoIlustraciones />
+            </li>
+          )}
         </ul>
 
         <footer className="border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

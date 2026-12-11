@@ -271,7 +271,8 @@ Al armar o editar una rutina, el personal puede activar **"Visible para todos lo
 Al armar una rutina (panel y celular del socio), "Elegir del catálogo" abre un selector con **187 ejercicios en español**, cada uno con foto (posición inicial y final), buscador, filtro por **músculo** y por **equipamiento**; se pueden elegir varios a la vez. Primero salen los de la biblioteca del gimnasio (con su video). Las rutinas muestran la foto de cada ejercicio del catálogo. Escribir el nombre a mano sigue funcionando.
 
 - Datos: `src/lib/catalogo-ejercicios.ts` (id, nombre, músculo principal, secundarios y equipamiento). Se vincula por nombre, sin cambios en la base.
-- Fotos y datos: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público). Las fotos se cargan desde el CDN jsDelivr; no ocupan lugar en la app ni en Supabase.
+- Imágenes: 122 ejercicios usan **ilustraciones con el músculo resaltado** (`public/ejercicios/*.webp`, 1,2 MB), derivadas de [Everkinetic](https://github.com/everkinetic/data) vía [open-exercise-muscles](https://github.com/ABaiMate/open-exercise-muscles), licencia **CC BY-SA 4.0**: el crédito se muestra en el selector y en el detalle del ejercicio (`credito-ilustraciones.tsx`) y está en `public/ejercicios/LICENCIA.txt`; no quitarlo. La equivalencia está en `ILUSTRACION` (`catalogo-ejercicios.ts`).
+- El resto usa las fotos de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público), desde el CDN jsDelivr. Datos de músculos y equipamiento: free-exercise-db.
 - Para sumar ejercicios: agregar una fila en el catálogo con el id (carpeta) de esa base.
 
 ### Músculos trabajados (figura del cuerpo)

@@ -1,7 +1,8 @@
 /**
  * Catálogo de ejercicios con foto, músculo y equipamiento.
  * Base: free-exercise-db (dominio público, github.com/yuhonas/free-exercise-db). Los nombres están en español.
- * Las fotos se sirven desde el CDN de GitHub (jsDelivr): no ocupan lugar en la app.
+ * Imagen: ilustración con el músculo resaltado si hay una equivalente (ver ILUSTRACION); si no, la foto de
+ * free-exercise-db desde el CDN de GitHub (jsDelivr).
  */
 export type MusculoId =
   | "pecho" | "dorsales" | "espalda_media" | "lumbares" | "trapecios" | "hombros" | "biceps" | "triceps" | "antebrazos"
@@ -53,8 +54,146 @@ export const etiquetaMusculo = (id: MusculoId) => MUSCULOS.find((m) => m.id === 
 export const etiquetaEquipo = (id: EquipoId) => EQUIPOS.find((e) => e.id === id)?.label ?? id
 
 const BASE_FOTOS = "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises"
-/** Foto del ejercicio: 0 = posición inicial, 1 = posición final. */
-export const fotoEjercicio = (id: string, n: 0 | 1 = 0) => `${BASE_FOTOS}/${encodeURIComponent(id)}/${n}.jpg`
+
+/**
+ * Ilustraciones con el músculo resaltado (public/ejercicios), para los ejercicios que tienen una equivalente.
+ * Derivadas de Everkinetic (github.com/everkinetic/data) vía open-exercise-muscles
+ * (github.com/ABaiMate/open-exercise-muscles), licencia CC BY-SA 4.0: hay que mantener el crédito.
+ * Clave: id del catálogo; valor: número de la ilustración (ek_NNNN).
+ */
+const ILUSTRACION: Record<string, number> = {
+  "Cable_Crunch": 288,
+  "Thigh_Abductor": 156,
+  "Thigh_Adductor": 157,
+  "Dumbbell_Flyes": 56,
+  "Decline_Dumbbell_Flyes": 53,
+  "Flat_Bench_Cable_Flyes": 57,
+  "Incline_Dumbbell_Flyes": 62,
+  "Incline_Cable_Flye": 60,
+  "Air_Bike": 284,
+  "Good_Morning": 101,
+  "Cable_Crossover": 48,
+  "Crunches": 291,
+  "Decline_Crunch": 292,
+  "Oblique_Crunches": 289,
+  "Dumbbell_Alternate_Bicep_Curl": 223,
+  "Spider_Curl": 245,
+  "Barbell_Curl": 211,
+  "EZ-Bar_Curl": 226,
+  "Dumbbell_Bicep_Curl": 224,
+  "Concentration_Curls": 220,
+  "Preacher_Curl": 239,
+  "Machine_Bicep_Curl": 253,
+  "Standing_Biceps_Cable_Curl": 212,
+  "High_Cable_Curls": 229,
+  "Lying_Leg_Curls": 117,
+  "Standing_Leg_Curl": 120,
+  "Seated_Leg_Curl": 119,
+  "Incline_Dumbbell_Curl": 230,
+  "Hammer_Curls": 227,
+  "Cross_Body_Hammer_Curl": 221,
+  "Cable_Hammer_Curls_-_Rope_Attachment": 216,
+  "One_Arm_Dumbbell_Preacher_Curl": 237,
+  "Machine_Preacher_Curls": 236,
+  "Zottman_Curl": 251,
+  "Pullups": 87,
+  "Chin-Up": 89,
+  "Standing_Front_Barbell_Raise_Over_Head": 7,
+  "Front_Dumbbell_Raise": 33,
+  "Front_Cable_Raise": 8,
+  "Side_Lateral_Raise": 18,
+  "Flat_Bench_Lying_Leg_Raise": 21,
+  "Bent-Knee_Hip_Raise": 287,
+  "Standing_Barbell_Calf_Raise": 281,
+  "Standing_Dumbbell_Calf_Raise": 283,
+  "Standing_Calf_Raises": 282,
+  "Seated_Calf_Raise": 279,
+  "Barbell_Shrug": 30,
+  "Dumbbell_Shrug": 5,
+  "Cable_Shrugs": 9,
+  "Dumbbell_Rear_Lunge": 129,
+  "Barbell_Lunge": 114,
+  "Dumbbell_Lunges": 115,
+  "Leg_Extensions": 142,
+  "Reverse_Grip_Triceps_Pushdown": 189,
+  "Triceps_Pushdown_-_V-Bar_Attachment": 207,
+  "Triceps_Pushdown_-_Rope_Attachment": 206,
+  "Machine_Triceps_Extension": 210,
+  "Triceps_Pushdown": 205,
+  "Standing_Overhead_Barbell_Triceps_Extension": 201,
+  "Standing_Dumbbell_Triceps_Extension": 198,
+  "Push-Up_Wide": 73,
+  "Push-Ups_With_Feet_Elevated": 75,
+  "Pushups": 77,
+  "Dumbbell_Side_Bend": 294,
+  "Bench_Dips": 162,
+  "Dip_Machine": 171,
+  "Dips_-_Triceps_Version": 172,
+  "Calf_Press_On_The_Leg_Press_Machine": 273,
+  "Wide-Grip_Lat_Pulldown": 97,
+  "V-Bar_Pulldown": 96,
+  "Underhand_Cable_Pulldowns": 93,
+  "One-Legged_Cable_Kickback": 112,
+  "Tricep_Dumbbell_Kickback": 204,
+  "Butterfly": 47,
+  "Barbell_Deadlift": 99,
+  "Romanian_Deadlift": 118,
+  "Side_Bridge": 113,
+  "Leg_Press": 127,
+  "Narrow_Stance_Leg_Press": 143,
+  "Arnold_Dumbbell_Press": 6,
+  "Close-Grip_Barbell_Bench_Press": 49,
+  "Smith_Machine_Close-Grip_Bench_Press": 195,
+  "Smith_Machine_Bench_Press": 78,
+  "Barbell_Bench_Press_-_Medium_Grip": 42,
+  "Dumbbell_Bench_Press": 55,
+  "Dumbbell_Shoulder_Press": 12,
+  "Machine_Shoulder_Military_Press": 3,
+  "Machine_Bench_Press": 66,
+  "Decline_Barbell_Bench_Press": 51,
+  "Decline_Dumbbell_Bench_Press": 52,
+  "EZ-Bar_Skullcrusher": 183,
+  "Lying_Dumbbell_Tricep_Extension": 181,
+  "Barbell_Incline_Bench_Press_-_Medium_Grip": 43,
+  "Incline_Dumbbell_Press": 61,
+  "Leverage_Incline_Chest_Press": 84,
+  "Smith_Machine_Incline_Bench_Press": 81,
+  "JM_Press": 175,
+  "Seated_Barbell_Military_Press": 4,
+  "Butt_Lift_Bridge": 109,
+  "Straight-Arm_Dumbbell_Pullover": 79,
+  "Bent-Arm_Dumbbell_Pullover": 46,
+  "Straight-Arm_Pulldown": 92,
+  "Reverse_Flyes": 32,
+  "Cable_Rear_Delt_Fly": 17,
+  "Upright_Barbell_Row": 14,
+  "Standing_Dumbbell_Upright_Row": 16,
+  "Upright_Cable_Row": 15,
+  "Bent_Over_Barbell_Row": 298,
+  "Reverse_Grip_Bent-Over_Rows": 26,
+  "Seated_Cable_Rows": 25,
+  "T-Bar_Row_with_Handle": 29,
+  "Barbell_Ab_Rollout": 285,
+  "Barbell_Full_Squat": 122,
+  "Barbell_Squat": 122,
+  "Dumbbell_Squat": 130,
+  "Smith_Machine_Squat": 124,
+  "Front_Squat_Clean_Grip": 138,
+  "Hack_Squat": 123,
+  "Barbell_Hack_Squat": 125,
+  "Wide_Stance_Barbell_Squat": 160,
+  "Barbell_Step_Ups": 134,
+  "Dumbbell_Step_Ups": 137,
+}
+
+/** ¿El ejercicio usa ilustración (con crédito) en vez de foto? */
+export const tieneIlustracion = (id: string) => id in ILUSTRACION
+
+/** Imagen del ejercicio: ilustración propia si hay; si no, foto de free-exercise-db. 0 = posición inicial, 1 = final. */
+export const fotoEjercicio = (id: string, n: 0 | 1 = 0) => {
+  const ek = ILUSTRACION[id]
+  return ek ? `/ejercicios/ek_${String(ek).padStart(4, "0")}_${n + 1}.webp` : `${BASE_FOTOS}/${encodeURIComponent(id)}/${n}.jpg`
+}
 
 export const CATALOGO: EjercicioCatalogo[] = [
   { id: "Sit-Up", nombre: "Abdominales completos", musculo: "abdominales", secundarios: [], equipo: "peso_corporal" },
