@@ -213,7 +213,7 @@ La web es una PWA instalable: no hay APK ni tienda. En Chrome para Android, entr
 
 ### App del socio (instalable desde el QR)
 
-El socio puede instalar su propio acceso: en la pantalla de bienvenida del QR aparece **"Instalar la app en este celular"**. El ícono instalado abre directo su perfil (PIN y rutina) con el nombre del gimnasio.
+El socio puede instalar su propio acceso: en la pantalla de bienvenida del QR aparece **"Instalar la app en este celular"**. El ícono instalado abre directo su perfil (PIN y rutina) con el nombre del gimnasio. Si en cambio el celular tiene instalada la app general (o abre molinete-pi.vercel.app), la pantalla de ingreso muestra **"Ver mi perfil en <gimnasio>"** una vez que ese celular entró con el QR (se recuerda en el celular: `src/lib/perfil-guardado.ts`).
 
 - La app abre con `?app=1`: **no registra asistencia**. La asistencia solo se registra al escanear el QR del gimnasio.
 - Manifest propio por QR: `src/app/q/[token]/manifest.webmanifest/route.ts`.

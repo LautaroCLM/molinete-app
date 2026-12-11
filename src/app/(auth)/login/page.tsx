@@ -1,5 +1,6 @@
 import { AuthLayout } from "../auth-layout"
 import { LoginForm } from "./login-form"
+import { AccesoSocio } from "./acceso-socio"
 
 export const metadata = { title: "Ingresar" }
 
@@ -15,6 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthLayout titulo="Ingresá a tu gimnasio" bajada="Usá el email y la contraseña de tu cuenta.">
       <LoginForm volver={volver ?? "/"} aviso={aviso ? AVISOS[aviso] : undefined} />
+      <AccesoSocio />
     </AuthLayout>
   )
 }

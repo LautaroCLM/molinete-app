@@ -9,6 +9,7 @@ import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { LogoMarca } from "@/components/layout/logo"
 import { BotonInstalarApp } from "@/components/layout/boton-instalar"
 import { toast } from "sonner"
+import { olvidarPerfil, recordarPerfil } from "@/lib/perfil-guardado"
 import { EntrenamientoVista } from "./entrenamiento"
 import { RutinaPropiaEditor } from "./rutina-propia-editor"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
@@ -74,7 +75,9 @@ function leer(gymId: string): string | null {
     return null
   }
 }
-function guardar(gymId: string, valor: string | null) {
+function guardar(gymId: string, valor: string | null, token: string, gimnasio: string) {
+  if (valor) recordarPerfil({ token, gimnasio })
+  else olvidarPerfil(token)
   try {
     if (valor) localStorage.setItem(clave(gymId), valor)
     else localStorage.removeItem(clave(gymId))
@@ -113,10 +116,10 @@ export function IngresoQR({
 
   function mostrar(r: ResultadoQR) {
     if (r.ok) {
-      guardar(gymId, r.dispositivo)
+      guardar(gymId, r.dispositivo, token, gymNombre)
       setVista({ tipo: "listo", r })
     } else if (r.codigo === "DISPOSITIVO_DESCONOCIDO") {
-      guardar(gymId, null)
+      guardar(gymId, null, token, gymNombre)
       setVista({ tipo: "dni" })
     } else if (r.codigo === "NO_ENCONTRADO" || r.codigo === "DNI" || r.codigo === "DEMASIADOS_INTENTOS") {
       setVista({ tipo: "dni", error: r.mensaje })
@@ -139,7 +142,7 @@ export function IngresoQR({
         }
         if (!e.ok) {
           if (e.codigo === "DISPOSITIVO_DESCONOCIDO") {
-            guardar(gymId, null)
+            guardar(gymId, null, token, gymNombre)
             setVista({ tipo: "sin-dispositivo" })
           } else setVista({ tipo: "error", mensaje: e.mensaje })
           return
@@ -164,7 +167,7 @@ export function IngresoQR({
 
   /** Si el celular ya no está vinculado (p. ej. el gimnasio restableció el PIN), vuelve a pedir el DNI. */
   function sesionPerdida() {
-    guardar(gymId, null)
+    guardar(gymId, null, token, gymNombre)
     setVista(modoApp ? { tipo: "sin-dispositivo" } : { tipo: "dni" })
   }
 
@@ -227,7 +230,7 @@ export function IngresoQR({
 
   function noSoyYo() {
     const disp = leer(gymId)
-    guardar(gymId, null)
+    guardar(gymId, null, token, gymNombre)
     if (disp) void desvincularDispositivo(disp)
     setVista(modoApp ? { tipo: "sin-dispositivo" } : { tipo: "dni" })
   }
