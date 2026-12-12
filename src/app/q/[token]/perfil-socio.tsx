@@ -242,6 +242,8 @@ export function PerfilVista({
   const [verProductos, setVerProductos] = useState(false)
   const [verClases, setVerClases] = useState(false)
   const [pestana, setPestana] = useState<Pestana>(leerPestana)
+  // Hacia dónde se movió la última vez (para que el contenido entre desde ese lado).
+  const [direccion, setDireccion] = useState<"der" | "izq" | null>(null)
   const e = ESTILO_ESTADO[perfil.estado]
   const ultimos30 = perfil.ultimos30
   const datos = [
@@ -254,7 +256,10 @@ export function PerfilVista({
   if (verClases && onClases && onCambiarClase && onEsperarClase)
     return <ClasesSocio onCargar={onClases} onCambiar={onCambiarClase} onEsperar={onEsperarClase} onVolver={() => setVerClases(false)} />
 
+  const indice = PESTANAS.findIndex((t) => t.id === pestana)
   const irA = (p: Pestana) => {
+    if (p === pestana) return window.scrollTo({ top: 0, behavior: "smooth" })
+    setDireccion(PESTANAS.findIndex((t) => t.id === p) > indice ? "der" : "izq")
     setPestana(p)
     guardarPestana(p)
     window.scrollTo({ top: 0 })
@@ -271,7 +276,7 @@ export function PerfilVista({
       {volver}
 
       {pestana === "inicio" && (
-        <>
+        <div key="inicio" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           {bienvenida && <p className="rounded-xl border-l-4 border-primary bg-muted/50 px-4 py-3 text-sm font-medium">{bienvenida}</p>}
 
           <div className="flex items-center gap-3">
@@ -356,7 +361,7 @@ export function PerfilVista({
                 </Button>
               </div>
             ) : (
-              <ul className="mt-3 flex flex-col gap-3">
+              <ul className="stagger mt-3 flex flex-col gap-3">
                 {perfil.entrenamientos.map((t, i) => (
                   <li key={i} className="rounded-2xl border bg-card p-4">
                     <p className="text-xs text-muted-foreground first-letter:uppercase">{fechaLarga(t.fecha)}</p>
@@ -384,18 +389,18 @@ export function PerfilVista({
               </ul>
             )}
           </section>
-        </>
+        </div>
       )}
 
       {pestana === "entrenar" && (
-        <>
+        <div key="entrenar" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">Entrenamiento</h1>
           <SeccionRutinas rutinas={perfil.rutinas} onEmpezar={onEmpezar} onCrear={onCrearRutina} onEditar={onEditarRutina} onEliminar={onEliminarRutina} pendiente={pendiente} />
-        </>
+        </div>
       )}
 
       {pestana === "perfil" && (
-        <>
+        <div key="perfil" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           <div className="flex items-center gap-4">
             <SocioAvatar id={perfil.socioId} className="size-20" />
             <div className="min-w-0">
@@ -484,12 +489,15 @@ export function PerfilVista({
               No soy {perfil.nombre}
             </button>
           )}
-        </>
+        </div>
       )}
 
       {isla}
       <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <ul className="mx-auto grid max-w-md grid-cols-3">
+        <ul className="relative mx-auto grid max-w-md grid-cols-3">
+          <li aria-hidden className="pastilla-pestana pointer-events-none absolute top-2 left-0 flex h-8 w-1/3 justify-center" style={{ transform: `translateX(${indice * 100}%)` }}>
+            <span className="h-8 w-14 rounded-full bg-primary/15" />
+          </li>
           {PESTANAS.map(({ id, etiqueta, Icono }) => {
             const activa = pestana === id
             return (
@@ -498,9 +506,9 @@ export function PerfilVista({
                   type="button"
                   onClick={() => irA(id)}
                   aria-current={activa ? "page" : undefined}
-                  className={cn("flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors", activa ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("group/pestana relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors duration-200", activa ? "text-primary" : "text-muted-foreground hover:text-foreground")}
                 >
-                  <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-colors", activa && "bg-primary/15")}>
+                  <span className={cn("grid h-8 w-14 place-items-center transition-transform duration-200 ease-(--ease-out) group-active/pestana:scale-90", activa && "icono-activo")}>
                     <Icono className="size-5" aria-hidden />
                   </span>
                   {etiqueta}
@@ -564,7 +572,7 @@ function SeccionRutinas({
               <ChevronDown className="size-4 transition-transform group-open/grupo:rotate-0 -rotate-90" aria-hidden />
               {g.titulo} ({tarjetas.length})
             </summary>
-            <ul className="mt-2 flex flex-col gap-3">
+            <ul className="stagger mt-2 flex flex-col gap-3">
               {tarjetas.map(({ r, di }) => (
                 <li key={`${r.id}-${di}`}>
                   <TarjetaRutina rutina={r} di={di} onEmpezar={onEmpezar} onEditar={onEditar} onEliminar={onEliminar} pendiente={pendiente} />
@@ -661,7 +669,7 @@ function TarjetaRutina({
       )}
 
       {verEjercicios && dia.ejercicios.length > 0 && (
-        <ol className="mt-3 flex flex-col gap-2">
+        <ol className="enter mt-3 flex flex-col gap-2">
           {dia.ejercicios.map((e, i) => (
             <li key={i} className="flex items-start gap-3 rounded-xl bg-muted/50 px-3.5 py-3">
               {ejercicioPorNombre(e.nombre) && <Miniatura id={ejercicioPorNombre(e.nombre)!.id} nombre={e.nombre} className="size-12" />}
