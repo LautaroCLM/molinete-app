@@ -44,7 +44,7 @@ interface Borrador {
 const OPCIONES_DESCANSO = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300]
 
 /** 12s · 4min 05s · 1h 12min */
-function duracionCorta(seg: number) {
+export function duracionCorta(seg: number) {
   if (seg < 60) return `${seg}s`
   const min = Math.floor(seg / 60)
   if (min < 60) return `${min}min ${String(seg % 60).padStart(2, "0")}s`
@@ -72,6 +72,23 @@ function guardarBorrador(gymId: string, socioId: string, b: Borrador | null) {
   } catch {
     // sin almacenamiento: el entrenamiento sigue, pero no se podrá retomar si se cierra la app
   }
+}
+
+/** Entrenamiento minimizado (o que quedó a medias): rutina, inicio y el primer ejercicio con series sin hacer. */
+export function entrenoEnCurso(gymId: string, socioId: string) {
+  try {
+    const crudo = localStorage.getItem(clave(gymId, socioId))
+    if (!crudo) return null
+    const b = JSON.parse(crudo) as Borrador
+    if (b.v !== 1 || Date.now() - b.inicio > VIGENCIA_BORRADOR_MS) return null
+    const actual = b.ejercicios.find((e) => e.series.some((s) => !s.hecha))?.nombre ?? b.ejercicios[b.ejercicios.length - 1]?.nombre ?? null
+    return { rutinaId: b.rutinaId, diaNombre: b.diaNombre, inicio: b.inicio, actual }
+  } catch {
+    return null
+  }
+}
+export function descartarEntreno(gymId: string, socioId: string) {
+  guardarBorrador(gymId, socioId, null)
 }
 
 /** Arma las series de cada ejercicio con lo que hizo la última vez (o lo sugerido por la rutina). */
@@ -120,6 +137,7 @@ export function EntrenamientoVista({
   bibliotecaMusculos,
   onGuardar,
   onSalir,
+  onMinimizar,
   onTerminado,
   gym,
 }: {
@@ -132,6 +150,8 @@ export function EntrenamientoVista({
   bibliotecaMusculos: MusculoPropio[]
   onGuardar: (datos: DatosEntrenamiento) => Promise<ResultadoGuardado>
   onSalir: () => void
+  /** Vuelve al perfil con el entrenamiento en curso (queda la isla flotante para retomarlo). */
+  onMinimizar: () => void
   onTerminado: () => void
   /** Nombre, logo y color del gimnasio, para las tarjetas para compartir. */
   gym: { nombre: string; logoUrl: string | null; color: string | null }
@@ -322,21 +342,9 @@ export function EntrenamientoVista({
     <div className="flex flex-1 flex-col gap-6 pb-32">
       <header className="sticky top-0 z-30 -mx-5 -mt-8 border-b bg-background/95 px-5 pt-3 backdrop-blur">
         <div className="flex min-h-12 items-center justify-between gap-3">
-          {confirmaSalir ? (
-            <div className="flex items-center gap-1 text-sm">
-              <span className="text-muted-foreground">¿Descartar?</span>
-              <button onClick={salir} className="inline-flex min-h-11 items-center px-2 font-semibold text-bad underline underline-offset-4">
-                Descartar
-              </button>
-              <button onClick={() => setConfirmaSalir(false)} className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4">
-                Seguir
-              </button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmaSalir(true)} className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-lg font-medium" aria-label="Salir del entrenamiento">
-              <ChevronDown className="size-6" /> Entreno
-            </button>
-          )}
+          <button onClick={onMinimizar} className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-lg font-medium" aria-label="Minimizar el entrenamiento">
+            <ChevronDown className="size-6" /> Entreno
+          </button>
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -526,6 +534,22 @@ export function EntrenamientoVista({
           </section>
         )
       })}
+
+      {confirmaSalir ? (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-bad/30 bg-bad-soft px-3 py-2.5 text-sm">
+          <span className="font-medium text-bad">¿Descartar este entrenamiento? No se guarda.</span>
+          <Button type="button" variant="destructive" className="h-11" onClick={salir}>
+            Descartar
+          </Button>
+          <Button type="button" variant="outline" className="h-11" onClick={() => setConfirmaSalir(false)}>
+            Seguir
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" variant="ghost" size="lg" className="h-12 text-bad hover:text-bad" onClick={() => setConfirmaSalir(true)}>
+          Descartar entrenamiento
+        </Button>
+      )}
 
       <p role="status" className="sr-only">
         {avisoFin && restante === 0 ? "Terminó el descanso. A entrenar." : ""}

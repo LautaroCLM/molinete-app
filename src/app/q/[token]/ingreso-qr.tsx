@@ -11,6 +11,7 @@ import { BotonInstalarApp } from "@/components/layout/boton-instalar"
 import { toast } from "sonner"
 import { olvidarPerfil, recordarPerfil } from "@/lib/perfil-guardado"
 import { EntrenamientoVista } from "./entrenamiento"
+import { IslaEntrenamiento } from "./isla-entrenamiento"
 import { RutinaPropiaEditor } from "./rutina-propia-editor"
 import { DetalleEjercicioProvider } from "./detalle-ejercicio"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
@@ -371,6 +372,7 @@ export function IngresoQR({
                   onDesactivar={(endpoint) => desactivarPush(token, vista.dispositivo, vista.pin, endpoint)}
                 />
               }
+              isla={<IslaEntrenamiento gymId={gymId} socioId={vista.perfil.socioId} rutinas={vista.perfil.rutinas} onAbrir={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)} />}
               pendiente={pendiente}
             />
           </DetalleEjercicioProvider>
@@ -405,6 +407,7 @@ export function IngresoQR({
               bibliotecaMusculos={vista.perfil.bibliotecaMusculos}
               onGuardar={(datos) => guardarEntrenamiento(token, vista.dispositivo, vista.pin, datos)}
               onSalir={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
+              onMinimizar={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
               onTerminado={() => volverAlPerfil(vista)}
               gym={{ nombre: gymNombre, logoUrl: marca.logoUrl, color: marca.color }}
             />

@@ -211,6 +211,7 @@ export function PerfilVista({
   onEditarRutina,
   onEliminarRutina,
   avisos,
+  isla,
   pendiente = false,
 }: {
   perfil: PerfilSocio
@@ -234,6 +235,8 @@ export function PerfilVista({
   onEliminarRutina?: (rutina: RutinaPerfil) => Promise<void>
   /** Tarjeta para activar las notificaciones push en este celular. */
   avisos?: React.ReactNode
+  /** Isla flotante del entrenamiento minimizado, arriba de la barra de pestañas. */
+  isla?: React.ReactNode
   pendiente?: boolean
 }) {
   const [verProductos, setVerProductos] = useState(false)
@@ -264,7 +267,7 @@ export function PerfilVista({
   const filaBoton = "flex min-h-14 items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-3 text-left transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-[0.98]"
 
   return (
-    <div className="flex flex-1 flex-col gap-6 pb-20">
+    <div className={cn("flex flex-1 flex-col gap-6", isla ? "pb-40" : "pb-20")}>
       {volver}
 
       {pestana === "inicio" && (
@@ -484,6 +487,7 @@ export function PerfilVista({
         </>
       )}
 
+      {isla}
       <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <ul className="mx-auto grid max-w-md grid-cols-3">
           {PESTANAS.map(({ id, etiqueta, Icono }) => {
