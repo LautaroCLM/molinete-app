@@ -39,7 +39,9 @@ export function Mediciones({
   const [cargando, setCargando] = useState(false)
   const [verHistorial, setVerHistorial] = useState(false)
   const [pendiente, start] = useTransition()
-  const conDatos = CAMPOS_MEDICION.filter((c) => mediciones.some((m) => m[c.k] !== null))
+  // En la app del socio, solo peso y altura: más simple de cargar.
+  const campos = paraSocio ? CAMPOS_MEDICION.filter((c) => c.k === "peso" || c.k === "altura") : CAMPOS_MEDICION
+  const conDatos = campos.filter((c) => mediciones.some((m) => m[c.k] !== null))
   const [elegida, setMetrica] = useState<CampoMedicion>("peso")
   const graficables = conDatos.filter((c) => c.k !== "altura")
   const metrica = graficables.some((c) => c.k === elegida) ? elegida : (graficables[0]?.k ?? "peso")
@@ -53,7 +55,7 @@ export function Mediciones({
       {mediciones.length === 0 ? (
         <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
           <Ruler className="size-5" aria-hidden />
-          {paraSocio ? "Todavía no hay mediciones. Cargá tu peso o tus medidas y seguí tu evolución." : "Todavía no tiene mediciones. Cargá peso, % de grasa o perímetros para seguir su evolución."}
+          {paraSocio ? "Todavía no hay mediciones. Cargá tu peso y tu altura y seguí tu evolución." : "Todavía no tiene mediciones. Cargá peso, % de grasa o perímetros para seguir su evolución."}
         </div>
       ) : (
         <>
@@ -131,7 +133,7 @@ export function Mediciones({
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{fmtFecha(m.fecha)}</p>
                 <p className="text-muted-foreground">
-                  {CAMPOS_MEDICION.filter((c) => m[c.k] !== null)
+                  {campos.filter((c) => m[c.k] !== null)
                     .map((c) => `${c.nombre} ${valor(m[c.k]!, c.k)}`)
                     .join(" · ")}
                 </p>
@@ -171,6 +173,7 @@ export function Mediciones({
           {cargando && (
             <FormMedicion
               alturaConocida={alturaConocida}
+              campos={paraSocio ? campos : undefined}
               onGuardar={onGuardar}
               cerrar={() => setCargando(false)}
             />
@@ -181,11 +184,22 @@ export function Mediciones({
   )
 }
 
-function FormMedicion({ alturaConocida, onGuardar, cerrar }: { alturaConocida: number | null; onGuardar: (datos: unknown) => Promise<Resultado>; cerrar: () => void }) {
+function FormMedicion({
+  alturaConocida,
+  campos: soloEstos,
+  onGuardar,
+  cerrar,
+}: {
+  alturaConocida: number | null
+  /** Campos a pedir (app del socio: peso y altura, siempre editable). */
+  campos?: readonly (typeof CAMPOS_MEDICION)[number][]
+  onGuardar: (datos: unknown) => Promise<Resultado>
+  cerrar: () => void
+}) {
   const [datos, setDatos] = useState<Record<string, string>>({ fecha: format(new Date(), "yyyy-MM-dd"), notas: "" })
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [pendiente, start] = useTransition()
-  const campos = CAMPOS_MEDICION.filter((c) => c.k !== "altura" || alturaConocida === null)
+  const campos = soloEstos ?? CAMPOS_MEDICION.filter((c) => c.k !== "altura" || alturaConocida === null)
 
   return (
     <form
@@ -224,7 +238,7 @@ function FormMedicion({ alturaConocida, onGuardar, cerrar }: { alturaConocida: n
           </Field>
         ))}
       </div>
-      {alturaConocida !== null && <p className="-mt-2 text-xs text-muted-foreground">La altura ya está cargada ({num(alturaConocida)} cm): se usa para el IMC.</p>}
+      {!soloEstos && alturaConocida !== null && <p className="-mt-2 text-xs text-muted-foreground">La altura ya está cargada ({num(alturaConocida)} cm): se usa para el IMC.</p>}
       <Field label="Notas (opcional)" htmlFor="med-notas" error={errores.notas}>
         <Input id="med-notas" value={datos.notas} maxLength={300} onChange={(e) => setDatos((d) => ({ ...d, notas: e.target.value }))} placeholder="Ej.: en ayunas, con balanza del gimnasio" />
       </Field>

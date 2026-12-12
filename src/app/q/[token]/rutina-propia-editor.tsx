@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { ArrowDown, ArrowUp, Dumbbell, LayoutGrid, Plus, Trash2 } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { SelectorEjercicio, type EjercicioElegido } from "@/components/shared/selector-ejercicio"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,7 +27,6 @@ interface DiaForm {
 
 const uid = () => crypto.randomUUID()
 const vacio = (): EjercicioForm => ({ key: uid(), nombre: "", series: "", repeticiones: "", descanso: "", nota: "", video: "" })
-const LETRAS = "ABCDEFGHIJKLMN"
 
 function mover<T>(lista: T[], i: number, dir: -1 | 1): T[] {
   const j = i + dir
@@ -85,8 +85,9 @@ export function RutinaPropiaEditor({
     const limpio = {
       nombre,
       descripcion: "",
+      // Una rutina de un solo día es un entrenamiento: el día se llama como la rutina.
       dias: dias.map((d) => ({
-        nombre: d.nombre,
+        nombre: dias.length === 1 ? nombre.trim().slice(0, 60) || d.nombre : d.nombre,
         ejercicios: d.ejercicios
           .filter((e) => e.nombre.trim() || e.series.trim() || e.repeticiones.trim() || e.descanso.trim() || e.nota.trim())
           .map(({ nombre: n, series, repeticiones, descanso, nota, video }) => ({ nombre: n, series, repeticiones, descanso, nota, video })),
@@ -146,14 +147,14 @@ export function RutinaPropiaEditor({
 
       {!vacia && dias.map((dia, di) => (
         <section key={dia.key} className="rounded-2xl border bg-card p-4">
-          <div className="flex items-center gap-2">
+          {dias.length > 1 && <div className="flex items-center gap-2">
             <Input aria-label={`Nombre del día ${di + 1}`} value={dia.nombre} onChange={(e) => cambiarDia(di, { nombre: e.target.value })} placeholder="Ej.: Día A · Pecho" maxLength={60} className="h-11 font-semibold" />
             <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Quitar el día" disabled={dias.length === 1} onClick={() => setDias((ds) => ds.filter((_, i) => i !== di))}>
               <Trash2 />
             </Button>
-          </div>
+          </div>}
 
-          <div className="mt-3 flex flex-col gap-3">
+          <div className={cn("flex flex-col gap-3", dias.length > 1 && "mt-3")}>
             {dia.ejercicios.map((ej, ei) => (
               <div key={ej.key} className="rounded-xl bg-muted/40 p-3">
                 <Input
@@ -199,10 +200,6 @@ export function RutinaPropiaEditor({
           </div>
         </section>
       ))}
-
-      {!vacia && <Button type="button" size="lg" variant="outline" className="self-start" disabled={dias.length >= 14} onClick={() => setDias((ds) => [...ds, { key: uid(), nombre: `Día ${LETRAS[ds.length] ?? ds.length + 1}`, ejercicios: [vacio()] }])}>
-        <Plus /> Agregar día
-      </Button>}
 
       {selector !== null && <SelectorEjercicio biblioteca={biblioteca} onAgregar={(el) => agregarElegidos(selector, el)} onCerrar={() => setSelector(null)} />}
 

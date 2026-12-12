@@ -124,6 +124,8 @@ export function EntrenamientoVista({
   gym: { nombre: string; logoUrl: string | null; color: string | null }
 }) {
   const dia = rutina.dias[diaIdx]
+  // Con un solo día se muestra el nombre de la rutina; con varios, el del día.
+  const titulo = rutina.dias.length > 1 ? dia.nombre : rutina.nombre || dia.nombre
   const [inicial] = useState(() => {
     const b = leerBorrador(gymId, socioId, rutina.id, dia.nombre)
     return b ?? { v: 1 as const, clienteId: crypto.randomUUID(), rutinaId: rutina.id, diaNombre: dia.nombre, inicio: Date.now(), ejercicios: armarEjercicios(rutina, diaIdx, historial) }
@@ -229,7 +231,7 @@ export function EntrenamientoVista({
       guardarBorrador(gymId, socioId, null)
       saltarDescanso()
       setTarjetas({
-        diaNombre: dia.nombre,
+        diaNombre: titulo,
         duracionSeg: Math.round((Date.now() - inicial.inicio) / 1000),
         volumen: r.volumen,
         series: r.series,
@@ -256,7 +258,7 @@ export function EntrenamientoVista({
         </span>
         <div>
           <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight">¡Entrenamiento guardado!</h1>
-          <p className="mt-2 text-muted-foreground">{dia.nombre}</p>
+          <p className="mt-2 text-muted-foreground">{titulo}</p>
         </div>
         <dl className="grid w-full max-w-xs grid-cols-2 gap-3">
           <div className="rounded-xl border bg-card px-4 py-3">
@@ -328,7 +330,7 @@ export function EntrenamientoVista({
       )}
 
       <div>
-        <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">{dia.nombre}</h1>
+        <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">{titulo}</h1>
         <p className="text-sm text-muted-foreground">{rutina.nombre}</p>
       </div>
 

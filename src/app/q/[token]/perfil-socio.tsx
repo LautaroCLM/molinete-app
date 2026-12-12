@@ -2,8 +2,9 @@
 
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, ClipboardList, Ellipsis, ListChecks, CreditCard, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -509,32 +510,8 @@ export function PerfilVista({
   )
 }
 
-/** Rutinas del socio: arranca en el día que le toca hoy y puede mirar cualquier otro. */
-function SeccionRutinas(props: {
-  rutinas: RutinaPerfil[]
-  onEmpezar?: (rutina: RutinaPerfil, diaIdx: number) => void
-  onCrear?: () => void
-  onEditar?: (rutina: RutinaPerfil) => void
-  onEliminar?: (rutina: RutinaPerfil) => Promise<void>
-  pendiente: boolean
-}) {
-  if (props.rutinas.length > 0) return <RutinasConDatos {...props} />
-  return (
-    <section className="rounded-2xl border bg-card p-5">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <Dumbbell className="size-4 text-primary" /> Tu rutina
-      </h2>
-      <p className="mt-2 text-sm text-muted-foreground">Todavía no tenés una rutina. Armá la tuya o pedile una a tu entrenador.</p>
-      {props.onCrear && (
-        <Button type="button" className="mt-4 w-full" size="lg" onClick={props.onCrear} disabled={props.pendiente}>
-          <Plus className="size-5" /> Crear mi rutina
-        </Button>
-      )}
-    </section>
-  )
-}
-
-function RutinasConDatos({
+/** Pestaña Entrenamiento: tarjetas de rutinas agrupadas, cada una con "Empezar rutina". */
+function SeccionRutinas({
   rutinas,
   onEmpezar,
   onCrear,
@@ -549,65 +526,128 @@ function RutinasConDatos({
   onEliminar?: (rutina: RutinaPerfil) => Promise<void>
   pendiente: boolean
 }) {
-  const [confirmando, setConfirmando] = useState(false)
-  const propias = rutinas.filter((r) => r.propia).length
-  const [ri, setRi] = useState(0)
-  const rutina = rutinas[ri] ?? rutinas[0]
-  // Día elegido por rutina: sin elegir, el que le toca hoy.
-  const [elegidos, setElegidos] = useState<Record<string, number>>({})
-  const di = Math.min(elegidos[rutina.id] ?? rutina.hoy, Math.max(rutina.dias.length - 1, 0))
-  const dia = rutina.dias[di]
-  const esHoy = di === rutina.hoy
+  const propias = rutinas.filter((r) => r.propia)
+  const grupos = [
+    { titulo: "Mis rutinas", lista: propias },
+    { titulo: "De tu entrenador", lista: rutinas.filter((r) => !r.propia && !r.del_gimnasio) },
+    { titulo: "Del gimnasio", lista: rutinas.filter((r) => r.del_gimnasio) },
+  ].filter((g) => g.lista.length > 0)
 
   return (
-    <section className="rounded-2xl border bg-card p-5">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <Dumbbell className="size-4 text-primary" /> Tu rutina
+    <section aria-labelledby="titulo-rutinas" className="flex flex-col gap-4">
+      <h2 id="titulo-rutinas" className="text-xl font-semibold">
+        Rutinas
       </h2>
+      {onCrear && (
+        <Button type="button" variant="outline" size="lg" className="h-14 justify-start gap-3 rounded-2xl bg-card text-base" onClick={onCrear} disabled={pendiente || propias.length >= 10}>
+          <ClipboardList className="size-5" /> Nueva rutina
+        </Button>
+      )}
 
-      {(rutinas.length > 1 || rutinas.some((r) => r.propia || r.del_gimnasio)) && (
-        <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Tus rutinas">
-          {rutinas.map((r, i) => (
-            <button
-              key={r.id}
-              role="tab"
-              aria-selected={i === ri}
-              onClick={() => {
-                setRi(i)
-                setConfirmando(false)
-              }}
-              className={cn("min-h-10 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors", i === ri ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
-            >
-              {r.nombre}
-              {r.propia && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[0.65rem] font-bold text-muted-foreground">MÍA</span>}
-              {r.del_gimnasio && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[0.65rem] font-bold text-muted-foreground">GIMNASIO</span>}
-            </button>
-          ))}
+      {grupos.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-5 py-8 text-center">
+          <Dumbbell className="size-8 text-muted-foreground" aria-hidden />
+          <p className="text-sm text-muted-foreground">Todavía no tenés rutinas. Armá la tuya o pedile una a tu entrenador.</p>
         </div>
       )}
 
-      <div className="mt-3 flex items-start justify-between gap-2">
+      {grupos.map((g) => {
+        // Cada día de una rutina es una tarjeta: el socio elige cuál hacer, sin rotación.
+        const tarjetas = g.lista.flatMap((r) => r.dias.map((_, di) => ({ r, di })))
+        return (
+          <details key={g.titulo} open className="group/grupo">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted-foreground [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="size-4 transition-transform group-open/grupo:rotate-0 -rotate-90" aria-hidden />
+              {g.titulo} ({tarjetas.length})
+            </summary>
+            <ul className="mt-2 flex flex-col gap-3">
+              {tarjetas.map(({ r, di }) => (
+                <li key={`${r.id}-${di}`}>
+                  <TarjetaRutina rutina={r} di={di} onEmpezar={onEmpezar} onEditar={onEditar} onEliminar={onEliminar} pendiente={pendiente} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      })}
+    </section>
+  )
+}
+
+function TarjetaRutina({
+  rutina,
+  di,
+  onEmpezar,
+  onEditar,
+  onEliminar,
+  pendiente,
+}: {
+  rutina: RutinaPerfil
+  di: number
+  onEmpezar?: (rutina: RutinaPerfil, diaIdx: number) => void
+  onEditar?: (rutina: RutinaPerfil) => void
+  onEliminar?: (rutina: RutinaPerfil) => Promise<void>
+  pendiente: boolean
+}) {
+  const [verEjercicios, setVerEjercicios] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
+  const dia = rutina.dias[di]
+  const varios = rutina.dias.length > 1
+  const titulo = varios ? dia.nombre || `Día ${di + 1}` : rutina.nombre
+  const editable = rutina.propia && (onEditar || onEliminar)
+
+  return (
+    <article className="rounded-2xl border bg-card p-4">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium">{rutina.nombre}</p>
-          {rutina.descripcion && <p className="text-sm text-muted-foreground">{rutina.descripcion}</p>}
-          {rutina.propia && <p className="mt-0.5 text-xs text-muted-foreground">Armada por vos. Solo la ves vos.</p>}
-          {rutina.del_gimnasio && <p className="mt-0.5 text-xs text-muted-foreground">Rutina del gimnasio, para todos los socios.</p>}
+          {varios && <p className="truncate text-xs text-muted-foreground">{rutina.nombre}</p>}
+          <h3 className="truncate text-lg font-semibold">{titulo}</h3>
         </div>
-        {rutina.propia && onEditar && (
-          <div className="flex shrink-0 items-center gap-1">
-            <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Editar mi rutina" onClick={() => onEditar(rutina)}>
-              <Pencil />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="-mt-1 -mr-1 size-10 shrink-0" aria-label={`Opciones de ${titulo}`}>
+              <Ellipsis className="size-5" />
             </Button>
-            <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Eliminar mi rutina" onClick={() => setConfirmando(true)}>
-              <Trash2 />
-            </Button>
-          </div>
-        )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setVerEjercicios((v) => !v)}>
+              <ListChecks /> {verEjercicios ? "Ocultar ejercicios" : "Ver ejercicios"}
+            </DropdownMenuItem>
+            {editable && onEditar && (
+              <DropdownMenuItem onSelect={() => onEditar(rutina)}>
+                <Pencil /> Editar
+              </DropdownMenuItem>
+            )}
+            {editable && onEliminar && (
+              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmando(true)}>
+                <Trash2 /> Eliminar
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      {confirmando && rutina.propia && onEliminar && (
+
+      {dia.ejercicios.length === 0 ? (
+        <p className="mt-1 text-sm text-muted-foreground">Todavía no tiene ejercicios cargados.</p>
+      ) : (
+        <button type="button" onClick={() => setVerEjercicios((v) => !v)} aria-expanded={verEjercicios} className="mt-1 line-clamp-2 text-left text-sm text-muted-foreground">
+          {dia.ejercicios.map((e) => e.nombre).join(", ")}
+        </button>
+      )}
+
+      {confirmando && onEliminar && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-bad/30 bg-bad-soft px-3 py-2.5 text-sm">
           <span className="flex-1 font-medium text-bad">¿Eliminar “{rutina.nombre}”? No se puede deshacer.</span>
-          <Button type="button" size="lg" variant="destructive" disabled={pendiente} onClick={async () => { await onEliminar(rutina); setConfirmando(false) }}>
+          <Button
+            type="button"
+            size="lg"
+            variant="destructive"
+            disabled={pendiente}
+            onClick={async () => {
+              await onEliminar(rutina)
+              setConfirmando(false)
+            }}
+          >
             Eliminar
           </Button>
           <Button type="button" size="lg" variant="outline" onClick={() => setConfirmando(false)}>
@@ -616,69 +656,35 @@ function RutinasConDatos({
         </div>
       )}
 
-      {rutina.dias.length > 0 && dia ? (
-        <>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Hoy te toca: <strong className="text-foreground">{rutina.dias[rutina.hoy]?.nombre}</strong>
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Días de la rutina">
-            {rutina.dias.map((d, i) => (
-              <button
-                key={i}
-                role="tab"
-                aria-selected={i === di}
-                onClick={() => setElegidos((e) => ({ ...e, [rutina.id]: i }))}
-                className={cn("min-h-10 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors", i === di ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
-              >
-                {d.nombre}
-                {i === rutina.hoy && <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[0.65rem] font-bold text-primary-foreground">HOY</span>}
-              </button>
-            ))}
-          </div>
-
-          <p className="mt-4 text-sm font-semibold">
-            {dia.nombre}
-            {!esHoy && <span className="ml-2 font-normal text-muted-foreground">(no es el de hoy)</span>}
-          </p>
-          {dia.ejercicios.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">Este día todavía no tiene ejercicios cargados.</p>
-          ) : (
-            <ol className="mt-2 flex flex-col gap-2">
-              {dia.ejercicios.map((e, i) => (
-                <li key={i} className="flex items-start gap-3 rounded-xl bg-muted/50 px-3.5 py-3">
-                  {ejercicioPorNombre(e.nombre) && <Miniatura id={ejercicioPorNombre(e.nombre)!.id} nombre={e.nombre} className="size-12" />}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      <span className="mr-2 text-muted-foreground tabular-nums">{i + 1}.</span>
-                      <NombreEjercicio nombre={e.nombre} />
-                    </p>
-                    {(e.series || e.repeticiones || e.descanso) && (
-                      <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
-                        {[e.series && `${e.series} series`, e.repeticiones && `${e.repeticiones} reps`, e.descanso && `descanso ${e.descanso}`].filter(Boolean).join(" · ")}
-                      </p>
-                    )}
-                    {e.nota && <p className="mt-1 text-sm">{e.nota}</p>}
-                    {e.video && <BotonVideo url={e.video} nombre={e.nombre} className="mt-2" />}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-          {onEmpezar && dia.ejercicios.length > 0 && (
-            <Button size="lg" className="mt-4 h-14 w-full text-lg" onClick={() => onEmpezar(rutina, di)} disabled={pendiente}>
-              <Play className="size-5" /> {pendiente ? "Abriendo…" : esHoy ? "Empezar entrenamiento" : "Entrenar este día"}
-            </Button>
-          )}
-        </>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Esta rutina todavía no tiene días cargados.</p>
+      {verEjercicios && dia.ejercicios.length > 0 && (
+        <ol className="mt-3 flex flex-col gap-2">
+          {dia.ejercicios.map((e, i) => (
+            <li key={i} className="flex items-start gap-3 rounded-xl bg-muted/50 px-3.5 py-3">
+              {ejercicioPorNombre(e.nombre) && <Miniatura id={ejercicioPorNombre(e.nombre)!.id} nombre={e.nombre} className="size-12" />}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">
+                  <span className="mr-2 text-muted-foreground tabular-nums">{i + 1}.</span>
+                  <NombreEjercicio nombre={e.nombre} />
+                </p>
+                {(e.series || e.repeticiones || e.descanso) && (
+                  <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
+                    {[e.series && `${e.series} series`, e.repeticiones && `${e.repeticiones} reps`, e.descanso && `descanso ${e.descanso}`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                {e.nota && <p className="mt-1 text-sm">{e.nota}</p>}
+                {e.video && <BotonVideo url={e.video} nombre={e.nombre} className="mt-2" />}
+              </div>
+            </li>
+          ))}
+        </ol>
       )}
-      {onCrear && propias < 10 && (
-        <Button type="button" size="lg" variant="outline" className="mt-4 w-full" onClick={onCrear} disabled={pendiente}>
-          <Plus className="size-4" /> Crear mi propia rutina
+
+      {onEmpezar && dia.ejercicios.length > 0 && (
+        <Button size="lg" className="mt-4 h-12 w-full text-base" onClick={() => onEmpezar(rutina, di)} disabled={pendiente}>
+          {pendiente ? "Abriendo…" : "Empezar rutina"}
         </Button>
       )}
-    </section>
+    </article>
   )
 }
 
