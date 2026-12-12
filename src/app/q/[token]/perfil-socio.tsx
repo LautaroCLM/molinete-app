@@ -3,11 +3,11 @@
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Snowflake, Store, Trash2, Trophy } from "lucide-react"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronRight, CreditCard, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, Play, Plus, ShieldCheck, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
-import { fecha, num } from "@/lib/format"
+import { fecha, fechaLarga, num } from "@/lib/format"
 import type { PerfilSocio, ProgresoEjercicio, ResultadoMiProgreso, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
@@ -164,6 +164,31 @@ function Tecla({ children, onClick, disabled, etiqueta }: { children: React.Reac
 }
 
 /** Perfil del socio: su estado, constancia, pagos (sin montos) y sus datos enmascarados. */
+type Pestana = "inicio" | "entrenar" | "perfil"
+const PESTANAS: { id: Pestana; etiqueta: string; Icono: typeof House }[] = [
+  { id: "inicio", etiqueta: "Inicio", Icono: House },
+  { id: "entrenar", etiqueta: "Entrenamiento", Icono: Dumbbell },
+  { id: "perfil", etiqueta: "Perfil", Icono: UserRound },
+]
+const CLAVE_PESTANA = "molinete:pestana-perfil"
+
+// La pestaña se recuerda mientras dure la sesión: al volver de editar una rutina o de entrenar, sigue donde estaba.
+function leerPestana(): Pestana {
+  try {
+    const p = sessionStorage.getItem(CLAVE_PESTANA)
+    return p === "entrenar" || p === "perfil" ? p : "inicio"
+  } catch {
+    return "inicio"
+  }
+}
+function guardarPestana(p: Pestana) {
+  try {
+    sessionStorage.setItem(CLAVE_PESTANA, p)
+  } catch {
+    // Sin almacenamiento: no pasa nada.
+  }
+}
+
 export function PerfilVista({
   perfil,
   bienvenida,
@@ -212,6 +237,7 @@ export function PerfilVista({
 }) {
   const [verProductos, setVerProductos] = useState(false)
   const [verClases, setVerClases] = useState(false)
+  const [pestana, setPestana] = useState<Pestana>(leerPestana)
   const e = ESTILO_ESTADO[perfil.estado]
   const ultimos30 = perfil.ultimos30
   const datos = [
@@ -224,187 +250,261 @@ export function PerfilVista({
   if (verClases && onClases && onCambiarClase && onEsperarClase)
     return <ClasesSocio onCargar={onClases} onCambiar={onCambiarClase} onEsperar={onEsperarClase} onVolver={() => setVerClases(false)} />
 
+  const irA = (p: Pestana) => {
+    setPestana(p)
+    guardarPestana(p)
+    window.scrollTo({ top: 0 })
+  }
+  const volver = (
+    <button onClick={onVolver} className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start pr-3 text-sm text-muted-foreground hover:text-foreground">
+      <ArrowLeft className="size-4" /> {etiquetaVolver}
+    </button>
+  )
+  const filaBoton = "flex min-h-14 items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-3 text-left transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-[0.98]"
+
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <button onClick={onVolver} className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start pr-3 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {etiquetaVolver}
-      </button>
+    <div className="flex flex-1 flex-col gap-6 pb-20">
+      {volver}
 
-      {bienvenida && <p className="rounded-xl border-l-4 border-primary bg-muted/50 px-4 py-3 text-sm font-medium">{bienvenida}</p>}
+      {pestana === "inicio" && (
+        <>
+          {bienvenida && <p className="rounded-xl border-l-4 border-primary bg-muted/50 px-4 py-3 text-sm font-medium">{bienvenida}</p>}
 
-      <div className="flex items-center gap-4">
-        <SocioAvatar id={perfil.socioId} className="size-20" />
-        <div className="min-w-0">
-          <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">
-            {perfil.nombre} {perfil.apellido}
-          </h1>
-          <p className="text-muted-foreground">
-            {perfil.plan ?? "Sin plan"}
-            {perfil.fechaAlta && ` · socio desde el ${fecha(perfil.fechaAlta)}`}
-          </p>
-          {perfil.rachaSemanas > 0 && (
-            <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn">
-              <Flame className="size-3.5" /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
+          <div className="flex items-center gap-3">
+            <SocioAvatar id={perfil.socioId} className="size-12" />
+            <div className="min-w-0">
+              <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">Hola, {perfil.nombre.split(" ")[0]}</h1>
+              {perfil.rachaSemanas > 0 && (
+                <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-warn">
+                  <Flame className="size-4" /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {perfil.cumpleHoy && (
+            <p className="flex items-center gap-3 rounded-2xl bg-ok-soft px-4 py-3 font-semibold text-ok">
+              <Cake className="size-6 shrink-0" aria-hidden /> ¡Feliz cumpleaños, {perfil.nombre.split(" ")[0]}! Que tengas un gran día.
             </p>
           )}
-        </div>
-      </div>
+          <section className={cn("rounded-2xl p-5", e.fondo)}>
+            <div className="flex items-start justify-between gap-4">
+              <p className={cn("num-display text-4xl", e.texto)}>{perfil.titulo}</p>
+              <Disco estado={perfil.estado} className="size-8 border-[8px]" />
+            </div>
+            <p className={cn("mt-2 font-medium", e.texto)}>{perfil.detalle}</p>
+            {perfil.vencimiento && perfil.estado !== "por_clase" && (
+              <p className="mt-3 border-t border-current/10 pt-3 text-sm text-muted-foreground">
+                {perfil.estado === "vencido" || perfil.estado === "en_gracia" ? "Venció" : "Vence"} el{" "}
+                <strong className="text-foreground">{fecha(perfil.vencimiento)}</strong>
+              </p>
+            )}
+            {perfil.congelada && (
+              <p className="mt-2 flex items-center gap-2 text-sm font-medium text-clase">
+                <Snowflake className="size-4" /> {perfil.congelada}. Si venís antes, se descongela sola.
+              </p>
+            )}
+          </section>
+          {perfil.recordatorio && <p className="rounded-xl border-2 border-dashed px-4 py-3 text-center font-semibold">{perfil.recordatorio}</p>}
+          {onPagar && <BotonPagar onPagar={onPagar} />}
 
-      {perfil.cumpleHoy && (
-        <p className="flex items-center gap-3 rounded-2xl bg-ok-soft px-4 py-3 font-semibold text-ok">
-          <Cake className="size-6 shrink-0" aria-hidden /> ¡Feliz cumpleaños, {perfil.nombre.split(" ")[0]}! Que tengas un gran día.
-        </p>
-      )}
-      <section className={cn("rounded-2xl p-5", e.fondo)}>
-        <div className="flex items-start justify-between gap-4">
-          <p className={cn("num-display text-4xl", e.texto)}>{perfil.titulo}</p>
-          <Disco estado={perfil.estado} className="size-8 border-[8px]" />
-        </div>
-        <p className={cn("mt-2 font-medium", e.texto)}>{perfil.detalle}</p>
-        {perfil.vencimiento && perfil.estado !== "por_clase" && (
-          <p className="mt-3 border-t border-current/10 pt-3 text-sm text-muted-foreground">
-            {perfil.estado === "vencido" || perfil.estado === "en_gracia" ? "Venció" : "Vence"} el{" "}
-            <strong className="text-foreground">{fecha(perfil.vencimiento)}</strong>
-          </p>
-        )}
-        {perfil.congelada && (
-          <p className="mt-2 flex items-center gap-2 text-sm font-medium text-clase">
-            <Snowflake className="size-4" /> {perfil.congelada}. Si venís antes, se descongela sola.
-          </p>
-        )}
-      </section>
-      {perfil.recordatorio && <p className="rounded-xl border-2 border-dashed px-4 py-3 text-center font-semibold">{perfil.recordatorio}</p>}
-      {onPagar && <BotonPagar onPagar={onPagar} />}
-
-      {onClases && (
-        <button
-          onClick={() => setVerClases(true)}
-          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-3 text-left transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-[0.98]"
-        >
-          <span className="flex items-center gap-3">
-            <CalendarClock className="size-5 text-primary" />
-            <span>
-              <span className="block font-semibold">Clases</span>
-              <span className="text-sm text-muted-foreground">Reservá tu lugar en las clases de la semana</span>
-            </span>
-          </span>
-          <ChevronRight className="size-5 text-muted-foreground" />
-        </button>
-      )}
-
-      {onProductos && (
-        <button
-          onClick={() => setVerProductos(true)}
-          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-3 text-left transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-[0.98]"
-        >
-          <span className="flex items-center gap-3">
-            <Store className="size-5 text-primary" />
-            <span>
-              <span className="block font-semibold">Productos</span>
-              <span className="text-sm text-muted-foreground">Mirá los precios de la heladera y el mostrador</span>
-            </span>
-          </span>
-          <ChevronRight className="size-5 text-muted-foreground" />
-        </button>
-      )}
-
-      {avisos}
-
-      {onMiProgreso && <MiProgreso onCargar={onMiProgreso} rachaActual={perfil.rachaSemanas} />}
-
-      {mediciones && <MedicionesApp acciones={mediciones} />}
-
-      {(perfil.rutinas.length > 0 || onCrearRutina) && (
-        <SeccionRutinas rutinas={perfil.rutinas} onEmpezar={onEmpezar} onCrear={onCrearRutina} onEditar={onEditarRutina} onEliminar={onEliminarRutina} pendiente={pendiente} />
-      )}
-
-      {perfil.entrenamientos.length > 0 && (
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="font-semibold">Tus entrenamientos</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {perfil.entrenamientos30 === 0 ? "Ninguno en los últimos 30 días." : `${perfil.entrenamientos30} ${perfil.entrenamientos30 === 1 ? "registrado" : "registrados"} en los últimos 30 días.`}
-          </p>
-          <ul className="mt-2 divide-y">
-            {perfil.entrenamientos.slice(0, 5).map((t, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{t.dia || "Entrenamiento"}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {fecha(t.fecha)} · {t.series} {t.series === 1 ? "serie" : "series"}
-                    {t.volumen > 0 && ` · ${num(t.volumen)} kg`}
-                  </span>
-                </span>
-                {t.records > 0 && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">
-                    <Trophy className="size-3" /> {t.records}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {onProgreso && <SeccionProgreso onProgreso={onProgreso} />}
-          {onRecords && <SeccionRecords onRecords={onRecords} />}
-          {onMusculos && <SeccionMusculos onMusculos={onMusculos} propios={perfil.bibliotecaMusculos} />}
-        </section>
-      )}
-
-      <section className="rounded-2xl border bg-card p-5">
-        <h2 className="font-semibold">Tus asistencias</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          {ultimos30 === 0 ? "No viniste en los últimos 30 días." : `${ultimos30} ${ultimos30 === 1 ? "vez" : "veces"} en los últimos 30 días.`}
-        </p>
-        <div className="mt-4">
-          <CalendarioAsistencias fechas={perfil.asistencias} />
-        </div>
-      </section>
-
-      <section className="rounded-2xl border bg-card p-5">
-        <h2 className="font-semibold">Tus pagos</h2>
-        {perfil.pagos.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Todavía no hay pagos registrados.</p>
-        ) : (
-          <ul className="mt-2 divide-y">
-            {perfil.pagos.map((p, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+          {onClases && (
+            <button onClick={() => setVerClases(true)} className={filaBoton}>
+              <span className="flex items-center gap-3">
+                <CalendarClock className="size-5 text-primary" />
                 <span>
-                  <span className="block font-medium">{p.plan ?? "Pago"}</span>
-                  <span className="text-xs text-muted-foreground">{fecha(p.fecha)}</span>
+                  <span className="block font-semibold">Clases</span>
+                  <span className="text-sm text-muted-foreground">Reservá tu lugar en las clases de la semana</span>
                 </span>
-                {p.hasta && <span className="text-right text-xs text-muted-foreground">Cubre hasta el {fecha(p.hasta)}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" />
+            </button>
+          )}
 
-      {datos.length > 0 && (
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="font-semibold">Tus datos</h2>
-          <dl className="mt-2 flex flex-col gap-2.5 text-sm">
-            {datos.map((d) => (
-              <div key={d.etiqueta} className="flex items-center gap-3">
-                <dt className="flex w-28 shrink-0 items-center gap-3 text-muted-foreground">
-                  {d.icono}
-                  {d.etiqueta}
-                </dt>
-                <dd className="font-medium tabular-nums">{d.valor}</dd>
+          {onProductos && (
+            <button onClick={() => setVerProductos(true)} className={filaBoton}>
+              <span className="flex items-center gap-3">
+                <Store className="size-5 text-primary" />
+                <span>
+                  <span className="block font-semibold">Productos</span>
+                  <span className="text-sm text-muted-foreground">Mirá los precios de la heladera y el mostrador</span>
+                </span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" />
+            </button>
+          )}
+
+          {avisos}
+
+          <section aria-labelledby="ultimos-entrenamientos">
+            <h2 id="ultimos-entrenamientos" className="font-semibold">
+              Tus últimos entrenamientos
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {perfil.entrenamientos30 === 0 ? "Ninguno en los últimos 30 días." : `${perfil.entrenamientos30} ${perfil.entrenamientos30 === 1 ? "registrado" : "registrados"} en los últimos 30 días.`}
+            </p>
+            {perfil.entrenamientos.length === 0 ? (
+              <div className="mt-3 flex flex-col items-center gap-3 rounded-2xl border border-dashed px-5 py-8 text-center">
+                <Dumbbell className="size-8 text-muted-foreground" aria-hidden />
+                <p className="text-sm text-muted-foreground">Cuando termines un entrenamiento lo vas a ver acá.</p>
+                <Button type="button" variant="outline" onClick={() => irA("entrenar")}>
+                  Ir a mis rutinas
+                </Button>
               </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Por tu seguridad se muestran ocultos en parte. Para corregirlos o pedir que se borren, hablá con recepción.{" "}
-            <a href="/privacidad" target="_blank" className="underline underline-offset-4">
-              Política de privacidad
-            </a>
-          </p>
-        </section>
+            ) : (
+              <ul className="mt-3 flex flex-col gap-3">
+                {perfil.entrenamientos.map((t, i) => (
+                  <li key={i} className="rounded-2xl border bg-card p-4">
+                    <p className="text-xs text-muted-foreground first-letter:uppercase">{fechaLarga(t.fecha)}</p>
+                    <p className="mt-0.5 truncate text-lg font-semibold">{t.dia || "Entrenamiento"}</p>
+                    {t.rutina && t.rutina !== t.dia && <p className="truncate text-sm text-muted-foreground">{t.rutina}</p>}
+                    <dl className="mt-3 grid grid-cols-3 gap-2">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Series</dt>
+                        <dd className="num-display text-xl">{num(t.series)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Volumen</dt>
+                        <dd className="num-display text-xl">{t.volumen > 0 ? `${num(Math.round(t.volumen))} kg` : "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Récords</dt>
+                        <dd className="num-display flex items-center gap-1 text-xl">
+                          {t.records > 0 && <Trophy className="size-4 text-warn" aria-hidden />}
+                          {num(t.records)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
 
-      {onNoSoyYo && (
-        <button onClick={onNoSoyYo} className="pb-2 text-center text-sm text-muted-foreground underline underline-offset-4">
-          No soy {perfil.nombre}
-        </button>
+      {pestana === "entrenar" && (
+        <>
+          <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">Entrenamiento</h1>
+          <SeccionRutinas rutinas={perfil.rutinas} onEmpezar={onEmpezar} onCrear={onCrearRutina} onEditar={onEditarRutina} onEliminar={onEliminarRutina} pendiente={pendiente} />
+        </>
       )}
+
+      {pestana === "perfil" && (
+        <>
+          <div className="flex items-center gap-4">
+            <SocioAvatar id={perfil.socioId} className="size-20" />
+            <div className="min-w-0">
+              <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">
+                {perfil.nombre} {perfil.apellido}
+              </h1>
+              <p className="text-muted-foreground">
+                {perfil.plan ?? "Sin plan"}
+                {perfil.fechaAlta && ` · socio desde el ${fecha(perfil.fechaAlta)}`}
+              </p>
+              {perfil.rachaSemanas > 0 && (
+                <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn">
+                  <Flame className="size-3.5" /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {onMiProgreso && <MiProgreso onCargar={onMiProgreso} rachaActual={perfil.rachaSemanas} />}
+
+          {perfil.entrenamientos.length > 0 && (onProgreso || onRecords || onMusculos) && (
+            <section className="rounded-2xl border bg-card p-5">
+              <h2 className="font-semibold">Tus estadísticas</h2>
+              {onProgreso && <SeccionProgreso onProgreso={onProgreso} />}
+              {onRecords && <SeccionRecords onRecords={onRecords} />}
+              {onMusculos && <SeccionMusculos onMusculos={onMusculos} propios={perfil.bibliotecaMusculos} />}
+            </section>
+          )}
+
+          {mediciones && <MedicionesApp acciones={mediciones} />}
+
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-semibold">Tus asistencias</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {ultimos30 === 0 ? "No viniste en los últimos 30 días." : `${ultimos30} ${ultimos30 === 1 ? "vez" : "veces"} en los últimos 30 días.`}
+            </p>
+            <div className="mt-4">
+              <CalendarioAsistencias fechas={perfil.asistencias} />
+            </div>
+          </section>
+
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-semibold">Tus pagos</h2>
+            {perfil.pagos.length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">Todavía no hay pagos registrados.</p>
+            ) : (
+              <ul className="mt-2 divide-y">
+                {perfil.pagos.map((p, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span>
+                      <span className="block font-medium">{p.plan ?? "Pago"}</span>
+                      <span className="text-xs text-muted-foreground">{fecha(p.fecha)}</span>
+                    </span>
+                    {p.hasta && <span className="text-right text-xs text-muted-foreground">Cubre hasta el {fecha(p.hasta)}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {datos.length > 0 && (
+            <section className="rounded-2xl border bg-card p-5">
+              <h2 className="font-semibold">Tus datos</h2>
+              <dl className="mt-2 flex flex-col gap-2.5 text-sm">
+                {datos.map((d) => (
+                  <div key={d.etiqueta} className="flex items-center gap-3">
+                    <dt className="flex w-28 shrink-0 items-center gap-3 text-muted-foreground">
+                      {d.icono}
+                      {d.etiqueta}
+                    </dt>
+                    <dd className="font-medium tabular-nums">{d.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Por tu seguridad se muestran ocultos en parte. Para corregirlos o pedir que se borren, hablá con recepción.{" "}
+                <a href="/privacidad" target="_blank" className="underline underline-offset-4">
+                  Política de privacidad
+                </a>
+              </p>
+            </section>
+          )}
+
+          {onNoSoyYo && (
+            <button onClick={onNoSoyYo} className="pb-2 text-center text-sm text-muted-foreground underline underline-offset-4">
+              No soy {perfil.nombre}
+            </button>
+          )}
+        </>
+      )}
+
+      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <ul className="mx-auto grid max-w-md grid-cols-3">
+          {PESTANAS.map(({ id, etiqueta, Icono }) => {
+            const activa = pestana === id
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => irA(id)}
+                  aria-current={activa ? "page" : undefined}
+                  className={cn("flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors", activa ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+                >
+                  <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-colors", activa && "bg-primary/15")}>
+                    <Icono className="size-5" aria-hidden />
+                  </span>
+                  {etiqueta}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
     </div>
   )
 }

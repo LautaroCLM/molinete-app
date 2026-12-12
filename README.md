@@ -224,7 +224,9 @@ El socio puede instalar su propio acceso: en la pantalla de bienvenida del QR ap
 
 ### Registro de entrenamientos (socio)
 
-Desde su perfil (con PIN), en "Tu rutina" el socio toca **Empezar entrenamiento**: anota peso y repeticiones por serie (precargados con lo que hizo la última vez), marca cada serie con ✓ y arranca un temporizador de descanso (según el descanso de la rutina; −15 s / +15 s / Saltar). Al terminar se guarda y se anuncian los **récords** (mejor 1RM estimado de Epley por ejercicio; la primera vez no cuenta). Si cierra la app a mitad, retoma donde estaba (borrador local de hasta 8 h). El perfil lista sus últimos entrenamientos.
+El perfil del socio (con PIN) tiene una barra abajo con tres pestañas: **Inicio** (estado de la cuota, clases, productos y sus últimos entrenamientos), **Entrenamiento** (sus rutinas y crear una) y **Perfil** (progreso, estadísticas, mediciones, asistencias, pagos y datos). La pestaña elegida se recuerda durante la sesión.
+
+Desde la pestaña Entrenamiento, en "Tu rutina" el socio toca **Empezar entrenamiento**: anota peso y repeticiones por serie (precargados con lo que hizo la última vez), marca cada serie con ✓ y arranca un temporizador de descanso (según el descanso de la rutina; −15 s / +15 s / Saltar). Al terminar se guarda y se anuncian los **récords** (mejor 1RM estimado de Epley por ejercicio; la primera vez no cuenta). Si cierra la app a mitad, retoma donde estaba (borrador local de hasta 8 h). El perfil lista sus últimos entrenamientos.
 
 **Tarjetas para compartir:** al terminar se generan imágenes en formato historia (1080×1920): resumen (duración, kg levantados, series y ejercicios), cada récord nuevo (hasta 3) y el mayor peso del día, con el logo del gimnasio, su color y el de Molinete. Se comparten directo (Instagram, WhatsApp; Web Share API) o se descargan. Se dibujan en el celular con canvas (`tarjetas-compartir.tsx`), sin servidor ni librerías.
 
