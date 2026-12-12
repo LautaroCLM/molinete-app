@@ -4,7 +4,7 @@ import { NombreEjercicio } from "./detalle-ejercicio"
 import { CompartirEntrenamiento, type DatosTarjetas } from "./tarjetas-compartir"
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { useEffect, useRef, useState, useTransition } from "react"
-import { AlarmClock, Check, ChevronDown, EllipsisVertical, Minus, NotebookPen, Plus, Timer, Trophy } from "lucide-react"
+import { AlarmClock, ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardList, Dumbbell, MapPin, EllipsisVertical, Minus, NotebookPen, Plus, Timer, Trophy } from "lucide-react"
 import { FiguraMini, FiguraMusculos } from "@/components/shared/figura-musculos"
 import { Miniatura } from "@/components/shared/selector-ejercicio"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -13,7 +13,7 @@ import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { aNumero, cantidadSeries, e1rm, reloj, repsSugeridas, segundosDescanso } from "@/lib/entrenamiento"
-import { num } from "@/lib/format"
+import { fechaCorta, hora, num } from "@/lib/format"
 import type { DatosEntrenamiento, Historial, ResultadoGuardado, RutinaPerfil } from "@/lib/actions/qr"
 import { cn } from "@/lib/utils"
 
@@ -170,6 +170,7 @@ export function EntrenamientoVista({
   const [confirmaSalir, setConfirmaSalir] = useState(false)
   const [resumen, setResumen] = useState<Extract<ResultadoGuardado, { ok: true }> | null>(null)
   const [tarjetas, setTarjetas] = useState<DatosTarjetas | null>(null)
+  const [revision, setRevision] = useState<{ fin: number; hechos: DatosEntrenamiento["ejercicios"]; series: number; volumen: number } | null>(null)
   const [pendiente, start] = useTransition()
 
   // Reloj general y descanso entre series
@@ -243,8 +244,8 @@ export function EntrenamientoVista({
     setEjercicios((es) => es.map((e, i) => (i === ei && e.series.length > 1 ? { ...e, series: e.series.slice(0, -1) } : e)))
   }
 
-  function terminar() {
-    const hechos = ejercicios
+  function seriesHechasDe() {
+    return ejercicios
       .map((e) => ({
         nombre: e.nombre,
         series: e.series
@@ -252,7 +253,23 @@ export function EntrenamientoVista({
           .map((s) => ({ peso: aNumero(s.peso), reps: aNumero(s.reps) !== null ? Math.round(aNumero(s.reps)!) : null })),
       }))
       .filter((e) => e.series.length > 0)
+  }
+
+  /** "Terminar": pasa a la pantalla Guardar entreno (todavía no guarda). */
+  function terminar() {
+    const hechos = seriesHechasDe()
     if (hechos.length === 0) return setError("Marcá con ✓ al menos una serie que hayas hecho.")
+    setError(undefined)
+    saltarDescanso()
+    const series = hechos.reduce((n, e) => n + e.series.length, 0)
+    const volumen = hechos.reduce((v, e) => v + e.series.reduce((x, s) => x + (s.peso ?? 0) * (s.reps ?? 0), 0), 0)
+    setRevision({ fin: Date.now(), hechos, series, volumen })
+    window.scrollTo({ top: 0 })
+  }
+
+  function guardar() {
+    if (!revision) return
+    const { hechos, fin } = revision
     setError(undefined)
     start(async () => {
       const r = await onGuardar({
@@ -268,7 +285,7 @@ export function EntrenamientoVista({
       saltarDescanso()
       setTarjetas({
         diaNombre: titulo,
-        duracionSeg: Math.round((Date.now() - inicial.inicio) / 1000),
+        duracionSeg: Math.round((fin - inicial.inicio) / 1000),
         volumen: r.volumen,
         series: r.series,
         ejercicios: hechos,
@@ -278,6 +295,7 @@ export function EntrenamientoVista({
         gymColor: gym.color,
       })
       setResumen(r)
+      window.scrollTo({ top: 0 })
     })
   }
 
@@ -288,40 +306,90 @@ export function EntrenamientoVista({
 
   if (resumen) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 pb-6 text-center">
-        <span className="grid size-16 place-items-center rounded-full bg-ok-soft text-ok">
-          <Check className="size-8" />
-        </span>
+      <div className="flex flex-1 flex-col items-center gap-6 pb-6 text-center">
         <div>
-          <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight">¡Entrenamiento guardado!</h1>
-          <p className="mt-2 text-muted-foreground">{titulo}</p>
+          <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight">¡Bien hecho!</h1>
+          <p className="mt-1 text-muted-foreground">
+            {resumen.records.length > 0
+              ? `${resumen.records.length === 1 ? "Batiste 1 récord" : `Batiste ${resumen.records.length} récords`} en ${titulo}`
+              : `Guardaste ${titulo}: ${num(resumen.series)} ${resumen.series === 1 ? "serie" : "series"} y ${num(Math.round(resumen.volumen))} kg`}
+          </p>
         </div>
-        <dl className="grid w-full max-w-xs grid-cols-2 gap-3">
-          <div className="rounded-xl border bg-card px-4 py-3">
-            <dd className="num-display text-3xl">{num(resumen.series)}</dd>
-            <dt className="text-xs text-muted-foreground">series</dt>
+        {tarjetas && <CompartirEntrenamiento datos={tarjetas} />}
+        <Button size="lg" className="mt-auto h-14 w-full text-lg" onClick={onTerminado}>
+          Listo
+        </Button>
+      </div>
+    )
+  }
+
+  if (revision) {
+    return (
+      <div className="flex flex-1 flex-col gap-5 pb-6">
+        <header className="sticky top-0 z-30 -mx-5 -mt-8 grid grid-cols-[3rem_1fr_auto] items-center gap-2 border-b bg-background/95 px-5 py-3 backdrop-blur">
+          <Button type="button" variant="ghost" size="icon" className="-ml-2 size-11" aria-label="Volver al entrenamiento" onClick={() => setRevision(null)} disabled={pendiente}>
+            <ArrowLeft className="size-6" />
+          </Button>
+          <h1 className="text-center font-semibold">Guardar entreno</h1>
+          <Button type="button" className="h-11 px-5 text-base" onClick={guardar} disabled={pendiente}>
+            {pendiente ? "Guardando…" : "Guardar"}
+          </Button>
+        </header>
+
+        <h2 className="font-display text-3xl leading-tight font-semibold tracking-tight">{titulo}</h2>
+        {error && (
+          <p role="alert" className="rounded-xl bg-bad-soft px-4 py-3 text-sm font-medium text-bad">
+            {error}
+          </p>
+        )}
+
+        <dl className="grid grid-cols-3 gap-2 border-y py-4">
+          <div>
+            <dt className="text-xs text-muted-foreground">Duración</dt>
+            <dd className="num-display text-xl text-primary tabular-nums">{duracionCorta(Math.floor((revision.fin - inicial.inicio) / 1000))}</dd>
           </div>
-          <div className="rounded-xl border bg-card px-4 py-3">
-            <dd className="num-display text-3xl">{num(Math.round(resumen.volumen))}</dd>
-            <dt className="text-xs text-muted-foreground">kg de volumen</dt>
+          <div>
+            <dt className="text-xs text-muted-foreground">Volumen</dt>
+            <dd className="num-display text-xl tabular-nums">{num(Math.round(revision.volumen))} kg</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Series</dt>
+            <dd className="num-display text-xl tabular-nums">{num(revision.series)}</dd>
           </div>
         </dl>
-        {resumen.records.length > 0 && (
-          <div className="w-full max-w-xs rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-left">
-            <p className="flex items-center gap-2 font-semibold text-warn">
-              <Trophy className="size-4" /> {resumen.records.length === 1 ? "¡Nuevo récord!" : "¡Nuevos récords!"}
-            </p>
-            <ul className="mt-1 text-sm">
-              {resumen.records.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
+
+        <dl className="divide-y">
+          {[
+            { icono: <CalendarDays className="size-5" />, etiqueta: "Fecha", valor: `${fechaCorta(new Date(inicial.inicio))}, ${hora(new Date(inicial.inicio))}` },
+            { icono: <MapPin className="size-5" />, etiqueta: "Gimnasio", valor: gym.nombre },
+            { icono: <ClipboardList className="size-5" />, etiqueta: "Rutina", valor: rutina.nombre },
+            { icono: <Dumbbell className="size-5" />, etiqueta: "Ejercicios", valor: num(revision.hechos.length) },
+          ].map((f) => (
+            <div key={f.etiqueta} className="flex min-h-14 items-center gap-3">
+              <dt className="flex items-center gap-3">
+                {f.icono}
+                {f.etiqueta}
+              </dt>
+              <dd className="ml-auto truncate text-right text-muted-foreground">{f.valor}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {confirmaSalir ? (
+          <div role="alert" className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-bad/30 bg-bad-soft px-3 py-2.5 text-sm">
+            <span className="font-medium text-bad">¿Descartar este entrenamiento? No se guarda.</span>
+            <Button type="button" variant="destructive" className="h-11" onClick={salir}>
+              Descartar
+            </Button>
+            <Button type="button" variant="outline" className="h-11" onClick={() => setConfirmaSalir(false)}>
+              Seguir
+            </Button>
           </div>
+        ) : (
+          <button type="button" onClick={() => setConfirmaSalir(true)} className="min-h-11 font-medium text-bad">
+            Descartar entreno
+          </button>
         )}
-        {tarjetas && <CompartirEntrenamiento datos={tarjetas} />}
-        <Button size="lg" variant={tarjetas ? "outline" : "default"} className="h-14 w-full max-w-xs text-lg" onClick={onTerminado}>
-          Volver a mi perfil
-        </Button>
       </div>
     )
   }

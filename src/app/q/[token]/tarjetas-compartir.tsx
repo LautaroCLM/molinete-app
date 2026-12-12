@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Download, Share2 } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Camera, Copy, Download, Share2 } from "lucide-react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
 import { COLOR_RE } from "@/lib/color"
 import { e1rm } from "@/lib/entrenamiento"
 import { fecha, num } from "@/lib/format"
@@ -310,10 +309,11 @@ interface Generada {
   url: string
 }
 
-/** Pantalla final: elegir una tarjeta y compartirla (Instagram, WhatsApp…) o descargarla. */
+/** Carrusel de tarjetas y opciones para compartir (historias, más, copiar texto, descargar). */
 export function CompartirEntrenamiento({ datos }: { datos: DatosTarjetas }) {
   const [generadas, setGeneradas] = useState<Generada[] | null>(null)
   const [elegida, setElegida] = useState(0)
+  const pista = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let vivo = true
@@ -338,14 +338,35 @@ export function CompartirEntrenamiento({ datos }: { datos: DatosTarjetas }) {
 
   if (generadas === null)
     return (
-      <div className="w-full max-w-xs" aria-busy="true" aria-label="Preparando las tarjetas para compartir">
-        <div className="shimmer mx-auto aspect-[9/16] w-40 rounded-xl" />
+      <div className="w-full" aria-busy="true" aria-label="Preparando las tarjetas para compartir">
+        <div className="shimmer mx-auto aspect-[1080/1000] w-[85%] rounded-3xl" />
       </div>
     )
   if (generadas.length === 0) return null
 
   const actual = generadas[Math.min(elegida, generadas.length - 1)]
   const archivo = () => new File([actual.blob], `molinete-${actual.tarjeta.clave.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`, { type: "image/png" })
+
+  // La tarjeta elegida es la que quedó centrada en el carrusel.
+  function alDesplazar() {
+    const el = pista.current
+    if (!el) return
+    const i = Math.round(el.scrollLeft / (el.scrollWidth / generadas!.length))
+    if (i !== elegida) setElegida(Math.max(0, Math.min(generadas!.length - 1, i)))
+  }
+  function irA(i: number) {
+    const cont = pista.current
+    const el = cont?.children[i] as HTMLElement | undefined
+    if (!cont || !el) return
+    const destino = el.offsetLeft - (cont.clientWidth - el.clientWidth) / 2
+    const suave = !matchMedia("(prefers-reduced-motion: reduce)").matches
+    cont.scrollTo({ left: destino, behavior: suave ? "smooth" : "auto" })
+    // Respaldo: si el navegador no animó el desplazamiento, salta directo.
+    setTimeout(() => {
+      if (Math.abs(cont.scrollLeft - destino) > 4) cont.scrollLeft = destino
+    }, 450)
+    setElegida(i)
+  }
 
   async function compartir() {
     const f = archivo()
@@ -366,35 +387,69 @@ export function CompartirEntrenamiento({ datos }: { datos: DatosTarjetas }) {
     a.download = archivo().name
     a.click()
   }
+  async function copiarTexto() {
+    try {
+      await navigator.clipboard.writeText(textoResumen(datos))
+      toast.success("Resumen copiado.")
+    } catch {
+      toast.error("No se pudo copiar.")
+    }
+  }
+
+  const opciones = [
+    { etiqueta: "Historias", icono: <Camera className="size-6" />, accion: compartir, destacada: true },
+    { etiqueta: "Más", icono: <Share2 className="size-6" />, accion: compartir },
+    { etiqueta: "Copiar texto", icono: <Copy className="size-6" />, accion: copiarTexto },
+    { etiqueta: "Descargar", icono: <Download className="size-6" />, accion: descargar },
+  ]
 
   return (
-    <section className="w-full max-w-sm text-left" aria-label="Compartir tu entrenamiento">
-      <h2 className="text-center font-semibold">Compartilo en tus historias</h2>
-      <div className="mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-2" role="radiogroup" aria-label="Elegí una tarjeta">
+    <section className="w-full" aria-label="Compartir tu entrenamiento">
+      <div ref={pista} onScroll={alDesplazar} className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7.5%] pb-1 [scrollbar-width:none]" aria-label="Tarjetas para compartir">
         {generadas.map((g, i) => (
-          <button
-            key={g.tarjeta.clave}
-            type="button"
-            role="radio"
-            aria-checked={i === elegida}
-            aria-label={g.tarjeta.etiqueta}
-            onClick={() => setElegida(i)}
-            className={cn("shrink-0 snap-center overflow-hidden rounded-xl border-2 transition-colors", i === elegida ? "border-primary" : "border-transparent opacity-70")}
-          >
+          <div key={g.tarjeta.clave} className="w-[85%] shrink-0 snap-center overflow-hidden rounded-3xl" aria-hidden={i !== elegida}>
+            {/* La imagen es una historia de 1080×1920: se muestra recortada a la tarjeta del centro. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={g.url} alt="" className="aspect-[9/16] w-36 object-cover" />
+            <img src={g.url} alt={g.tarjeta.etiqueta} className="aspect-[1080/1000] w-full object-cover" />
+          </div>
+        ))}
+      </div>
+      {generadas.length > 1 && (
+        <div className="mt-3 flex justify-center gap-1" role="group" aria-label="Elegí una tarjeta">
+          {generadas.map((g, i) => (
+            <button key={g.tarjeta.clave} type="button" onClick={() => irA(i)} aria-label={g.tarjeta.etiqueta} aria-current={i === elegida} className="grid size-6 place-items-center">
+              <span className={cn("size-2 rounded-full transition-colors", i === elegida ? "bg-primary" : "bg-muted-foreground/40")} />
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 text-center font-medium">Compartí tu entreno</p>
+      <div className="mt-3 flex justify-center gap-4">
+        {opciones.map((o) => (
+          <button key={o.etiqueta} type="button" onClick={o.accion} className="flex w-16 flex-col items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              className={cn(
+                "grid size-14 place-items-center rounded-full transition-transform duration-150 ease-(--ease-out) active:scale-95",
+                o.destacada ? "bg-[linear-gradient(45deg,#f9a825,#e91e63,#8e24aa)] text-white" : "bg-muted text-foreground",
+              )}
+            >
+              {o.icono}
+            </span>
+            {o.etiqueta}
           </button>
         ))}
       </div>
-      <p className="mt-1 text-center text-sm text-muted-foreground">{actual.tarjeta.etiqueta}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button type="button" size="lg" className="h-12" onClick={compartir}>
-          <Share2 /> Compartir
-        </Button>
-        <Button type="button" size="lg" variant="outline" className="h-12" onClick={descargar}>
-          <Download /> Descargar
-        </Button>
-      </div>
     </section>
   )
+}
+
+/** Texto para pegar en un chat: rutina, duración, volumen, series y récords. */
+function textoResumen(d: DatosTarjetas) {
+  const lineas = [
+    `${d.diaNombre || "Entrenamiento"} 💪`,
+    `⏱ ${duracion(d.duracionSeg)} · 🏋️ ${num(Math.round(d.volumen))} kg · ${num(d.series)} ${d.series === 1 ? "serie" : "series"}`,
+    ...d.records.map((r) => `🏆 Récord en ${r}`),
+    `${d.gymNombre} · Molinete`,
+  ]
+  return lineas.join("\n")
 }
