@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/layout/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
 import { RegistroPWA } from "@/components/layout/registro-pwa"
+import { SplashApp } from "@/components/layout/splash-app"
 import "./globals.css"
 
 const barlow = Barlow({
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <SplashApp />
         <ThemeProvider>
           <TooltipProvider delayDuration={300}>
             {children}
