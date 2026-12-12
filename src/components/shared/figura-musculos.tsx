@@ -24,6 +24,17 @@ function Silueta({ poligonos, valores, max, titulo }: { poligonos: PoligonoCuerp
   )
 }
 
+/** Las dos siluetas chiquitas, sin lista: para la barra del entrenamiento. */
+export function FiguraMini({ valores }: { valores: SeriesPorMusculo }) {
+  const max = Math.max(0, ...Object.values(valores).map((v) => v ?? 0))
+  return (
+    <span className="grid grid-cols-2 gap-0.5" aria-hidden>
+      <Silueta poligonos={CUERPO_FRENTE} valores={valores} max={max} titulo="" />
+      <Silueta poligonos={CUERPO_ESPALDA} valores={valores} max={max} titulo="" />
+    </span>
+  )
+}
+
 /** Cuerpo de frente y de espalda con los músculos pintados según las series, y la lista ordenada. */
 export function FiguraMusculos({ valores, sinMusculo = 0 }: { valores: SeriesPorMusculo; sinMusculo?: number }) {
   const filas = MUSCULOS.map((m) => ({ ...m, v: valores[m.id] ?? 0 }))

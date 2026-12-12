@@ -4,13 +4,16 @@ import { NombreEjercicio } from "./detalle-ejercicio"
 import { CompartirEntrenamiento, type DatosTarjetas } from "./tarjetas-compartir"
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { useEffect, useRef, useState, useTransition } from "react"
-import { Check, Minus, PersonStanding, Plus, Trophy } from "lucide-react"
-import { FiguraMusculos } from "@/components/shared/figura-musculos"
+import { AlarmClock, Check, ChevronDown, EllipsisVertical, Minus, NotebookPen, Plus, Timer, Trophy } from "lucide-react"
+import { FiguraMini, FiguraMusculos } from "@/components/shared/figura-musculos"
+import { Miniatura } from "@/components/shared/selector-ejercicio"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { ejercicioPorNombre } from "@/lib/catalogo-ejercicios"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { aNumero, cantidadSeries, e1rm, reloj, repsSugeridas, segundosDescanso } from "@/lib/entrenamiento"
-import { fecha, num } from "@/lib/format"
+import { num } from "@/lib/format"
 import type { DatosEntrenamiento, Historial, ResultadoGuardado, RutinaPerfil } from "@/lib/actions/qr"
 import { cn } from "@/lib/utils"
 
@@ -36,6 +39,16 @@ interface Borrador {
   diaNombre: string
   inicio: number
   ejercicios: EjercicioForm[]
+}
+
+const OPCIONES_DESCANSO = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300]
+
+/** 12s · 4min 05s · 1h 12min */
+function duracionCorta(seg: number) {
+  if (seg < 60) return `${seg}s`
+  const min = Math.floor(seg / 60)
+  if (min < 60) return `${min}min ${String(seg % 60).padStart(2, "0")}s`
+  return `${Math.floor(min / 60)}h ${min % 60}min`
 }
 
 const clave = (gymId: string, socioId: string) => `molinete:entreno:${gymId}:${socioId}`
@@ -132,6 +145,7 @@ export function EntrenamientoVista({
   })
   const [ejercicios, setEjercicios] = useState<EjercicioForm[]>(inicial.ejercicios)
   const [verMusculos, setVerMusculos] = useState(false)
+  const [notasAbiertas, setNotasAbiertas] = useState<number[]>([])
   const [error, setError] = useState<string>()
   const [confirmaSalir, setConfirmaSalir] = useState(false)
   const [resumen, setResumen] = useState<Extract<ResultadoGuardado, { ok: true }> | null>(null)
@@ -186,11 +200,13 @@ export function EntrenamientoVista({
   const cambiarSerie = (ei: number, si: number, cambio: Partial<SerieForm>) =>
     setEjercicios((es) => es.map((e, i) => (i === ei ? { ...e, series: e.series.map((s, j) => (j === si ? { ...s, ...cambio } : s)) } : e)))
 
+  const cambiarEjercicio = (ei: number, cambio: Partial<EjercicioForm>) => setEjercicios((es) => es.map((e, i) => (i === ei ? { ...e, ...cambio } : e)))
+
   function alternarHecha(ei: number, si: number) {
     const e = ejercicios[ei]
     const pasaAHecha = !e.series[si].hecha
     cambiarSerie(ei, si, { hecha: pasaAHecha })
-    if (pasaAHecha) iniciarDescanso(e.descanso)
+    if (pasaAHecha && e.descanso > 0) iniciarDescanso(e.descanso)
     else saltarDescanso()
   }
 
@@ -293,55 +309,103 @@ export function EntrenamientoVista({
   const musculosHechos = musculosDeEjercicios(ejercicios.map((e) => ({ nombre: e.nombre, series: e.series.filter((s) => s.hecha).length })), bibliotecaMusculos)
   const restante = finDescanso ? Math.max(0, Math.ceil((finDescanso - ahora) / 1000)) : 0
   const transcurrido = Math.max(0, Math.floor((ahora - inicial.inicio) / 1000))
+  let volumenVivo = 0
+  let seriesHechas = 0
+  for (const e of ejercicios)
+    for (const s of e.series)
+      if (s.hecha) {
+        seriesHechas++
+        volumenVivo += (aNumero(s.peso) ?? 0) * (aNumero(s.reps) ?? 0)
+      }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 pb-40">
-      <div className="flex items-center justify-between gap-3">
-        {confirmaSalir ? (
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">¿Descartar este entrenamiento?</span>
-            <button onClick={salir} className="inline-flex min-h-11 items-center px-2 font-semibold text-bad underline underline-offset-4">
-              Descartar
+    <div className="flex flex-1 flex-col gap-6 pb-32">
+      <header className="sticky top-0 z-30 -mx-5 -mt-8 border-b bg-background/95 px-5 pt-3 backdrop-blur">
+        <div className="flex min-h-12 items-center justify-between gap-3">
+          {confirmaSalir ? (
+            <div className="flex items-center gap-1 text-sm">
+              <span className="text-muted-foreground">¿Descartar?</span>
+              <button onClick={salir} className="inline-flex min-h-11 items-center px-2 font-semibold text-bad underline underline-offset-4">
+                Descartar
+              </button>
+              <button onClick={() => setConfirmaSalir(false)} className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4">
+                Seguir
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirmaSalir(true)} className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-lg font-medium" aria-label="Salir del entrenamiento">
+              <ChevronDown className="size-6" /> Entreno
             </button>
-            <button onClick={() => setConfirmaSalir(false)} className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4">
-              Seguir
-            </button>
+          )}
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              className={cn("h-11 min-w-11 px-2", restante > 0 && "text-primary")}
+              aria-label={restante > 0 ? `Descanso: quedan ${reloj(restante)}. Tocá para saltarlo` : "Empezar un descanso de 1:30"}
+              onClick={() => (restante > 0 ? saltarDescanso() : iniciarDescanso(90))}
+            >
+              <AlarmClock className="size-6" />
+              {restante > 0 && <span className="num-display text-lg tabular-nums">{reloj(restante)}</span>}
+            </Button>
+            <Button type="button" size="lg" className="h-11 px-5 text-base" onClick={terminar} disabled={pendiente}>
+              {pendiente ? "Guardando…" : "Terminar"}
+            </Button>
           </div>
-        ) : (
-          <button onClick={() => setConfirmaSalir(true)} className="-ml-2 inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-4">
-            Salir
-          </button>
-        )}
-        <div className="flex items-center gap-2">
-          <Button type="button" variant={verMusculos ? "secondary" : "ghost"} size="icon" className="size-10" aria-label="Ver los músculos que estás trabajando" aria-expanded={verMusculos} aria-controls="musculos-entrenamiento" onClick={() => setVerMusculos((v) => !v)}>
-            <PersonStanding />
-          </Button>
-          <span className="num-display text-2xl tabular-nums text-muted-foreground" aria-label="Tiempo de entrenamiento">
-            {reloj(transcurrido)}
-          </span>
         </div>
-      </div>
 
-      {verMusculos && (
-        <section id="musculos-entrenamiento" className="rounded-2xl border bg-card p-4" aria-label="Músculos de este entrenamiento">
-          <h2 className="mb-3 text-sm font-semibold">Músculos de este entrenamiento</h2>
-          <FiguraMusculos valores={musculosHechos.valores} sinMusculo={musculosHechos.sinMusculo} />
-        </section>
+        <div className="flex items-center gap-2 py-3">
+          <dl className="grid flex-1 grid-cols-3 gap-2">
+            <div>
+              <dt className="text-xs text-muted-foreground">Duración</dt>
+              <dd className="num-display text-xl text-primary tabular-nums" aria-label="Tiempo de entrenamiento">
+                {duracionCorta(transcurrido)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Volumen</dt>
+              <dd className="num-display text-xl tabular-nums">{num(Math.round(volumenVivo))} kg</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Series</dt>
+              <dd className="num-display text-xl tabular-nums">{num(seriesHechas)}</dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            onClick={() => setVerMusculos((v) => !v)}
+            aria-label="Ver los músculos que estás trabajando"
+            aria-expanded={verMusculos}
+            aria-controls="musculos-entrenamiento"
+            className="w-14 shrink-0 rounded-lg p-1 transition-colors hover:bg-muted"
+          >
+            <FiguraMini valores={musculosHechos.valores} />
+          </button>
+        </div>
+        {verMusculos && (
+          <section id="musculos-entrenamiento" className="mb-3 rounded-2xl border bg-card p-4" aria-label="Músculos de este entrenamiento">
+            <h2 className="mb-3 text-sm font-semibold">Músculos de este entrenamiento</h2>
+            <FiguraMusculos valores={musculosHechos.valores} sinMusculo={musculosHechos.sinMusculo} />
+          </section>
+        )}
+      </header>
+
+      {error && (
+        <p role="alert" className="-mt-2 rounded-xl bg-bad-soft px-4 py-3 text-sm font-medium text-bad">
+          {error}
+        </p>
       )}
-
-      <div>
-        <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">{titulo}</h1>
-        <p className="text-sm text-muted-foreground">{rutina.nombre}</p>
-      </div>
 
       {ejercicios.map((e, ei) => {
         const h = historial[e.nombre.trim().toLowerCase()]
-        const plan = [e.planSeries && `${e.planSeries} series`, e.planReps && `${e.planReps} reps`, e.planDescanso && `descanso ${e.planDescanso}`].filter(Boolean).join(" · ")
+        const plan = [e.planSeries && `${e.planSeries} series`, e.planReps && `${e.planReps} reps`].filter(Boolean).join(" · ")
+        const catalogo = ejercicioPorNombre(e.nombre)
+        const notaAbierta = notasAbiertas.includes(ei)
         return (
-          <section key={ei} className="rounded-2xl border bg-card p-4">
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="font-semibold">
-                <span className="mr-2 text-muted-foreground tabular-nums">{ei + 1}.</span>
+          <section key={ei} aria-label={e.nombre}>
+            <div className="flex items-center gap-3">
+              <Miniatura id={catalogo?.id} nombre={e.nombre} className="size-12" />
+              <h2 className="min-w-0 flex-1 text-lg leading-tight font-semibold">
                 <NombreEjercicio nombre={e.nombre} />
               </h2>
               {esRecord(e, historial) && (
@@ -349,112 +413,150 @@ export function EntrenamientoVista({
                   <Trophy className="size-3" /> Récord
                 </span>
               )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon" className="-mr-2 size-11 shrink-0" aria-label={`Opciones de ${e.nombre}`}>
+                    <EllipsisVertical className="size-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem disabled={e.series.length <= 1} onSelect={() => quitarSerie(ei)}>
+                    <Minus /> Quitar la última serie
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-            {plan && <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">{plan}</p>}
-            {e.nota && <p className="mt-1 text-sm">{e.nota}</p>}
-            {e.video && <BotonVideo url={e.video} nombre={e.nombre} className="mt-2" />}
-            {h && h.series.length > 0 && (
-              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                Última vez ({fecha(h.fecha)}): {h.series.map((s) => `${s.peso ?? "—"}×${s.reps ?? "—"}`).join(" · ")}
-              </p>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="secondary" className="h-10 rounded-xl px-3">
+                    <Timer /> Descanso: {e.descanso > 0 ? reloj(e.descanso) : "--"}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {OPCIONES_DESCANSO.map((seg) => (
+                    <DropdownMenuItem key={seg} onSelect={() => cambiarEjercicio(ei, { descanso: seg })}>
+                      {seg === 0 ? "Sin descanso" : reloj(seg)}
+                      {seg === e.descanso && <Check className="ml-auto" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-10 rounded-xl px-3"
+                aria-expanded={notaAbierta}
+                onClick={() => setNotasAbiertas((n) => (n.includes(ei) ? n.filter((x) => x !== ei) : [...n, ei]))}
+              >
+                <NotebookPen /> Nota
+              </Button>
+              {e.video && <BotonVideo url={e.video} nombre={e.nombre} />}
+            </div>
+            {notaAbierta && (
+              <div className="mt-2 rounded-xl bg-muted/60 px-3.5 py-2.5 text-sm">
+                {plan && <p className="text-muted-foreground tabular-nums">Plan: {plan}</p>}
+                <p className={cn(plan && "mt-1")}>{e.nota || "Tu entrenador no dejó una nota para este ejercicio."}</p>
+              </div>
             )}
 
-            <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2 text-xs font-medium text-muted-foreground">
-              <span>#</span>
+            <div className="mt-3 grid grid-cols-[2.75rem_1fr_4.5rem_4.5rem_2.75rem] items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <span className="text-center">Serie</span>
+              <span className="text-center">Anterior</span>
               <span className="text-center">Kg</span>
               <span className="text-center">Reps</span>
-              <span />
+              <span className="grid place-items-center">
+                <Check className="size-4" aria-label="Hecha" />
+              </span>
             </div>
-            <div className="mt-1 flex flex-col gap-2">
-              {e.series.map((s, si) => (
-                <div key={si} className={cn("grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2 rounded-xl p-1 transition-colors", s.hecha && "bg-ok-soft")}>
-                  <span className="text-center text-sm font-semibold tabular-nums text-muted-foreground">{si + 1}</span>
-                  <Input
-                    aria-label={`Peso de la serie ${si + 1} de ${e.nombre}`}
-                    inputMode="decimal"
-                    value={s.peso}
-                    onChange={(ev) => cambiarSerie(ei, si, { peso: ev.target.value })}
-                    placeholder="—"
-                    className="h-12 text-center text-lg font-semibold tabular-nums"
-                    autoComplete="off"
-                  />
-                  <Input
-                    aria-label={`Repeticiones de la serie ${si + 1} de ${e.nombre}`}
-                    inputMode="numeric"
-                    value={s.reps}
-                    onChange={(ev) => cambiarSerie(ei, si, { reps: ev.target.value })}
-                    placeholder="—"
-                    className="h-12 text-center text-lg font-semibold tabular-nums"
-                    autoComplete="off"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => alternarHecha(ei, si)}
-                    aria-label={`${s.hecha ? "Desmarcar" : "Marcar como hecha"} la serie ${si + 1} de ${e.nombre}`}
-                    aria-pressed={s.hecha}
-                    className={cn(
-                      "grid size-12 place-items-center rounded-xl border transition-[transform,background-color] duration-150 ease-(--ease-out) active:scale-95",
-                      s.hecha ? "border-transparent bg-brand text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted",
-                    )}
-                  >
-                    <Check className="size-5" />
-                  </button>
-                </div>
-              ))}
+            <div className="mt-1.5 flex flex-col gap-1.5">
+              {e.series.map((s, si) => {
+                const ant = h?.series[si]
+                return (
+                  <div key={si} className={cn("-mx-1 grid grid-cols-[2.75rem_1fr_4.5rem_4.5rem_2.75rem] items-center gap-2 rounded-xl px-1 py-1 transition-colors", s.hecha && "bg-ok-soft")}>
+                    <span className="grid h-11 place-items-center rounded-lg bg-muted text-base font-semibold tabular-nums">{si + 1}</span>
+                    <button
+                      type="button"
+                      disabled={!ant}
+                      onClick={() => ant && cambiarSerie(ei, si, { peso: ant.peso != null ? String(ant.peso) : s.peso, reps: ant.reps != null ? String(ant.reps) : s.reps })}
+                      aria-label={ant ? `Usar lo de la última vez: ${ant.peso ?? "—"} kg por ${ant.reps ?? "—"}` : "Sin datos de la última vez"}
+                      className="min-w-0 truncate text-center text-sm text-muted-foreground tabular-nums"
+                    >
+                      {ant ? `${ant.peso != null ? `${num(ant.peso)}kg` : "—"} x ${ant.reps ?? "—"}` : "—"}
+                    </button>
+                    <Input
+                      aria-label={`Peso de la serie ${si + 1} de ${e.nombre}`}
+                      inputMode="decimal"
+                      value={s.peso}
+                      onChange={(ev) => cambiarSerie(ei, si, { peso: ev.target.value })}
+                      placeholder="—"
+                      className="h-11 px-1 text-center text-lg font-semibold tabular-nums"
+                      autoComplete="off"
+                    />
+                    <Input
+                      aria-label={`Repeticiones de la serie ${si + 1} de ${e.nombre}`}
+                      inputMode="numeric"
+                      value={s.reps}
+                      onChange={(ev) => cambiarSerie(ei, si, { reps: ev.target.value })}
+                      placeholder="—"
+                      className="h-11 px-1 text-center text-lg font-semibold tabular-nums"
+                      autoComplete="off"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => alternarHecha(ei, si)}
+                      aria-label={`${s.hecha ? "Desmarcar" : "Marcar como hecha"} la serie ${si + 1} de ${e.nombre}`}
+                      aria-pressed={s.hecha}
+                      className={cn(
+                        "grid size-11 place-items-center rounded-lg transition-[transform,background-color] duration-150 ease-(--ease-out) active:scale-95",
+                        s.hecha ? "bg-brand text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70",
+                      )}
+                    >
+                      <Check className="size-5" />
+                    </button>
+                  </div>
+                )
+              })}
             </div>
 
-            <div className="mt-3 flex gap-2">
-              <Button type="button" variant="outline" size="lg" onClick={() => agregarSerie(ei)} disabled={e.series.length >= 20}>
-                <Plus /> Serie
-              </Button>
-              <Button type="button" variant="ghost" size="lg" onClick={() => quitarSerie(ei)} disabled={e.series.length <= 1}>
-                <Minus /> Quitar
-              </Button>
-            </div>
+            <Button type="button" variant="secondary" size="lg" className="mt-3 h-12 w-full rounded-xl text-base" onClick={() => agregarSerie(ei)} disabled={e.series.length >= 20}>
+              <Plus /> Agregar serie
+            </Button>
           </section>
         )
       })}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-5 pt-3 pb-4 backdrop-blur">
-        <div className="mx-auto flex max-w-md flex-col gap-3">
-          <p role="status" className="sr-only">
-            {avisoFin && restante === 0 ? "Terminó el descanso. A entrenar." : ""}
-          </p>
-          {(restante > 0 || avisoFin) && (
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-2">
-              {restante > 0 ? (
-                <>
-                  <span className="flex flex-col leading-none">
-                    <span className="text-xs text-muted-foreground">Descanso</span>
-                    <span className="num-display mt-1 text-2xl tabular-nums">{reloj(restante)}</span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Button type="button" variant="outline" className="h-11 px-3 text-sm" aria-label="−15 s: restar tiempo de descanso" onClick={() => ajustarDescanso(-15)}>
-                      −15 s
-                    </Button>
-                    <Button type="button" variant="outline" className="h-11 px-3 text-sm" aria-label="+15 s: sumar tiempo de descanso" onClick={() => ajustarDescanso(15)}>
-                      +15 s
-                    </Button>
-                    <Button type="button" variant="ghost" className="h-11 px-3 text-sm" onClick={saltarDescanso}>
-                      Saltar
-                    </Button>
-                  </span>
-                </>
-              ) : (
-                <span className="font-semibold text-ok">¡A entrenar! Terminó el descanso.</span>
-              )}
-            </div>
-          )}
-          {error && (
-            <p role="alert" className="text-sm font-medium text-bad">
-              {error}
-            </p>
-          )}
-          <Button size="lg" className="h-14 text-lg" onClick={terminar} disabled={pendiente}>
-            {pendiente ? "Guardando…" : "Terminar entrenamiento"}
-          </Button>
+      <p role="status" className="sr-only">
+        {avisoFin && restante === 0 ? "Terminó el descanso. A entrenar." : ""}
+      </p>
+      {(restante > 0 || avisoFin) && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-muted px-4 py-2">
+            {restante > 0 ? (
+              <>
+                <span className="flex flex-col leading-none">
+                  <span className="text-xs text-muted-foreground">Descanso</span>
+                  <span className="num-display mt-1 text-2xl tabular-nums">{reloj(restante)}</span>
+                </span>
+                <span className="flex items-center gap-1">
+                  <Button type="button" variant="outline" className="h-11 px-3 text-sm" aria-label="−15 s: restar tiempo de descanso" onClick={() => ajustarDescanso(-15)}>
+                    −15 s
+                  </Button>
+                  <Button type="button" variant="outline" className="h-11 px-3 text-sm" aria-label="+15 s: sumar tiempo de descanso" onClick={() => ajustarDescanso(15)}>
+                    +15 s
+                  </Button>
+                  <Button type="button" variant="ghost" className="h-11 px-3 text-sm" onClick={saltarDescanso}>
+                    Saltar
+                  </Button>
+                </span>
+              </>
+            ) : (
+              <span className="py-2 font-semibold text-ok">¡A entrenar! Terminó el descanso.</span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
