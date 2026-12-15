@@ -4,6 +4,8 @@
  * mostraron en esta sesión). Se van solas con CSS.
  * - SplashApp (layout raíz): la de Molinete, para la app del personal.
  * - SplashGimnasio (app del socio, `/q/…`): logo y nombre del gimnasio; ahí se oculta la de Molinete.
+ *   `/q/inicio` (elegir gimnasio) no muestra ninguna, para que la vea el gimnasio al que entra; si el celular
+ *   conoce un solo gimnasio (src/lib/perfil-guardado.ts), el script entra directo a su perfil.
  */
 export function SplashApp() {
   return (
@@ -11,7 +13,7 @@ export function SplashApp() {
       <script
         // Corre antes de pintar: si en esta apertura ya se vio, no se muestra de nuevo.
         dangerouslySetInnerHTML={{
-          __html: `try{var h=document.documentElement;if(location.pathname.indexOf("/q/")===0)h.classList.add("splash-socio");if(sessionStorage.getItem("molinete:splash"))h.classList.add("sin-splash");else sessionStorage.setItem("molinete:splash","1")}catch(e){}`,
+          __html: `try{var h=document.documentElement;var p=location.pathname;if(p.indexOf("/q/")===0)h.classList.add("splash-socio");if(p==="/q/inicio"){h.classList.add("sin-splash");if(!/[?&]elegir=/.test(location.search)){var l=JSON.parse(localStorage.getItem("molinete:mis-gimnasios")||"null");if(!Array.isArray(l)){var v=JSON.parse(localStorage.getItem("molinete:mi-perfil")||"null");l=v?[v]:[]}if(l.length===1&&typeof l[0].token==="string"){h.style.visibility="hidden";location.replace("/q/"+encodeURIComponent(l[0].token)+"?app=1")}}}else if(sessionStorage.getItem("molinete:splash"))h.classList.add("sin-splash");else sessionStorage.setItem("molinete:splash","1")}catch(e){}`,
         }}
       />
       <div id="splash-molinete" className="splash-app" aria-hidden="true">

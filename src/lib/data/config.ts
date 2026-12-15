@@ -8,6 +8,25 @@ import { mapDescuento, mapPlan } from "./mappers"
 import type { Descuento, Plan } from "@/types/domain"
 import { db, todas, chequear, getSesion } from "./base"
 import { getSociosBase } from "./socios"
+import { supabaseAdmin } from "@/lib/supabase/admin"
+
+// ---------- Lista pública de gimnasios (app del socio) ----------
+export interface GimnasioPublico {
+  id: string
+  nombre: string
+  localidad: string | null
+  logoUrl: string | null
+  color: string | null
+}
+
+/**
+ * Gimnasios no suspendidos, para "Elegí tu gimnasio" en la app del socio (página pública).
+ * Solo nombre, localidad, logo y color: nunca el token del QR (con él se registra asistencia).
+ */
+export const getGimnasiosPublicos = cache(async (): Promise<GimnasioPublico[]> => {
+  const { data } = await supabaseAdmin().from("gyms").select("id, nombre, localidad, logo_url, color_acento").eq("suspendido", false).order("nombre")
+  return (data ?? []).map((g) => ({ id: g.id, nombre: g.nombre, localidad: g.localidad, logoUrl: g.logo_url, color: g.color_acento }))
+})
 
 // ---------- Mercado Pago ----------
 export interface PagoOnline {

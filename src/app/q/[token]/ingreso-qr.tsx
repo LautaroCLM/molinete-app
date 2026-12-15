@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState, useTransition, type CSSProperties } from "react"
 import { estiloAcento } from "@/lib/color"
 import { Check, Clock, Info, UserRound } from "lucide-react"
@@ -78,7 +79,7 @@ function leer(gymId: string): string | null {
   }
 }
 function guardar(gymId: string, valor: string | null, token: string, gimnasio: string) {
-  if (valor) recordarPerfil({ token, gimnasio })
+  if (valor) recordarPerfil({ token, gimnasio, gymId })
   else olvidarPerfil(token)
   try {
     if (valor) localStorage.setItem(clave(gymId), valor)
@@ -149,6 +150,8 @@ export function IngresoQR({
           } else setVista({ tipo: "error", mensaje: e.mensaje })
           return
         }
+        // Lo deja primero en "Tus gimnasios" (y completa el id en los guardados con la versión anterior).
+        recordarPerfil({ token, gimnasio: gymNombre, gymId })
         setVista({ tipo: "pin", dispositivo: disp, r: null, modo: e.tienePin ? "entrar" : "crear", bloqueado: !!e.bloqueadoHasta, error: e.bloqueadoHasta ? MSG_BLOQUEADO : undefined })
       })
       return () => {
@@ -263,6 +266,11 @@ export function IngresoQR({
           <LogoMarca className="size-6" />
         )}
         <span className="truncate font-semibold">{gymNombre}</span>
+        {modoApp && (
+          <Link href="/q/inicio?elegir=1" className="ml-auto shrink-0 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            Cambiar de gimnasio
+          </Link>
+        )}
       </header>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
@@ -421,6 +429,9 @@ export function IngresoQR({
             <p className="max-w-xs text-muted-foreground">
               La próxima vez que vengas a {gymNombre}, escaneá el QR de la entrada y registrá tu ingreso con tu DNI. Después vas a poder abrir tu perfil desde acá.
             </p>
+            <Button asChild variant="outline" className="mt-4 h-12">
+              <Link href="/q/inicio?elegir=1">Elegir otro gimnasio</Link>
+            </Button>
           </div>
         )}
 

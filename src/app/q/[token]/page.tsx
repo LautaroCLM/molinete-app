@@ -1,6 +1,7 @@
 import { cache } from "react"
 import type { Metadata, Viewport } from "next"
 import { supabaseServer } from "@/lib/supabase/server"
+import Link from "next/link"
 import { LogoMarca } from "@/components/layout/logo"
 import { SplashGimnasio } from "@/components/layout/splash-app"
 import { COLOR_RE } from "@/lib/color"
@@ -44,7 +45,14 @@ export default async function IngresoQRPage({
 
   if (!gym)
     return (
-      <Aviso titulo="Este QR ya no funciona" texto="Puede que el gimnasio haya generado uno nuevo. Pedilo en recepción." />
+      <Aviso titulo="Este QR ya no funciona" texto="Puede que el gimnasio haya generado uno nuevo. Pedilo en recepción.">
+        {/* En la app instalada: volver a elegir gimnasio o escanear el QR nuevo. */}
+        {app === "1" && (
+          <Link href="/q/inicio?elegir=1" className="mt-2 rounded-lg bg-white px-5 py-3 font-semibold text-sidebar focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            Escanear el QR nuevo
+          </Link>
+        )}
+      </Aviso>
     )
   if (!gym.activo)
     return <Aviso titulo={gym.nombre} texto="El ingreso con QR está pausado. Avisá en recepción que llegaste." />
@@ -73,12 +81,13 @@ export default async function IngresoQRPage({
   )
 }
 
-function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
+function Aviso({ titulo, texto, children }: { titulo: string; texto: string; children?: React.ReactNode }) {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-sidebar px-6 text-center text-white [--logo-hole:var(--sidebar)]">
       <LogoMarca className="size-12" />
       <h1 className="font-display text-3xl font-semibold">{titulo}</h1>
       <p className="max-w-xs text-sidebar-foreground">{texto}</p>
+      {children}
     </main>
   )
 }

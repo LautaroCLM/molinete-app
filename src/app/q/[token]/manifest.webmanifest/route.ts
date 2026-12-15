@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic"
 
 /**
  * Manifest de la app del socio: al instalarla desde el QR de su gimnasio, el ícono abre directo su perfil.
- * Abre con ?app=1: en ese modo NO se registra asistencia (la asistencia solo se registra al escanear el QR).
+ * Abre en /q/inicio, que lleva a /q/<token>?app=1: en ese modo NO se registra asistencia (solo al escanear el QR).
  * Es UNA sola app para todos los gimnasios (id y alcance `/q/`), separada de la del personal (`/`):
  * el ícono y el nombre son los del gimnasio donde se instaló.
  */
@@ -24,7 +24,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     short_name: nombre.length > 12 ? nombre.slice(0, 12).trim() : nombre,
     description: `Tu perfil, tu cuota y tu rutina en ${nombre}.`,
     lang: "es-AR",
-    start_url: `/q/${token}?app=1`,
+    // Abre en "Elegí tu gimnasio" (/q/inicio), que entra directo si el celular conoce un solo gimnasio.
+    start_url: "/q/inicio",
     scope: "/q/",
     display: "standalone",
     orientation: "portrait",

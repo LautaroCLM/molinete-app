@@ -6,8 +6,8 @@
  * ve datos de otro, y recepción no ve totales ni movimientos ajenos.
  */
 export { getSesion, getUsuarios } from "./base"
-export { getMpConectado, getMercadoPago, getSedes, getSedesConfig, getAvisosEmail, ponerPreciosAlDia, getAumentos, getDescuentos, getUsoDescuentos, getPlanes, getConfigQR, getPrimerosPasos } from "./config"
-export type { PagoOnline, SedesSesion, AumentoPrecios, PasoId } from "./config"
+export { getGimnasiosPublicos, getMpConectado, getMercadoPago, getSedes, getSedesConfig, getAvisosEmail, ponerPreciosAlDia, getAumentos, getDescuentos, getUsoDescuentos, getPlanes, getConfigQR, getPrimerosPasos } from "./config"
+export type { GimnasioPublico, PagoOnline, SedesSesion, AumentoPrecios, PasoId } from "./config"
 export { getHorariosClases, getClasesDelDia } from "./clases"
 export type { HorarioClase, ClaseDelDia } from "./clases"
 export { getSocios, buscarSociosIndice, getSocioIndice, getMediciones, getTareas, getSocio, socioTienePin, getUltimosAvisos, DIAS_SIN_INSISTIR, getCumpleanos, getSociosEnRiesgo } from "./socios"
