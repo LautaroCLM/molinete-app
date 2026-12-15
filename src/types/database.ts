@@ -801,6 +801,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"qr_altas": {
+                  Row: {
+                    "fecha": string,"gym_id": string,"id": number,"origen": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fecha"?: string,"gym_id": string,"id"?: never,"origen"?: string | null
+                  }
+                  Update: {
+                    "fecha"?: string,"gym_id"?: string,"id"?: never,"origen"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "qr_altas_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"qr_intentos_fallidos": {
                   Row: {
                     "fecha": string,"gym_id": string,"id": number,"origen": string | null
@@ -1075,14 +1095,14 @@ isOneToOne: false
                   ]
                 },"socios": {
                   Row: {
-                    "activo": boolean,"anonimizado_en": string | null,"apellido": string,"avisos_email": boolean,"clases_restantes": number | null,"congelado_desde": string | null,"congelado_hasta": string | null,"created_at": string,"descuento_id": string | null,"dni": string,"email": string,"fecha_alta": string,"fecha_nacimiento": string | null,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
+                    "activo": boolean,"alta_qr_en": string | null,"anonimizado_en": string | null,"apellido": string,"avisos_email": boolean,"clases_restantes": number | null,"congelado_desde": string | null,"congelado_hasta": string | null,"created_at": string,"descuento_id": string | null,"dni": string,"email": string,"fecha_alta": string,"fecha_nacimiento": string | null,"gym_id": string,"id": string,"nombre": string,"observaciones": string,"plan_id": string | null,"telefono": string,"ultima_asistencia": string | null,"vencimiento": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido": string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"dni": string,"email"?: string,"fecha_alta"?: string,"fecha_nacimiento"?: string | null,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"alta_qr_en"?: string | null,"anonimizado_en"?: string | null,"apellido": string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"dni": string,"email"?: string,"fecha_alta"?: string,"fecha_nacimiento"?: string | null,"gym_id": string,"id"?: string,"nombre": string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Update: {
-                    "activo"?: boolean,"anonimizado_en"?: string | null,"apellido"?: string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"dni"?: string,"email"?: string,"fecha_alta"?: string,"fecha_nacimiento"?: string | null,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
+                    "activo"?: boolean,"alta_qr_en"?: string | null,"anonimizado_en"?: string | null,"apellido"?: string,"avisos_email"?: boolean,"clases_restantes"?: number | null,"congelado_desde"?: string | null,"congelado_hasta"?: string | null,"created_at"?: string,"descuento_id"?: string | null,"dni"?: string,"email"?: string,"fecha_alta"?: string,"fecha_nacimiento"?: string | null,"gym_id"?: string,"id"?: string,"nombre"?: string,"observaciones"?: string,"plan_id"?: string | null,"telefono"?: string,"ultima_asistencia"?: string | null,"vencimiento"?: string | null
                   }
                   Relationships: [
                     {
@@ -1308,6 +1328,7 @@ isOneToOne: false
 "buscar_socios":
 { Args: { "p_limite"?: number,"p_q": string }; Returns: {
               "activo": boolean,
+"alta_qr_en": string | null,
 "anonimizado_en": string | null,
 "apellido": string,
 "avisos_email": boolean,
@@ -1504,6 +1525,9 @@ isOneToOne: false
                            },
 "qr_regenerar":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"qr_registrar_socio":
+{ Args: { "p_apellido": string,"p_codigo"?: string,"p_dni": string,"p_email": string,"p_nombre": string,"p_origen"?: string,"p_pin": string,"p_telefono": string,"p_token": string }; Returns: Json
                            },
 "qr_rutina_eliminar":
 { Args: { "p_dispositivo": string,"p_id": string,"p_pin": string,"p_token": string }; Returns: Json

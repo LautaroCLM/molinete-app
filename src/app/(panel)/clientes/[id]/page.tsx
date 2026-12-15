@@ -71,7 +71,7 @@ export default async function SocioPage({
               {socio.nombre} {socio.apellido}
             </h1>
             <p className="mt-1 text-muted-foreground">
-              {socio.plan?.nombre} · socio desde el {fecha(socio.fechaAlta)}
+              {socio.plan?.nombre ?? "Sin plan"} · {socio.altaQr ? "se registró desde el QR el" : "socio desde el"} {fecha(socio.fechaAlta)}
             </p>
           </div>
         </div>

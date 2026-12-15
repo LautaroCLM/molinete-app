@@ -40,6 +40,7 @@ export interface FilaSocio extends SocioParaAvisar {
   ultimaAsistencia: string | null
   congeladoDesde: string | null
   congeladoHasta: string | null
+  altaQr: boolean
 }
 
 const FILTROS: { id: FiltroSocios; label: string }[] = [
@@ -92,7 +93,10 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
               <span className="block truncate font-semibold">
                 {s.apellido}, {s.nombre}
               </span>
-              <span className="text-xs text-muted-foreground">DNI {dni(s.dni)}</span>
+              <span className="text-xs text-muted-foreground">
+                DNI {dni(s.dni)}
+                {s.altaQr && " · Se registró desde el QR"}
+              </span>
             </span>
           </Link>
         ),

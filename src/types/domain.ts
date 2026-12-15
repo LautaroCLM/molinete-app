@@ -94,6 +94,8 @@ export interface Socio {
   descuentoId?: string | null
   /** Opcional (YYYY-MM-DD): para saludarlo en su cumpleaños. */
   fechaNacimiento?: string | null
+  /** Se registró solo desde el QR (todavía puede no tener plan). */
+  altaQr?: boolean
 }
 
 /** Descuento o promoción que define el dueño y recepción aplica al cobrar. */

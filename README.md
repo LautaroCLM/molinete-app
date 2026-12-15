@@ -78,6 +78,7 @@ Al ingresar con ese usuario vas directo a `/admin`. En local, el administrador d
 - **Para el dueño:** en Configuración → Ingreso con QR está el código, el enlace, el botón "Imprimir cartel" (A4), la opción de pausar el ingreso con QR y la de generar un QR nuevo, que invalida el anterior.
 - **Para el socio:** escanea el QR y abre `/q/<código>`, una página pública sin login.
   - La primera vez escribe su DNI. El celular guarda solo un código de dispositivo, nunca el DNI.
+  - **Si no es socio, se registra solo** ("¿Es tu primera vez? Registrate"): nombre, apellido, DNI, celular, email y PIN, aceptando la política de privacidad. Queda **sin plan** (ve "Falta tu plan: pasá por recepción") hasta que recepción le cobre a mano; nada se activa solo. En Socios figura "Se registró desde el QR". Función `qr_registrar_socio` (solo el servidor; mismas reglas del QR; no toca DNIs que ya son socios; freno de 3 altas por IP y 50 por gimnasio por día; queda en la auditoría).
   - Las siguientes veces entra solo con escanear.
 - **Qué ve el socio:** su nombre de pila y el estado de la cuota (días que le quedan, por vencer, vencida o paquete de clases). A quien paga por clase le aparece "Acordate de abonar en recepción".
 - **Qué no hace:** no registra pagos. Tampoco cuenta dos veces si el socio vuelve a escanear dentro de las 3 horas.

@@ -22,7 +22,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
   const ultimos = await getUltimosAvisos()
   // Al navegador va solo lo que usa la tabla; los avisos, solo de quienes tienen la cuota por vencer o vencida.
   const avisos = socios.map(aAviso)
-  const filas = socios.map((s, i) => ({ ...avisos[i], dni: s.dni, activo: s.activo, ultimaAsistencia: s.ultimaAsistencia ?? null, congeladoDesde: s.congeladoDesde ?? null, congeladoHasta: s.congeladoHasta ?? null }))
+  const filas = socios.map((s, i) => ({ ...avisos[i], dni: s.dni, activo: s.activo, ultimaAsistencia: s.ultimaAsistencia ?? null, congeladoDesde: s.congeladoDesde ?? null, congeladoHasta: s.congeladoHasta ?? null, altaQr: !!s.altaQr }))
   const paraAvisar = avisos.filter((a) => cuandoCuota({ estado: a.estado, dias: a.dias, vencimiento: a.vencimiento, planTipo: a.planTipo, clases: a.clases }))
 
   return (

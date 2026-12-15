@@ -17,6 +17,7 @@ import { RutinaPropiaEditor } from "./rutina-propia-editor"
 import { DetalleEjercicioProvider } from "./detalle-ejercicio"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
 import { AvisosPush } from "./avisos-push"
+import { RegistroSocio } from "./registro-socio"
 import {
   abrirPerfil,
   crearPin,
@@ -24,6 +25,7 @@ import {
   estadoPerfil,
   ingresarConDispositivo,
   ingresarConDni,
+  registrarSocioQR,
   cargarHistorial,
   cargarProgreso,
   cargarMiProgreso,
@@ -56,7 +58,8 @@ import { cn } from "@/lib/utils"
 type Listo = Extract<ResultadoQR, { ok: true }>
 type Vista =
   | { tipo: "cargando" }
-  | { tipo: "dni"; error?: string }
+  | { tipo: "dni"; error?: string; dni?: string; noEncontrado?: boolean }
+  | { tipo: "registro"; dni: string; error?: string }
   | { tipo: "listo"; r: Listo }
   | { tipo: "pin"; dispositivo: string; r: Listo | null; modo: "crear" | "entrar"; error?: string; bloqueado: boolean; intento?: number }
   | { tipo: "perfil"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string }
@@ -125,7 +128,7 @@ export function IngresoQR({
       guardar(gymId, null, token, gymNombre)
       setVista({ tipo: "dni" })
     } else if (r.codigo === "NO_ENCONTRADO" || r.codigo === "DNI" || r.codigo === "DEMASIADOS_INTENTOS") {
-      setVista({ tipo: "dni", error: r.mensaje })
+      setVista((v) => ({ tipo: "dni", error: r.mensaje, dni: v.tipo === "dni" ? v.dni : undefined, noEncontrado: r.codigo === "NO_ENCONTRADO" }))
     } else {
       setVista({ tipo: "error", mensaje: r.mensaje })
     }
@@ -287,6 +290,7 @@ export function IngresoQR({
             onSubmit={(e) => {
               e.preventDefault()
               const dni = String(new FormData(e.currentTarget).get("dni") ?? "")
+              setVista({ tipo: "dni", dni })
               start(async () => mostrar(await ingresarConDni(token, dni, codigo)))
             }}
           >
@@ -301,6 +305,7 @@ export function IngresoQR({
               inputMode="numeric"
               autoComplete="off"
               autoFocus
+              defaultValue={vista.dni}
               placeholder="Sin puntos"
               className="mt-1.5 h-14 text-center text-2xl font-semibold tracking-widest tabular-nums"
               maxLength={10}
@@ -313,6 +318,15 @@ export function IngresoQR({
             <Button type="submit" size="lg" className="mt-6 h-14 text-lg" disabled={pendiente}>
               {pendiente ? "Registrando…" : "Registrar ingreso"}
             </Button>
+            <Button
+              type="button"
+              variant={vista.noEncontrado ? "outline" : "ghost"}
+              className={cn("mt-3 h-auto min-h-12 py-2 whitespace-normal", vista.noEncontrado && "border-primary text-base")}
+              onClick={() => setVista({ tipo: "registro", dni: vista.dni ?? "" })}
+              disabled={pendiente}
+            >
+              ¿Es tu primera vez en {gymNombre}? Registrate
+            </Button>
             <p className="mt-auto pt-10 text-center text-xs text-muted-foreground">
               Solo guardamos en este celular un código para reconocerte. No se registran pagos. Tus datos los usa el gimnasio solo para gestionar tu
               membresía:{" "}
@@ -322,6 +336,24 @@ export function IngresoQR({
               .
             </p>
           </form>
+        )}
+
+        {vista.tipo === "registro" && (
+          <RegistroSocio
+            gymNombre={gymNombre}
+            dniInicial={vista.dni}
+            error={vista.error}
+            pendiente={pendiente}
+            onVolver={() => setVista({ tipo: "dni", dni: vista.dni })}
+            onEnviar={(datos) =>
+              start(async () => {
+                const r = await registrarSocioQR(token, datos, codigo)
+                if (r.ok) mostrar(r)
+                else if (["QR_INVALIDO", "QR_INACTIVO", "QR_VENCIDO"].includes(r.codigo)) setVista({ tipo: "error", mensaje: r.mensaje })
+                else setVista({ tipo: "registro", dni: datos.dni, error: r.mensaje })
+              })
+            }
+          />
         )}
 
         {vista.tipo === "listo" && <Resultado gymNombre={gymNombre} iconoUrl={marca.logoUrl ? `/q/${encodeURIComponent(token)}/icono/192` : null} bienvenida={marca.bienvenida} r={vista.r} noSoyYo={noSoyYo} verPerfil={() => verPerfil(vista.r)} pendiente={pendiente} />}

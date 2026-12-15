@@ -40,7 +40,12 @@ const MENSAJES: Record<string, string> = {
   QR_INVALIDO: "Este QR ya no funciona. Pedí el nuevo en recepción.",
   QR_INACTIVO: "El ingreso con QR está pausado. Avisá en recepción que llegaste.",
   QR_VENCIDO: "Este QR ya cambió. Escaneá de nuevo el que está en la pantalla del gimnasio.",
-  NO_ENCONTRADO: "No encontramos ese DNI. Revisalo o consultá en recepción.",
+  NO_ENCONTRADO: "No encontramos ese DNI. Revisalo o, si es tu primera vez, registrate.",
+  YA_REGISTRADO: "Ese DNI ya está registrado en el gimnasio. Volvé e ingresá con tu DNI.",
+  DATOS_INVALIDOS: "Completá tu nombre y tu apellido.",
+  TELEFONO_INVALIDO: "Revisá el celular: con código de área, sin el 0 ni el 15 (por ejemplo 1123456789).",
+  EMAIL_INVALIDO: "El email no parece válido.",
+  DEMASIADAS_ALTAS: "Ya se hicieron varios registros desde este celular. Pedí ayuda en recepción.",
   DEMASIADOS_INTENTOS: "Hubo demasiados intentos. Esperá unos minutos o avisá en recepción.",
   DISPOSITIVO_DESCONOCIDO: "Necesitamos tu DNI de nuevo.",
   INACTIVO: "Tu cuenta no está activa. Pasá por recepción.",
@@ -88,6 +93,8 @@ function describirCuota(r: Pick<Crudo, "plan_tipo" | "vencimiento" | "clases_res
   let titulo = "Al día"
   let detalle = resumen
   let recordatorio: string | null = null
+  // Recién registrado desde el QR (o sin plan): todavía no eligió plan ni pagó.
+  if (!r.plan_tipo && !r.vencimiento) return { estado, titulo: "Falta tu plan", detalle: "Todavía no tenés un plan.", recordatorio: "Pasá por recepción para elegir tu plan y pagar la cuota." }
 
   if (estado === "al_dia") {
     titulo = "Al día"
@@ -150,6 +157,33 @@ export async function ingresarConDni(token: string, dni: string, codigo?: string
   if (limpio.length < 7 || limpio.length > 8) return { ok: false, codigo: "DNI", mensaje: "Ingresá tu DNI sin puntos (7 u 8 números)." }
   // Solo el servidor puede vincular (sabe la IP); la base frena por origen y, de respaldo, por gimnasio.
   const { data, error } = await supabaseAdmin().rpc("qr_vincular", { p_token: token, p_dni: limpio, p_codigo: codigoQR(codigo), p_origen: await origenDelPedido() })
+  if (error) return traducir(null)
+  revalidatePath("/", "layout")
+  return traducir(data as unknown as Crudo)
+}
+
+/** Socio nuevo: se registra desde el QR (queda sin plan hasta que recepción le cobre) y registra su ingreso. */
+export async function registrarSocioQR(
+  token: string,
+  datos: { nombre: string; apellido: string; dni: string; telefono: string; email: string; pin: string; aceptaPrivacidad: boolean },
+  codigo?: string | null,
+): Promise<ResultadoQR> {
+  const dni = datos.dni.replace(/\D/g, "")
+  if (datos.nombre.trim().length < 2 || datos.apellido.trim().length < 2) return { ok: false, codigo: "DATOS_INVALIDOS", mensaje: MENSAJES.DATOS_INVALIDOS }
+  if (dni.length < 7 || dni.length > 8) return { ok: false, codigo: "DNI", mensaje: "Ingresá tu DNI sin puntos (7 u 8 números)." }
+  if (!/^\d{4}$/.test(datos.pin)) return { ok: false, codigo: "PIN_INVALIDO", mensaje: MENSAJES.PIN_INVALIDO }
+  if (!datos.aceptaPrivacidad) return { ok: false, codigo: "PRIVACIDAD", mensaje: "Para registrarte tenés que aceptar la política de privacidad." }
+  const { data, error } = await supabaseAdmin().rpc("qr_registrar_socio", {
+    p_token: token,
+    p_nombre: datos.nombre,
+    p_apellido: datos.apellido,
+    p_dni: dni,
+    p_telefono: datos.telefono,
+    p_email: datos.email,
+    p_pin: datos.pin,
+    p_codigo: codigoQR(codigo),
+    p_origen: await origenDelPedido(),
+  })
   if (error) return traducir(null)
   revalidatePath("/", "layout")
   return traducir(data as unknown as Crudo)

@@ -172,6 +172,35 @@ async function main() {
   for (let i = 10; i < 20; i++) await vincularDesde(undefined, String(20000000 + i))
   chequeo("sin IP conocida, frena por gimnasio como antes", (await vincularDesde(undefined, "40112908"))?.error === "DEMASIADOS_INTENTOS")
   await admin.from("qr_intentos_fallidos").delete().eq("gym_id", gymDemo.id)
+  // Autoregistro del socio nuevo desde el QR
+  const dnisPrueba = ["91000001", "91000002", "91000003", "91000004"]
+  const limpiarAltas = async () => {
+    const ids = ((await admin.from("socios").select("id").eq("gym_id", gymDemo.id).in("dni", dnisPrueba)).data ?? []).map((x) => x.id)
+    if (ids.length) {
+      await admin.from("asistencias").delete().in("socio_id", ids)
+      await admin.from("auditoria").delete().eq("gym_id", gymDemo.id).eq("accion", "Se registró desde el QR")
+      await admin.from("socios").delete().in("id", ids)
+    }
+    await admin.from("qr_altas").delete().eq("gym_id", gymDemo.id)
+  }
+  await limpiarAltas()
+  const alta = async (dni: string, extra: Record<string, unknown> = {}) =>
+    (
+      await admin.rpc("qr_registrar_socio", {
+        p_token: tokenQR, p_nombre: "prueba", p_apellido: "alta qr", p_dni: dni, p_telefono: "1123456789", p_email: "prueba@ejemplo.com", p_pin: "4821", p_origen: "ip-alta", ...extra,
+      })
+    ).data as { ok?: boolean; error?: string; dispositivo?: string }
+  chequeo("un anónimo no puede registrarse sin pasar por el servidor", !!(await anon.rpc("qr_registrar_socio", { p_token: tokenQR, p_nombre: "a", p_apellido: "b", p_dni: "91000001", p_telefono: "1123456789", p_email: "a@b.co", p_pin: "1234" })).error)
+  chequeo("con un DNI que ya es socio no crea ni vincula nada", (await alta("40112908"))?.error === "YA_REGISTRADO")
+  chequeo("rechaza un email inválido", (await alta("91000001", { p_email: "no-es-email" }))?.error === "EMAIL_INVALIDO")
+  const altaNueva = await alta("91000001")
+  const filaNueva = (await admin.from("socios").select("id, nombre, plan_id, vencimiento, alta_qr_en").eq("gym_id", gymDemo.id).eq("dni", "91000001").single()).data
+  chequeo("el socio nuevo se registra, entra y queda sin plan", altaNueva?.ok === true && !!filaNueva && filaNueva.plan_id === null && filaNueva.vencimiento === null && !!filaNueva.alta_qr_en)
+  chequeo("queda con su PIN y su celular vinculado", !!filaNueva && !!(await admin.from("socio_pins").select("socio_id").eq("socio_id", filaNueva.id).maybeSingle()).data && ((await anon.rpc("qr_perfil", { p_token: tokenQR, p_dispositivo: altaNueva.dispositivo!, p_pin: "4821" })).data as { ok?: boolean })?.ok === true)
+  await alta("91000002")
+  await alta("91000003")
+  chequeo("frena muchos registros desde la misma IP", (await alta("91000004"))?.error === "DEMASIADAS_ALTAS")
+  await limpiarAltas()
   await admin.from("sedes").update({ qr_activo: false }).eq("gym_id", gymDemo.id)
   const pausado = (await anon.rpc("qr_ingresar", { p_token: tokenQR, p_dispositivo: vinc.dispositivo as string })).data as { error?: string }
   chequeo("con el QR pausado no registra", pausado?.error === "QR_INACTIVO")
