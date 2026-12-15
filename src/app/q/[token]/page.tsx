@@ -2,6 +2,7 @@ import { cache } from "react"
 import type { Metadata, Viewport } from "next"
 import { supabaseServer } from "@/lib/supabase/server"
 import { LogoMarca } from "@/components/layout/logo"
+import { SplashGimnasio } from "@/components/layout/splash-app"
 import { COLOR_RE } from "@/lib/color"
 import { IngresoQR } from "./ingreso-qr"
 import { supabaseAdmin } from "@/lib/supabase/admin"
@@ -52,15 +53,23 @@ export default async function IngresoQRPage({
   const mpConectado = mpConfigurado() && !!(await supabaseAdmin().from("mp_cuentas").select("gym_id").eq("gym_id", gym.id).maybeSingle()).data
 
   return (
-    <IngresoQR
-      token={token}
-      gymId={gym.id}
-      gymNombre={gym.nombre}
-      modoApp={app === "1"}
-      codigo={typeof c === "string" ? c : null}
-      mpConectado={mpConectado}
-      marca={{ logoUrl: gym.logo_url, color: gym.color_acento, bienvenida: gym.msg_bienvenida }}
-    />
+    <>
+      {/* Pantalla de carga de la app instalada, con la marca del gimnasio (solo en modo app). */}
+      <SplashGimnasio
+        nombre={gym.nombre}
+        iconoUrl={gym.logo_url ? `/q/${encodeURIComponent(token)}/icono/192` : null}
+        frase={gym.msg_bienvenida}
+      />
+      <IngresoQR
+        token={token}
+        gymId={gym.id}
+        gymNombre={gym.nombre}
+        modoApp={app === "1"}
+        codigo={typeof c === "string" ? c : null}
+        mpConectado={mpConectado}
+        marca={{ logoUrl: gym.logo_url, color: gym.color_acento, bienvenida: gym.msg_bienvenida }}
+      />
+    </>
   )
 }
 

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { LogoMarca } from "@/components/layout/logo"
-import { BotonInstalarApp } from "@/components/layout/boton-instalar"
+import { TarjetaInstalarSocio } from "@/components/layout/boton-instalar"
 import { toast } from "sonner"
 import { olvidarPerfil, recordarPerfil } from "@/lib/perfil-guardado"
 import { EntrenamientoVista } from "./entrenamiento"
@@ -316,7 +316,7 @@ export function IngresoQR({
           </form>
         )}
 
-        {vista.tipo === "listo" && <Resultado bienvenida={marca.bienvenida} r={vista.r} noSoyYo={noSoyYo} verPerfil={() => verPerfil(vista.r)} pendiente={pendiente} />}
+        {vista.tipo === "listo" && <Resultado gymNombre={gymNombre} iconoUrl={marca.logoUrl ? `/q/${encodeURIComponent(token)}/icono/192` : null} bienvenida={marca.bienvenida} r={vista.r} noSoyYo={noSoyYo} verPerfil={() => verPerfil(vista.r)} pendiente={pendiente} />}
 
         {vista.tipo === "pin" && (
           <PinPantalla
@@ -435,7 +435,7 @@ export function IngresoQR({
   )
 }
 
-function Resultado({ bienvenida, r, noSoyYo, verPerfil, pendiente }: { bienvenida: string | null; r: Extract<ResultadoQR, { ok: true }>; noSoyYo: () => void; verPerfil: () => void; pendiente: boolean }) {
+function Resultado({ gymNombre, iconoUrl, bienvenida, r, noSoyYo, verPerfil, pendiente }: { gymNombre: string; iconoUrl: string | null; bienvenida: string | null; r: Extract<ResultadoQR, { ok: true }>; noSoyYo: () => void; verPerfil: () => void; pendiente: boolean }) {
   const e = ESTILO_ESTADO[r.estado]
   return (
     <div className="flex flex-1 flex-col">
@@ -461,7 +461,7 @@ function Resultado({ bienvenida, r, noSoyYo, verPerfil, pendiente }: { bienvenid
       <Button size="lg" className="mt-6 h-14 text-lg" onClick={verPerfil} disabled={pendiente}>
         <UserRound className="size-5" /> {pendiente ? "Abriendo…" : "Ver mi perfil"}
       </Button>
-      <BotonInstalarApp className="mt-3 h-12" />
+      <TarjetaInstalarSocio gymNombre={gymNombre} iconoUrl={iconoUrl} className="mt-4" />
 
       <p className="mt-5 text-center text-muted-foreground">{bienvenida ?? "¡Buen entrenamiento!"}</p>
 

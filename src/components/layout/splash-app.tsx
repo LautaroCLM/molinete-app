@@ -1,7 +1,9 @@
 /**
- * Pantalla de inicio de la app instalada (PWA): logo, "MOLINETE" y el lema.
- * Va en el HTML del servidor para verse al instante, solo en modo app (CSS: display-mode standalone)
- * y una vez por apertura (el script la saltea si ya se mostró en esta sesión). Se va sola con CSS.
+ * Pantallas de inicio de las apps instaladas (PWA). Van en el HTML del servidor para verse al instante,
+ * solo en modo app (CSS: display-mode standalone) y una vez por apertura (el script las saltea si ya se
+ * mostraron en esta sesión). Se van solas con CSS.
+ * - SplashApp (layout raíz): la de Molinete, para la app del personal.
+ * - SplashGimnasio (app del socio, `/q/…`): logo y nombre del gimnasio; ahí se oculta la de Molinete.
  */
 export function SplashApp() {
   return (
@@ -9,10 +11,10 @@ export function SplashApp() {
       <script
         // Corre antes de pintar: si en esta apertura ya se vio, no se muestra de nuevo.
         dangerouslySetInnerHTML={{
-          __html: `try{if(sessionStorage.getItem("molinete:splash"))document.documentElement.classList.add("sin-splash");else sessionStorage.setItem("molinete:splash","1")}catch(e){}`,
+          __html: `try{var h=document.documentElement;if(location.pathname.indexOf("/q/")===0)h.classList.add("splash-socio");if(sessionStorage.getItem("molinete:splash"))h.classList.add("sin-splash");else sessionStorage.setItem("molinete:splash","1")}catch(e){}`,
         }}
       />
-      <div id="splash-app" aria-hidden="true">
+      <div id="splash-molinete" className="splash-app" aria-hidden="true">
         <div className="splash-contenido">
           <svg viewBox="0 0 256 256" className="splash-logo">
             <rect width="256" height="256" rx="57.6" fill="#161a22" />
@@ -26,5 +28,28 @@ export function SplashApp() {
         </div>
       </div>
     </>
+  )
+}
+
+export function SplashGimnasio({ nombre, iconoUrl, frase }: { nombre: string; iconoUrl: string | null; frase: string | null }) {
+  return (
+    <div id="splash-gimnasio" className="splash-app" aria-hidden="true">
+      <div className="splash-contenido">
+        {iconoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={iconoUrl} alt="" className="splash-logo splash-logo-gym" />
+        ) : (
+          <svg viewBox="0 0 256 256" className="splash-logo">
+            <rect width="256" height="256" rx="57.6" fill="#161a22" />
+            <g transform="translate(4.1 2.15) scale(0.968)">
+              <path d="M153.34 50.01A82 82 0 0 1 208.21 145.05M182.87 188.94A82 82 0 0 1 73.13 188.94M47.79 145.05A82 82 0 0 1 102.66 50.01" fill="none" stroke="#2fd68f" strokeWidth="48" strokeLinecap="round" />
+              <circle cx="128" cy="128" r="28" fill="#2fd68f" />
+            </g>
+          </svg>
+        )}
+        <p className="splash-titulo splash-titulo-gym">{nombre}</p>
+        <p className="splash-lema">{frase ?? "Tu rutina y tu progreso"}</p>
+      </div>
+    </div>
   )
 }
