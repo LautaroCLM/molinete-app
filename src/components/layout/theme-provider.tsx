@@ -15,15 +15,24 @@ function ColorBarrasSistema() {
   useEffect(() => {
     if (!resolvedTheme) return
     const color = resolvedTheme === "light" ? COLOR_BARRA.light : COLOR_BARRA.dark
-    const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
-    if (metas.length === 0) {
-      const meta = document.createElement("meta")
-      meta.name = "theme-color"
-      meta.content = color
-      document.head.appendChild(meta)
-    } else {
-      metas.forEach((m) => (m.content = color))
+    const aplicar = () => {
+      const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+      if (metas.length === 0) {
+        const meta = document.createElement("meta")
+        meta.name = "theme-color"
+        meta.content = color
+        document.head.appendChild(meta)
+      } else {
+        metas.forEach((m) => {
+          if (m.content !== color) m.content = color
+        })
+      }
     }
+    aplicar()
+    // Next vuelve a escribir estas metas al navegar o refrescar la página: se corrigen al instante.
+    const obs = new MutationObserver(aplicar)
+    obs.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] })
+    return () => obs.disconnect()
   }, [resolvedTheme, pathname])
   return null
 }
