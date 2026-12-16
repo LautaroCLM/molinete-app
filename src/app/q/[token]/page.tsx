@@ -1,5 +1,5 @@
 import { cache } from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { supabaseServer } from "@/lib/supabase/server"
 import Link from "next/link"
 import { LogoMarca } from "@/components/layout/logo"
@@ -13,6 +13,10 @@ const gimnasioDelQR = cache(async (token: string) => {
   const { data } = await sb.rpc("qr_gimnasio", { p_token: token })
   return data?.[0] ?? null
 })
+
+// La app dibuja su fondo detrás de la barra de navegación de Android: así esa barra queda
+// del color del tema (y no la pinta Chrome con otro color). La barra de abajo ya reserva ese espacio.
+export const viewport: Viewport = { viewportFit: "cover" }
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const { token } = await params

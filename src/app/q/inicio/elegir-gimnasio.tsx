@@ -123,7 +123,7 @@ const FILA = "flex min-h-16 w-full items-center gap-3 rounded-xl border bg-card 
 function Pantalla({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-svh flex-col bg-background">
-      <header className="flex items-center gap-2.5 bg-sidebar px-5 py-4 text-white [--logo-hole:var(--sidebar)]">
+      <header className="flex items-center gap-2.5 bg-sidebar px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 text-white [--logo-hole:var(--sidebar)]">
         <LogoMarca className="size-6" />
         <span className="font-semibold">Mi gimnasio</span>
       </header>

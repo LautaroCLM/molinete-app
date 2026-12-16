@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { getGimnasiosPublicos } from "@/lib/data"
 import { ElegirGimnasio } from "./elegir-gimnasio"
 
@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
+
+// La app dibuja su fondo detrás de la barra de navegación de Android: así esa barra queda
+// del color del tema (y no la pinta Chrome con otro color). La barra de abajo ya reserva ese espacio.
+export const viewport: Viewport = { viewportFit: "cover" }
 
 /**
  * Inicio de la app del socio (start_url del manifest). Si el celular conoce un solo gimnasio, entra

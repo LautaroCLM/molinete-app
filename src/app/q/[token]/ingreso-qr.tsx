@@ -261,7 +261,7 @@ export function IngresoQR({
 
   return (
     <main className="flex min-h-svh flex-col bg-background" style={estiloAcento(marca.color) as CSSProperties}>
-      <header className={cn("flex items-center gap-2.5 bg-sidebar px-5 py-4 text-white [--logo-hole:var(--sidebar)]", marca.color && "border-b-4 border-primary")}>
+      <header className={cn("flex items-center gap-2.5 bg-sidebar px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 text-white [--logo-hole:var(--sidebar)]", marca.color && "border-b-4 border-primary")}>
         {marca.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={marca.logoUrl} alt="" className="size-9 rounded-lg bg-white object-cover" />
