@@ -4,7 +4,7 @@ import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, ClipboardList, Ellipsis, ListChecks, CreditCard, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, Megaphone, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -269,7 +269,10 @@ export function PerfilVista({
       <ArrowLeft className="size-4" /> {etiquetaVolver}
     </button>
   )
-  const filaBoton = "flex min-h-14 items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-3 text-left transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-[0.98]"
+  const filaBoton =
+    "flex min-h-16 items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-(--ease-out) hover:border-foreground/20 hover:bg-muted active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+  // Ícono de cada acceso dentro de una baldosa con el color del gimnasio.
+  const baldosa = "grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"
 
   return (
     <div className={cn("flex flex-1 flex-col gap-6", isla ? "pb-40" : "pb-20")}>
@@ -277,15 +280,20 @@ export function PerfilVista({
 
       {pestana === "inicio" && (
         <div key="inicio" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
-          {bienvenida && <p className="rounded-xl border-l-4 border-primary bg-muted/50 px-4 py-3 text-sm font-medium">{bienvenida}</p>}
+          {bienvenida && (
+            <p className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm font-medium tracking-wide">
+              <Megaphone className="size-5 shrink-0 text-primary" aria-hidden />
+              {bienvenida}
+            </p>
+          )}
 
           <div className="flex items-center gap-3">
-            <SocioAvatar id={perfil.socioId} className="size-12" />
+            <SocioAvatar id={perfil.socioId} className="size-12 ring-1 ring-border" />
             <div className="min-w-0">
               <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">Hola, {perfil.nombre.split(" ")[0]}</h1>
               {perfil.rachaSemanas > 0 && (
-                <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-warn">
-                  <Flame className="size-4" /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
+                <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-warn tabular-nums">
+                  <Flame className="size-4 fill-current" aria-hidden /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
                 </p>
               )}
             </div>
@@ -296,16 +304,19 @@ export function PerfilVista({
               <Cake className="size-6 shrink-0" aria-hidden /> ¡Feliz cumpleaños, {perfil.nombre.split(" ")[0]}! Que tengas un gran día.
             </p>
           )}
-          <section className={cn("rounded-2xl p-5", e.fondo)}>
+          <section aria-label="Tu cuota" className={cn("rounded-2xl border border-current/15 p-5", e.fondo, e.texto)}>
             <div className="flex items-start justify-between gap-4">
-              <p className={cn("num-display text-4xl", e.texto)}>{perfil.titulo}</p>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold tracking-[0.12em] uppercase opacity-80">Tu cuota</p>
+                <p className="num-display mt-1 text-4xl">{perfil.titulo}</p>
+              </div>
               <Disco estado={perfil.estado} className="size-8 border-[8px]" />
             </div>
-            <p className={cn("mt-2 font-medium", e.texto)}>{perfil.detalle}</p>
+            <p className="mt-2 font-medium tabular-nums">{perfil.detalle}</p>
             {perfil.vencimiento && perfil.estado !== "por_clase" && (
-              <p className="mt-3 border-t border-current/10 pt-3 text-sm text-muted-foreground">
-                {perfil.estado === "vencido" || perfil.estado === "en_gracia" ? "Venció" : "Vence"} el{" "}
-                <strong className="text-foreground">{fecha(perfil.vencimiento)}</strong>
+              <p className="mt-4 flex items-center justify-between gap-3 border-t border-current/15 pt-3 text-sm">
+                <span className="text-muted-foreground">{perfil.estado === "vencido" || perfil.estado === "en_gracia" ? "Venció" : "Próximo vencimiento"}</span>
+                <strong className="font-semibold text-foreground tabular-nums">{fecha(perfil.vencimiento)}</strong>
               </p>
             )}
             {perfil.congelada && (
@@ -320,36 +331,40 @@ export function PerfilVista({
           {onClases && (
             <button onClick={() => setVerClases(true)} className={filaBoton}>
               <span className="flex items-center gap-3">
-                <CalendarClock className="size-5 text-primary" />
+                <span className={baldosa}>
+                  <CalendarClock className="size-5" aria-hidden />
+                </span>
                 <span>
-                  <span className="block font-semibold">Clases</span>
-                  <span className="text-sm text-muted-foreground">Reservá tu lugar en las clases de la semana</span>
+                  <span className="block font-semibold leading-tight">Clases</span>
+                  <span className="mt-0.5 block text-sm text-pretty text-muted-foreground">Reservá tu lugar en las clases de la semana</span>
                 </span>
               </span>
-              <ChevronRight className="size-5 text-muted-foreground" />
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           )}
 
           {onProductos && (
             <button onClick={() => setVerProductos(true)} className={filaBoton}>
               <span className="flex items-center gap-3">
-                <Store className="size-5 text-primary" />
+                <span className={baldosa}>
+                  <Store className="size-5" aria-hidden />
+                </span>
                 <span>
-                  <span className="block font-semibold">Productos</span>
-                  <span className="text-sm text-muted-foreground">Mirá los precios de la heladera y el mostrador</span>
+                  <span className="block font-semibold leading-tight">Productos</span>
+                  <span className="mt-0.5 block text-sm text-pretty text-muted-foreground">Mirá los precios de la heladera y el mostrador</span>
                 </span>
               </span>
-              <ChevronRight className="size-5 text-muted-foreground" />
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           )}
 
           {avisos}
 
           <section aria-labelledby="ultimos-entrenamientos">
-            <h2 id="ultimos-entrenamientos" className="font-semibold">
+            <TituloSeccion id="ultimos-entrenamientos" icono={Dumbbell}>
               Tus últimos entrenamientos
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            </TituloSeccion>
+            <p className="mt-1 text-sm text-muted-foreground">
               {perfil.entrenamientos30 === 0 ? "Ninguno en los últimos 30 días." : `${perfil.entrenamientos30} ${perfil.entrenamientos30 === 1 ? "registrado" : "registrados"} en los últimos 30 días.`}
             </p>
             {perfil.entrenamientos.length === 0 ? (
@@ -402,7 +417,7 @@ export function PerfilVista({
       {pestana === "perfil" && (
         <div key="perfil" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           <div className="flex items-center gap-4">
-            <SocioAvatar id={perfil.socioId} className="size-20" />
+            <SocioAvatar id={perfil.socioId} className="size-20 ring-1 ring-border" />
             <div className="min-w-0">
               <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">
                 {perfil.nombre} {perfil.apellido}
@@ -413,7 +428,7 @@ export function PerfilVista({
               </p>
               {perfil.rachaSemanas > 0 && (
                 <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn">
-                  <Flame className="size-3.5" /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
+                  <Flame className="size-3.5 fill-current" aria-hidden /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
                 </p>
               )}
             </div>
@@ -423,7 +438,7 @@ export function PerfilVista({
 
           {perfil.entrenamientos.length > 0 && (onProgreso || onRecords || onMusculos) && (
             <section className="rounded-2xl border bg-card p-5">
-              <h2 className="font-semibold">Tus estadísticas</h2>
+              <TituloSeccion icono={ChartLine}>Tus estadísticas</TituloSeccion>
               {onProgreso && <SeccionProgreso onProgreso={onProgreso} />}
               {onRecords && <SeccionRecords onRecords={onRecords} />}
               {onMusculos && <SeccionMusculos onMusculos={onMusculos} propios={perfil.bibliotecaMusculos} />}
@@ -433,8 +448,8 @@ export function PerfilVista({
           {mediciones && <MedicionesApp acciones={mediciones} />}
 
           <section className="rounded-2xl border bg-card p-5">
-            <h2 className="font-semibold">Tus asistencias</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <TituloSeccion icono={CalendarCheck2}>Tus asistencias</TituloSeccion>
+            <p className="mt-1 text-sm text-muted-foreground">
               {ultimos30 === 0 ? "No viniste en los últimos 30 días." : `${ultimos30} ${ultimos30 === 1 ? "vez" : "veces"} en los últimos 30 días.`}
             </p>
             <div className="mt-4">
@@ -443,7 +458,7 @@ export function PerfilVista({
           </section>
 
           <section className="rounded-2xl border bg-card p-5">
-            <h2 className="font-semibold">Tus pagos</h2>
+            <TituloSeccion icono={CreditCard}>Tus pagos</TituloSeccion>
             {perfil.pagos.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">Todavía no hay pagos registrados.</p>
             ) : (
@@ -452,9 +467,9 @@ export function PerfilVista({
                   <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                     <span>
                       <span className="block font-medium">{p.plan ?? "Pago"}</span>
-                      <span className="text-xs text-muted-foreground">{fecha(p.fecha)}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{fecha(p.fecha)}</span>
                     </span>
-                    {p.hasta && <span className="text-right text-xs text-muted-foreground">Cubre hasta el {fecha(p.hasta)}</span>}
+                    {p.hasta && <span className="text-right text-xs text-muted-foreground tabular-nums">Cubre hasta el {fecha(p.hasta)}</span>}
                   </li>
                 ))}
               </ul>
@@ -463,8 +478,8 @@ export function PerfilVista({
 
           {datos.length > 0 && (
             <section className="rounded-2xl border bg-card p-5">
-              <h2 className="font-semibold">Tus datos</h2>
-              <dl className="mt-2 flex flex-col gap-2.5 text-sm">
+              <TituloSeccion icono={ShieldCheck}>Tus datos</TituloSeccion>
+              <dl className="mt-3 flex flex-col gap-2.5 text-sm">
                 {datos.map((d) => (
                   <div key={d.etiqueta} className="flex items-center gap-3">
                     <dt className="flex w-28 shrink-0 items-center gap-3 text-muted-foreground">
@@ -506,7 +521,7 @@ export function PerfilVista({
                   type="button"
                   onClick={() => irA(id)}
                   aria-current={activa ? "page" : undefined}
-                  className={cn("group/pestana relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors duration-200", activa ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("group/pestana relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors duration-200", activa ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground")}
                 >
                   <span className={cn("grid h-8 w-14 place-items-center transition-transform duration-200 ease-(--ease-out) group-active/pestana:scale-90", activa && "icono-activo")}>
                     <Icono className="size-5" aria-hidden />
@@ -523,6 +538,18 @@ export function PerfilVista({
 }
 
 /** Pestaña Entrenamiento: tarjetas de rutinas agrupadas, cada una con "Empezar rutina". */
+/** Título de sección con el ícono en una baldosa del color del gimnasio. */
+function TituloSeccion({ icono: Icono, id, children }: { icono: React.ComponentType<{ className?: string }>; id?: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="flex items-center gap-2.5 font-semibold">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary" aria-hidden>
+        <Icono className="size-4" />
+      </span>
+      {children}
+    </h2>
+  )
+}
+
 function SeccionRutinas({
   rutinas,
   onEmpezar,
@@ -551,9 +578,20 @@ function SeccionRutinas({
         Rutinas
       </h2>
       {onCrear && (
-        <Button type="button" variant="outline" size="lg" className="h-14 justify-start gap-3 rounded-2xl bg-card text-base" onClick={onCrear} disabled={pendiente || propias.length >= 10}>
-          <ClipboardList className="size-5" /> Nueva rutina
-        </Button>
+        <button
+          type="button"
+          onClick={onCrear}
+          disabled={pendiente || propias.length >= 10}
+          className="flex min-h-16 items-center gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-4 text-left transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-primary/10 active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
+            <Plus className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-semibold leading-tight">Nueva rutina</span>
+            <span className="mt-0.5 block text-sm text-muted-foreground tabular-nums">Armá la tuya · {propias.length} de 10</span>
+          </span>
+        </button>
       )}
 
       {grupos.length === 0 && (
@@ -568,9 +606,10 @@ function SeccionRutinas({
         const tarjetas = g.lista.flatMap((r) => r.dias.map((_, di) => ({ r, di })))
         return (
           <details key={g.titulo} open className="group/grupo">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted-foreground [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase [&::-webkit-details-marker]:hidden">
               <ChevronDown className="size-4 transition-transform group-open/grupo:rotate-0 -rotate-90" aria-hidden />
-              {g.titulo} ({tarjetas.length})
+              {g.titulo}
+              <span className="rounded-full border px-2 py-0.5 text-[11px] tracking-normal tabular-nums">{tarjetas.length}</span>
             </summary>
             <ul className="stagger mt-2 flex flex-col gap-3">
               {tarjetas.map(({ r, di }) => (
@@ -612,8 +651,11 @@ function TarjetaRutina({
     <article className="rounded-2xl border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          {varios && <p className="truncate text-xs text-muted-foreground">{rutina.nombre}</p>}
-          <h3 className="truncate text-lg font-semibold">{titulo}</h3>
+          <p className="truncate text-xs font-semibold tracking-[0.12em] text-primary uppercase tabular-nums">
+            {varios && `${rutina.nombre} · `}
+            {dia.ejercicios.length} {dia.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
+          </p>
+          <h3 className="mt-0.5 truncate text-lg font-semibold">{titulo}</h3>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

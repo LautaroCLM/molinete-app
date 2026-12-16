@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CalendarClock, CalendarHeart, DoorOpen, Dumbbell, Flame, Trophy, Weight, type LucideIcon } from "lucide-react"
+import { CalendarClock, CalendarHeart, DoorOpen, Dumbbell, Flame, Trophy, Weight, type LucideIcon, TrendingUp } from "lucide-react"
 import type { ResultadoMiProgreso } from "@/lib/actions/qr"
 import { calcularLogros, type CategoriaLogro, type TotalesProgreso } from "@/lib/domain/logros"
 import { num } from "@/lib/format"
@@ -71,7 +71,12 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
 
   return (
     <section className="rounded-2xl border bg-card p-5">
-      <h2 className="font-semibold">Tu progreso</h2>
+      <h2 className="flex items-center gap-2.5 font-semibold">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary" aria-hidden>
+          <TrendingUp className="size-4" />
+        </span>
+        Tu progreso
+      </h2>
       <dl className="mt-3 grid grid-cols-2 gap-3">
         {tiles.map((x) => (
           <div key={x.etiqueta} className="rounded-xl bg-muted/60 px-3 py-2.5">

@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ArrowLeft, ChevronLeft, ChevronRight, Pointer } from "lucide-react"
+import { ArrowLeft, ChevronLeft, ChevronRight, Pointer, CircleAlert } from "lucide-react"
 import { pesos } from "@/lib/format"
 import { CATEGORIAS_PRODUCTO, UBICACIONES_PRODUCTO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
@@ -47,7 +47,10 @@ export function ProductosSocio({ onCargar, onVolver }: { onCargar: () => Promise
           <div className="shimmer h-56 rounded-2xl" />
         </div>
       )}
-      {estado.tipo === "error" && <p className="rounded-xl border-l-4 border-destructive bg-muted/50 px-4 py-3 text-sm font-medium">{estado.mensaje}</p>}
+      {estado.tipo === "error" && <p role="alert" className="flex items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium">
+          <CircleAlert className="size-5 shrink-0 text-destructive" aria-hidden />
+          {estado.mensaje}
+        </p>}
       {estado.tipo === "listo" && estado.productos.length === 0 && (
         <p className="rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm text-muted-foreground">El gimnasio todavía no cargó productos para mostrar.</p>
       )}

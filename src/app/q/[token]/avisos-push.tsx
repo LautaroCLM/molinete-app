@@ -112,12 +112,14 @@ export function AvisosPush({
   }[estado]
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border bg-card px-5 py-4" aria-live="polite">
+    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4" aria-live="polite">
       <div className="flex items-start gap-3">
-        <Icono className={estado === "activado" ? "mt-0.5 size-5 shrink-0 text-ok" : "mt-0.5 size-5 shrink-0 text-primary"} aria-hidden />
+        <span className={estado === "activado" ? "grid size-10 shrink-0 place-items-center rounded-xl bg-ok/12 text-ok" : "grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"}>
+          <Icono className="size-5" aria-hidden />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{estado === "activado" ? "Avisos activados en este celular" : "Avisos en este celular"}</p>
-          <p className="text-sm text-muted-foreground">{detalle}</p>
+          <p className="font-semibold leading-tight">{estado === "activado" ? "Avisos activados en este celular" : "Avisos en este celular"}</p>
+          <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{detalle}</p>
           {error && <p className="mt-1 text-sm font-medium text-bad">{error}</p>}
         </div>
       </div>

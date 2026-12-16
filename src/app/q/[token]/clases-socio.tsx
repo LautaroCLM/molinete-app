@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState, useTransition } from "react"
-import { ArrowLeft, CalendarCheck2, CalendarX2, Hourglass } from "lucide-react"
+import { ArrowLeft, CalendarCheck2, CalendarX2, Hourglass, CircleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import type { ClaseSocio, ResultadoClases, ResultadoSimple } from "@/lib/actions/qr"
@@ -94,15 +94,18 @@ export function ClasesSocio({
           <div className="shimmer h-20 rounded-2xl" />
         </div>
       )}
-      {estado.tipo === "error" && <p className="rounded-xl border-l-4 border-destructive bg-muted/50 px-4 py-3 text-sm font-medium">{estado.mensaje}</p>}
+      {estado.tipo === "error" && <p role="alert" className="flex items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium">
+          <CircleAlert className="size-5 shrink-0 text-destructive" aria-hidden />
+          {estado.mensaje}
+        </p>}
       {estado.tipo === "listo" && clases.length === 0 && (
         <p className="rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm text-muted-foreground">El gimnasio no tiene clases con reserva esta semana.</p>
       )}
 
       {mias.length > 0 && (
         <section className="rounded-2xl border border-primary/40 bg-primary/5 p-4">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <CalendarCheck2 className="size-4 text-primary" /> Tus reservas
+          <h2 className="flex items-center gap-2.5 font-semibold">
+            <span className="grid size-8 place-items-center rounded-lg bg-primary/12 text-primary" aria-hidden><CalendarCheck2 className="size-4" /></span> Tus reservas
           </h2>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {mias.map((c) => (
@@ -117,8 +120,8 @@ export function ClasesSocio({
 
       {esperas.length > 0 && (
         <section className="rounded-2xl border border-dashed p-4">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <Hourglass className="size-4 text-warn" /> En lista de espera
+          <h2 className="flex items-center gap-2.5 font-semibold">
+            <span className="grid size-8 place-items-center rounded-lg bg-warn-soft text-warn" aria-hidden><Hourglass className="size-4" /></span> En lista de espera
           </h2>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {esperas.map((c) => (
@@ -133,7 +136,7 @@ export function ClasesSocio({
 
       {dias.map((dia) => (
         <section key={dia} className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">{nombreDia(dia, hoy)}</h2>
+          <h2 className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">{nombreDia(dia, hoy)}</h2>
           {clases
             .filter((c) => c.fecha === dia)
             .map((c) => {

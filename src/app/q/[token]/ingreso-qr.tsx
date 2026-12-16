@@ -261,16 +261,18 @@ export function IngresoQR({
 
   return (
     <main className="flex min-h-svh flex-col bg-background" style={estiloAcento(marca.color) as CSSProperties}>
-      <header className={cn("flex items-center gap-2.5 bg-sidebar px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 text-white [--logo-hole:var(--sidebar)]", marca.color && "border-b-4 border-primary")}>
+      <header className="flex items-center gap-3 border-b border-sidebar-border bg-sidebar px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 text-white [--logo-hole:var(--sidebar)]">
         {marca.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={marca.logoUrl} alt="" className="size-9 rounded-lg bg-white object-cover" />
+          <img src={marca.logoUrl} alt="" className="size-9 shrink-0 rounded-lg bg-white object-cover ring-1 ring-white/10" />
         ) : (
-          <LogoMarca className="size-6" />
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/5 ring-1 ring-white/10">
+            <LogoMarca className="size-5" />
+          </span>
         )}
-        <span className="truncate font-semibold">{gymNombre}</span>
+        <span className="truncate font-display text-lg font-semibold tracking-wide uppercase">{gymNombre}</span>
         {modoApp && (
-          <Link href="/q/inicio?elegir=1" className="ml-auto shrink-0 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <Link href="/q/inicio?elegir=1" className="ml-auto shrink-0 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/70 transition-colors duration-150 hover:text-white focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             Cambiar de gimnasio
           </Link>
         )}
