@@ -1,5 +1,4 @@
 import { supabaseServer } from "@/lib/supabase/server"
-import { COLOR_RE } from "@/lib/color"
 
 export const dynamic = "force-dynamic"
 
@@ -17,7 +16,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   if (!gym) return new Response("No encontrado", { status: 404 })
 
   const nombre = gym.nombre as string
-  const color = gym.color_acento && COLOR_RE.test(gym.color_acento) ? gym.color_acento : "#0b100e"
   const manifiesto = {
     id: "/q/",
     name: `${nombre} · Mi perfil`,
@@ -31,7 +29,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     orientation: "portrait",
     // Fondo de la pantalla de carga de Android: el mismo de la app, para que no haya salto de color.
     background_color: "#0b100e",
-    theme_color: color,
+    // Barras del sistema neutras: el color del gimnasio queda solo dentro de la app.
+    theme_color: "#0b100e",
     categories: ["health", "fitness"],
     icons: gym.logo_url
       ? [

@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next"
+import type { Metadata } from "next"
 import { getGimnasiosPublicos } from "@/lib/data"
 import { ElegirGimnasio } from "./elegir-gimnasio"
 
@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export const viewport: Viewport = { themeColor: "#0b100e" }
 
 /**
  * Inicio de la app del socio (start_url del manifest). Si el celular conoce un solo gimnasio, entra

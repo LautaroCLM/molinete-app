@@ -1,10 +1,9 @@
 import { cache } from "react"
-import type { Metadata, Viewport } from "next"
+import type { Metadata } from "next"
 import { supabaseServer } from "@/lib/supabase/server"
 import Link from "next/link"
 import { LogoMarca } from "@/components/layout/logo"
 import { SplashGimnasio } from "@/components/layout/splash-app"
-import { COLOR_RE } from "@/lib/color"
 import { IngresoQR } from "./ingreso-qr"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { mpConfigurado } from "@/lib/mercadopago"
@@ -25,11 +24,6 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
     manifest: `/q/${encodeURIComponent(token)}/manifest.webmanifest`,
     ...(gym?.logo_url ? { icons: { icon: `/q/${encodeURIComponent(token)}/icono/192`, apple: `/q/${encodeURIComponent(token)}/icono/180` } } : {}),
   }
-}
-
-export async function generateViewport({ params }: { params: Promise<{ token: string }> }): Promise<Viewport> {
-  const gym = await gimnasioDelQR((await params).token)
-  return { themeColor: gym?.color_acento && COLOR_RE.test(gym.color_acento) ? gym.color_acento : "#0b100e" }
 }
 
 export default async function IngresoQRPage({
