@@ -1,3 +1,4 @@
+import { cookies } from "next/headers"
 import { AvisoActualizacion } from "@/components/layout/aviso-actualizacion"
 import { Sidebar } from "@/components/layout/sidebar"
 import { Header } from "@/components/layout/header"
@@ -10,6 +11,7 @@ import { getCajaAbierta, getDescuentos, getPlanes, getProductos, getSedes, getSe
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const sesion = await getSesion()
+  const menuCompacto = (await cookies()).get("menu-compacto")?.value === "1" // ver Sidebar
   await ponerPreciosAlDia() // aumentos programados para hoy, antes de leer planes y productos
   const [planes, productos, caja, sedes, descuentos] = await Promise.all([
     getPlanes(),
@@ -31,7 +33,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     >
       <BusquedaProvider>
         <div className="flex min-h-svh">
-          <Sidebar />
+          <Sidebar compactoInicial={menuCompacto} />
           <div className="flex min-w-0 flex-1 flex-col">
             <Header />
             <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
