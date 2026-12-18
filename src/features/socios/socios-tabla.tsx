@@ -14,7 +14,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, Snowflake, X } from "lucide-react"
+import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, Snowflake, X, UserCheck } from "lucide-react"
 import { congelamiento } from "@/lib/domain/cuota"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -43,7 +43,16 @@ export interface FilaSocio extends SocioParaAvisar {
   altaQr: boolean
 }
 
-const FILTROS: { id: FiltroSocios; label: string }[] = [
+/** Filtros de la tabla: los del servidor más "nuevos" (se registraron solos por el QR y todavía no tienen plan). */
+export type FiltroTabla = FiltroSocios | "nuevos"
+
+/** Se registró desde el QR y nadie le cobró todavía: recepción tiene que "aprobarlo" cobrándole el plan. */
+export function esNuevoQr(s: Pick<FilaSocio, "altaQr" | "activo" | "planTipo">) {
+  return s.altaQr && s.activo && !s.planTipo
+}
+
+const FILTROS: { id: FiltroTabla; label: string }[] = [
+  { id: "nuevos", label: "Nuevos por QR" },
   { id: "todos", label: "Todos" },
   { id: "activos", label: "Activos" },
   { id: "por_vencer", label: "Por vencer" },
@@ -51,8 +60,9 @@ const FILTROS: { id: FiltroSocios; label: string }[] = [
   { id: "inactivos", label: "Inactivos" },
 ]
 
-function pasaFiltro(s: FilaSocio, f: FiltroSocios) {
+function pasaFiltro(s: FilaSocio, f: FiltroTabla) {
   const e = s.estado
+  if (f === "nuevos") return esNuevoQr(s)
   if (f === "activos") return s.activo
   if (f === "por_vencer") return e === "por_vencer"
   if (f === "vencidos") return e === "vencido" || e === "en_gracia"
@@ -60,8 +70,8 @@ function pasaFiltro(s: FilaSocio, f: FiltroSocios) {
   return true
 }
 
-export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; filtroInicial: FiltroSocios }) {
-  const [filtro, setFiltro] = useState<FiltroSocios>(filtroInicial)
+export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; filtroInicial: FiltroTabla }) {
+  const [filtro, setFiltro] = useState<FiltroTabla>(filtroInicial)
   const [q, setQ] = useState("")
   const [sorting, setSorting] = useState<SortingState>([])
   const { abrir } = usePanel()
@@ -69,15 +79,16 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
   const { aplica, avisar } = useAvisar()
 
   const conteos = useMemo(
-    () => Object.fromEntries(FILTROS.map((f) => [f.id, socios.filter((s) => pasaFiltro(s, f.id)).length])) as Record<FiltroSocios, number>,
+    () => Object.fromEntries(FILTROS.map((f) => [f.id, socios.filter((s) => pasaFiltro(s, f.id)).length])) as Record<FiltroTabla, number>,
     [socios],
   )
 
   const datos = useMemo(() => {
     const n = normalizar(q)
-    return socios.filter(
-      (s) => pasaFiltro(s, filtro) && (!n || normalizar(`${s.nombre} ${s.apellido} ${s.apellido} ${s.nombre} ${s.dni}`).includes(n)),
-    )
+    // Los nuevos por QR van primero (hasta que se ordene por una columna): son los que esperan aprobación.
+    return socios
+      .filter((s) => pasaFiltro(s, filtro) && (!n || normalizar(`${s.nombre} ${s.apellido} ${s.apellido} ${s.nombre} ${s.dni}`).includes(n)))
+      .sort((a, b) => Number(esNuevoQr(b)) - Number(esNuevoQr(a)))
   }, [socios, filtro, q])
 
   const columnas = useMemo<ColumnDef<FilaSocio>[]>(
@@ -90,12 +101,17 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
           <Link href={`/clientes/${s.id}`} className="flex min-w-0 items-center gap-3 hover:underline">
             <SocioAvatar id={s.id} nombre={s.nombre} apellido={s.apellido} />
             <span className="min-w-0">
-              <span className="block truncate font-semibold">
-                {s.apellido}, {s.nombre}
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-semibold">
+                  {s.apellido}, {s.nombre}
+                </span>
+                {esNuevoQr(s) && (
+                  <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[0.7rem] font-semibold text-primary">Nuevo · por QR</span>
+                )}
               </span>
               <span className="text-xs text-muted-foreground">
                 DNI {dni(s.dni)}
-                {s.altaQr && " · Se registró desde el QR"}
+                {s.altaQr && !esNuevoQr(s) && " · Se registró desde el QR"}
               </span>
             </span>
           </Link>
@@ -111,7 +127,10 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
         id: "estado",
         accessorFn: (s) => s.dias ?? (s.estado === "por_clase" ? 999 : -999),
         header: "Estado",
-        cell: ({ row: { original: s } }) => (
+        cell: ({ row: { original: s } }) =>
+          esNuevoQr(s) ? (
+            <span className="text-sm text-muted-foreground">Sin plan todavía</span>
+          ) : (
           <div className="flex flex-col items-start gap-0.5">
             <span className="flex items-center gap-1.5">
               <EstadoBadge estado={s.estado} />
@@ -127,7 +146,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
               </span>
             )}
           </div>
-        ),
+          ),
       },
       {
         id: "ultima",
@@ -153,12 +172,20 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
         enableSorting: false,
         cell: ({ row: { original: s } }) => (
           <div className="flex items-center justify-end gap-1">
-            <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "llegada", socioId: s.id })}>
-              Llegó
-            </Button>
-            <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
-              Cobrar
-            </Button>
+            {esNuevoQr(s) ? (
+              <Button size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
+                <UserCheck /> Aprobar y cobrar
+              </Button>
+            ) : (
+              <>
+                <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "llegada", socioId: s.id })}>
+                  Llegó
+                </Button>
+                <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
+                  Cobrar
+                </Button>
+              </>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label={`Más acciones para ${s.nombre} ${s.apellido}`}>
@@ -167,7 +194,9 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "llegada", socioId: s.id })}>Registrar llegada</DropdownMenuItem>
-                <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "cobro", socioId: s.id })}>Cobrar</DropdownMenuItem>
+                <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "cobro", socioId: s.id })}>
+                  {esNuevoQr(s) ? "Aprobar y cobrar" : "Cobrar"}
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}`)}>Ver ficha</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}/editar`)}>Editar datos</DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -199,7 +228,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
     autoResetPageIndex: true,
   })
 
-  function elegirFiltro(f: FiltroSocios) {
+  function elegirFiltro(f: FiltroTabla) {
     setFiltro(f)
     const url = new URL(window.location.href)
     if (f === "todos") url.searchParams.delete("filtro")
@@ -215,7 +244,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
     <div className="rounded-xl border bg-card">
       <div className="flex flex-col gap-3 border-b p-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Filtrar socios" className="flex gap-1 overflow-x-auto">
-          {FILTROS.map((f) => (
+          {FILTROS.filter((f) => f.id !== "nuevos" || conteos.nuevos > 0 || filtro === "nuevos").map((f) => (
             <button
               key={f.id}
               role="tab"

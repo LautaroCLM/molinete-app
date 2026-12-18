@@ -64,6 +64,8 @@ export async function getDashboard() {
     asistenciasHoy: asistHoy,
     asistenciasAyer: asistAyer,
     sociosActivos: socios.filter((s) => s.activo).length,
+    // Se registraron solos desde el QR y nadie les cobró: esperan que recepción los "apruebe" (mismo criterio que esNuevoQr en la tabla).
+    nuevosQr: socios.filter((s) => s.altaQr && s.activo && !s.plan).length,
     porVencer,
     vencidos,
     ingresosPorDia,

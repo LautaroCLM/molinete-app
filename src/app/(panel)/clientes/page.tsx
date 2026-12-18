@@ -4,19 +4,19 @@ import Link from "next/link"
 import { FileSpreadsheet, HeartHandshake, UserPlus } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
-import { SociosTabla } from "@/features/socios/socios-tabla"
+import { SociosTabla, type FiltroTabla } from "@/features/socios/socios-tabla"
 import { MenuExportar } from "@/components/shared/menu-exportar"
-import { getSesion, getSocios, getUltimosAvisos, type FiltroSocios } from "@/lib/data"
+import { getSesion, getSocios, getUltimosAvisos } from "@/lib/data"
 import { cuandoCuota } from "@/lib/whatsapp"
 import { puede } from "@/lib/permissions"
 
 export const metadata = { title: "Socios" }
 
-const VALIDOS: FiltroSocios[] = ["todos", "activos", "por_vencer", "vencidos", "inactivos"]
+const VALIDOS: FiltroTabla[] = ["nuevos", "todos", "activos", "por_vencer", "vencidos", "inactivos"]
 
 export default async function ClientesPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   const { filtro } = await searchParams
-  const inicial = VALIDOS.includes(filtro as FiltroSocios) ? (filtro as FiltroSocios) : "todos"
+  const inicial = VALIDOS.includes(filtro as FiltroTabla) ? (filtro as FiltroTabla) : "todos"
   const socios = await getSocios("todos")
   const { usuario } = await getSesion()
   const ultimos = await getUltimosAvisos()

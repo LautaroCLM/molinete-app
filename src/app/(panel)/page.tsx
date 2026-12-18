@@ -2,7 +2,7 @@ import { BotonAvisar } from "@/features/avisos/boton-avisar"
 import { aAviso } from "@/features/avisos/a-aviso"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
-import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake } from "lucide-react"
+import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck } from "lucide-react"
 import { PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador } from "@/components/shared/tablero"
 import { EstadoBadge } from "@/components/shared/estado-badge"
@@ -41,6 +41,7 @@ export default async function DashboardPage() {
   ])
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   const enRiesgo = riesgo.pendientes.length
+  const nuevosQr = d.nuevosQr
   const verTotales = puede(usuario.rol, "dashboard.totales")
   const dif = d.asistenciasHoy - d.asistenciasAyer
   const mesNombre = new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date())
@@ -59,8 +60,23 @@ export default async function DashboardPage() {
 
       {pasos && <PrimerosPasos pasos={pasos} gymId={gym.id} />}
 
-      {(d.cajasViejas.length > 0 || d.stockBajo.length > 0 || enRiesgo > 0) && (
-        <div className="mb-6 flex flex-col gap-2 lg:flex-row">
+      {(d.cajasViejas.length > 0 || d.stockBajo.length > 0 || enRiesgo > 0 || nuevosQr > 0) && (
+        <div className="mb-6 grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
+          {nuevosQr > 0 && (
+            <Link
+              href="/clientes?filtro=nuevos"
+              className="group flex flex-1 items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm"
+            >
+              <UserCheck className="size-5 shrink-0 text-primary" />
+              <span className="flex-1">
+                <strong className="font-semibold text-primary">
+                  {nuevosQr === 1 ? "1 socio nuevo se registró por QR." : `${nuevosQr} socios nuevos se registraron por QR.`}
+                </strong>{" "}
+                Aprobalos cobrándoles el plan.
+              </span>
+              <ChevronRight className="size-4 text-primary transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          )}
           {d.cajasViejas.map((c) => (
             <Link
               key={c.caja.id}
