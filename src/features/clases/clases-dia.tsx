@@ -30,6 +30,7 @@ export function ClasesDelDia({
   clases,
   esDueno,
   soloMias = false,
+  edita,
 }: {
   fecha: string
   esHoy: boolean
@@ -40,6 +41,8 @@ export function ClasesDelDia({
   esDueno: boolean
   /** Profesor viendo solo sus clases. */
   soloMias?: boolean
+  /** Con permiso de ver Clases: sin anotar, sacar ni marcar asistencia. */
+  edita: boolean
 }) {
   const [anotando, setAnotando] = useState<ClaseDelDia | null>(null)
   const [pendiente, start] = useTransition()
@@ -135,11 +138,11 @@ export function ClasesDelDia({
                         nombre={r.nombre}
                         valor={r.asistencia}
                         automatica={r.automatica}
-                        deshabilitado={pendiente}
+                        deshabilitado={pendiente || !edita}
                         onCambiar={(v) => marcar([r.id], v, v === "presente" ? `${r.nombre}: vino.` : v === "ausente" ? `${r.nombre}: faltó.` : "Asistencia desmarcada.")}
                       />
                     ) : (
-                      <button
+                      edita && <button
                         type="button"
                         aria-label={`Sacar a ${r.nombre} de la clase`}
                         disabled={pendiente}
@@ -153,7 +156,7 @@ export function ClasesDelDia({
                 ))}
               </ul>
 
-              {empezada && sinMarcar.length > 0 && (
+              {edita && empezada && sinMarcar.length > 0 && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -177,7 +180,7 @@ export function ClasesDelDia({
                         <Link href={`/clientes/${e.socioId}`} className="min-w-0 flex-1 truncate hover:underline">
                           {e.nombre}
                         </Link>
-                        <button
+                        {edita && <button
                           type="button"
                           aria-label={`Sacar a ${e.nombre} de la lista de espera`}
                           disabled={pendiente}
@@ -191,14 +194,14 @@ export function ClasesDelDia({
                           }
                         >
                           <X className="size-4" />
-                        </button>
+                        </button>}
                       </li>
                     ))}
                   </ol>
                 </div>
               )}
 
-              {!empezada && !llena && (
+              {edita && !empezada && !llena && (
                 <Button variant="outline" size="sm" className="mt-3 self-start" onClick={() => setAnotando(c)}>
                   <UserPlus /> Anotar socio
                 </Button>

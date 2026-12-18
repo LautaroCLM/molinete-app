@@ -13,7 +13,7 @@ export const metadata = { title: "Cartel de ingreso" }
 /** Cartel A4 para pegar en la entrada del gimnasio. */
 export default async function CartelQRPage() {
   const { usuario, gym } = await getSesion()
-  if (!puede(usuario.rol, "configuracion.ver")) redirect("/")
+  if (!puede(usuario, "configuracion.ver")) redirect("/")
   const qr = await getConfigQR()
   if (!qr) redirect("/configuracion/qr")
   const svg = await qrSvg(await urlIngreso(qr.token))

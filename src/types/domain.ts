@@ -1,3 +1,4 @@
+import type { Permisos } from "@/lib/permissions"
 /**
  * Modelos del dominio. Reflejan las tablas que se crearán en Supabase (Etapa 2).
  * Todo registro de negocio lleva `gym_id` (multi-tenant).
@@ -6,7 +7,8 @@
 
 export type ID = string
 
-export type Rol = "dueno" | "recepcionista" | "profesor"
+/** "personal": un rol propio del gimnasio (su nombre y permisos están en `rolNombre` y `permisos`). */
+export type Rol = "dueno" | "recepcionista" | "profesor" | "personal"
 
 export type ReglaVencimiento =
   | { tipo: "dias_desde_pago"; dias: number }
@@ -45,6 +47,12 @@ export interface Usuario {
   apellido: string
   email: string
   rol: Rol
+  /** Rol asignado (null para el dueño). */
+  rolId: string | null
+  /** Nombre visible del rol: "Dueño", "Recepción", "Profesor" o el de un rol propio. */
+  rolNombre: string
+  /** Qué puede hacer en cada módulo (el dueño, todo). */
+  permisos: Permisos
   activo: boolean
   invitacionPendiente: boolean
   ultimoAcceso: string | null

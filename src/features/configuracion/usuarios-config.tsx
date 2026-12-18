@@ -61,8 +61,8 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
                 </TableCell>
                 <TableCell>
                   {/* El dueño (y uno mismo) no cambian de rol; el resto se cambia acá mismo. */}
-                  {u.rol === "dueno" || u.id === yo ? (
-                    ROLES[u.rol].label
+                  {u.rol === "dueno" || u.rol === "personal" || u.id === yo ? (
+                    u.rolNombre
                   ) : (
                     <Select
                       value={u.rol}
@@ -73,7 +73,7 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
                     >
                       <SelectTrigger className="h-8 w-36" aria-label={`Rol de ${u.nombre}`}>
                         {/* El texto explícito evita que el selector aparezca vacío antes de abrirlo. */}
-                        <SelectValue>{ROLES[u.rol].label}</SelectValue>
+                        <SelectValue>{u.rolNombre}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {ROLES_EQUIPO.map((r) => (
@@ -142,7 +142,7 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
 
       <Panel titulo="Qué puede hacer cada rol">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(Object.keys(ROLES) as Rol[]).map((r) => (
+          {(Object.keys(ROLES) as Rol[]).filter((r) => r !== "personal").map((r) => (
             <div key={r} className="rounded-lg bg-muted/60 p-4">
               <dt className="font-semibold">{ROLES[r].label}</dt>
               <dd className="mt-1 text-sm text-muted-foreground">{ROLES[r].descripcion}</dd>

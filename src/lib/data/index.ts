@@ -5,7 +5,7 @@
  * usuario, así que la base (RLS) filtra por gimnasio y por rol: un gimnasio nunca
  * ve datos de otro, y recepción no ve totales ni movimientos ajenos.
  */
-export { getSesion, exigirMostrador, getUsuarios, getInvitaciones } from "./base"
+export { getSesion, exigirPermiso, getUsuarios, getInvitaciones } from "./base"
 export type { Invitacion } from "./base"
 export { getGimnasiosPublicos, getMpConectado, getMercadoPago, getSedes, getSedesConfig, getAvisosEmail, ponerPreciosAlDia, getAumentos, getDescuentos, getUsoDescuentos, getPlanes, getConfigQR, getPrimerosPasos } from "./config"
 export type { GimnasioPublico, PagoOnline, SedesSesion, AumentoPrecios, PasoId } from "./config"

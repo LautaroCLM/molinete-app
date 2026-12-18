@@ -3,13 +3,13 @@ import { ArrowLeft } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { Tablero, Indicador } from "@/components/shared/tablero"
 import { SociosRiesgo } from "@/features/riesgo/socios-riesgo"
-import { exigirMostrador, getSociosEnRiesgo } from "@/lib/data"
+import { exigirPermiso, getSociosEnRiesgo } from "@/lib/data"
 import { num } from "@/lib/format"
 
 export const metadata = { title: "Socios en riesgo" }
 
 export default async function SociosRiesgoPage() {
-  await exigirMostrador()
+  await exigirPermiso("socios.ver")
   const r = await getSociosEnRiesgo()
   const porcentaje = r.contactados30 ? Math.round((r.volvieron30 / r.contactados30) * 100) : null
 

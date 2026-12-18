@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { SociosTabla, type FiltroTabla } from "@/features/socios/socios-tabla"
 import { MenuExportar } from "@/components/shared/menu-exportar"
-import { getSesion, getSocios, getUltimosAvisos } from "@/lib/data"
+import { exigirPermiso, getSocios, getUltimosAvisos } from "@/lib/data"
 import { cuandoCuota } from "@/lib/whatsapp"
 import { puede } from "@/lib/permissions"
 
@@ -18,14 +18,13 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
   const { filtro } = await searchParams
   const inicial = VALIDOS.includes(filtro as FiltroTabla) ? (filtro as FiltroTabla) : "todos"
   const socios = await getSocios("todos")
-  const { usuario } = await getSesion()
+  const { usuario } = await exigirPermiso("socios.ver")
   const ultimos = await getUltimosAvisos()
   // Al navegador va solo lo que usa la tabla; los avisos, solo de quienes tienen la cuota por vencer o vencida.
   const avisos = socios.map(aAviso)
   const filas = socios.map((s, i) => ({ ...avisos[i], dni: s.dni, activo: s.activo, ultimaAsistencia: s.ultimaAsistencia ?? null, congeladoDesde: s.congeladoDesde ?? null, congeladoHasta: s.congeladoHasta ?? null, altaQr: !!s.altaQr }))
   const paraAvisar = avisos.filter((a) => cuandoCuota({ estado: a.estado, dias: a.dias, vencimiento: a.vencimiento, planTipo: a.planTipo, clases: a.clases }))
 
-  const mostrador = puede(usuario.rol, "mostrador")
 
   return (
     <>
@@ -34,8 +33,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
         descripcion="Buscá, filtrá y gestioná a las personas que entrenan en el gimnasio."
         acciones={
           <>
-            {mostrador && <AvisosCuotas socios={paraAvisar} ultimos={ultimos} />}
-            {puede(usuario.rol, "reportes.ver") && (
+            {puede(usuario, "socios.editar") && <AvisosCuotas socios={paraAvisar} ultimos={ultimos} />}
+            {puede(usuario, "exportar") && (
               <MenuExportar
                 tipo="socios"
                 opciones={[
@@ -47,21 +46,21 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                 ]}
               />
             )}
-            {mostrador && (
+            {puede(usuario, "socios.ver") && (
               <Button asChild size="lg" variant="outline">
                 <Link href="/clientes/riesgo">
                   <HeartHandshake /> En riesgo
                 </Link>
               </Button>
             )}
-            {puede(usuario.rol, "socios.importar") && (
+            {puede(usuario, "socios.importar") && (
               <Button asChild size="lg" variant="outline">
                 <Link href="/clientes/importar">
                   <FileSpreadsheet /> Importar
                 </Link>
               </Button>
             )}
-            {mostrador && (
+            {puede(usuario, "socios.editar") && (
               <Button asChild size="lg">
                 <Link href="/clientes/nuevo">
                   <UserPlus /> Nuevo socio

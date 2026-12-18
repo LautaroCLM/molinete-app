@@ -25,12 +25,14 @@ interface Props {
   planes: { id: string; nombre: string }[]
   pushActivo: boolean
   emailActivo: boolean
+  /** Sin permiso de editar: solo la lista de lo que ya se mandó. */
+  edita: boolean
 }
 
 const VACIO = { titulo: "", cuerpo: "", publico: "activos" as PublicoMensaje, planId: null as string | null, push: true, email: false }
 
 /** Mensajes a los socios: escribir, elegir a quiénes y por dónde, y ver lo que ya se mandó. */
-export function MensajesVista({ mensajes, alcance, planes, pushActivo, emailActivo }: Props) {
+export function MensajesVista({ mensajes, alcance, planes, pushActivo, emailActivo, edita }: Props) {
   const [f, setF] = useState(VACIO)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [confirmar, setConfirmar] = useState(false)
@@ -76,6 +78,8 @@ export function MensajesVista({ mensajes, alcance, planes, pushActivo, emailActi
       setF(VACIO)
     })
   }
+
+  if (!edita) return <Enviados mensajes={mensajes} edita={false} />
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -186,7 +190,7 @@ export function MensajesVista({ mensajes, alcance, planes, pushActivo, emailActi
         <Panel titulo="Así lo ve el socio" descripcion="En la pantalla de inicio de su app.">
           <Vistazo titulo={f.titulo || "Título del mensaje"} cuerpo={f.cuerpo || "Acá va el texto que escribas."} vacio={!f.titulo && !f.cuerpo} />
         </Panel>
-        <Enviados mensajes={mensajes} />
+        <Enviados mensajes={mensajes} edita />
       </div>
 
       <Dialog open={confirmar} onOpenChange={(v) => !pendiente && setConfirmar(v)}>
@@ -273,7 +277,7 @@ function Vistazo({ titulo, cuerpo, vacio }: { titulo: string; cuerpo: string; va
   )
 }
 
-function Enviados({ mensajes }: { mensajes: MensajeEnviado[] }) {
+function Enviados({ mensajes, edita }: { mensajes: MensajeEnviado[]; edita: boolean }) {
   const [borrando, setBorrando] = useState<MensajeEnviado | null>(null)
   const [pendiente, start] = useTransition()
   const publico = (m: MensajeEnviado) => (m.publico === "plan" ? `Plan ${m.planNombre}` : PUBLICOS.find((p) => p.valor === m.publico)?.label)
@@ -303,9 +307,11 @@ function Enviados({ mensajes }: { mensajes: MensajeEnviado[] }) {
                   )}
                 </p>
               </div>
-              <Button variant="ghost" size="icon-sm" aria-label={`Borrar el mensaje ${m.titulo}`} onClick={() => setBorrando(m)}>
-                <Trash2 />
-              </Button>
+              {edita && (
+                <Button variant="ghost" size="icon-sm" aria-label={`Borrar el mensaje ${m.titulo}`} onClick={() => setBorrando(m)}>
+                  <Trash2 />
+                </Button>
+              )}
             </li>
           ))}
         </ul>

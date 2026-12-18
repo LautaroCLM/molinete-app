@@ -25,7 +25,7 @@ export async function enviarMensaje(datos: unknown): Promise<ResultadoAccion<Env
   if (!r.success) return invalido(r)!
   const m = r.data
   try {
-    await exigir("mensajes.enviar")
+    await exigir("mensajes.editar")
     const socios = await getSociosBase()
     const ids = socios
       .filter((s) => correspondeA({ activo: s.activo, anonimizado: s.anonimizado, estado: s.estado.estado, planId: s.planId ?? null }, m.publico, m.planId))
@@ -66,7 +66,7 @@ export async function enviarMensaje(datos: unknown): Promise<ResultadoAccion<Env
 /** Borra el mensaje: deja de verse en la app de los socios (lo ya mandado por notificación o email no vuelve). */
 export async function borrarMensaje(id: string): Promise<ResultadoAccion> {
   try {
-    await exigir("mensajes.enviar")
+    await exigir("mensajes.editar")
     const sb = await supabaseServer()
     const { data, error } = await sb.from("mensajes").delete().eq("id", id).select("id")
     if (error) return { ok: false, error: traducir(error) }

@@ -5,7 +5,7 @@ import { TabsLink } from "@/components/shared/tabs-link"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { MenuExportar } from "@/components/shared/menu-exportar"
 import { ProductosTabla } from "@/features/inventario/productos-tabla"
-import { getMovimientosStock, getProductos, exigirMostrador } from "@/lib/data"
+import { getMovimientosStock, getProductos, exigirPermiso } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { fechaHora } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -16,7 +16,7 @@ const TIPO_LABEL = { entrada: "Entrada", venta: "Venta", ajuste: "Ajuste", anula
 
 export default async function InventarioPage({ searchParams }: { searchParams: Promise<{ vista?: string; filtro?: string }> }) {
   const sp = await searchParams
-  const { usuario } = await exigirMostrador()
+  const { usuario } = await exigirPermiso("inventario.ver")
   const vista = sp.vista === "movimientos" ? "movimientos" : "productos"
 
   return (
@@ -26,7 +26,7 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
         descripcion="Productos a la venta, stock y reposiciones."
         acciones={
           <>
-            {puede(usuario.rol, "reportes.ver") && <MenuExportar tipo="inventario" opciones={[{ label: "Inventario completo" }]} />}
+            {puede(usuario, "exportar") && <MenuExportar tipo="inventario" opciones={[{ label: "Inventario completo" }]} />}
             <BotonAccion accion={{ tipo: "venta" }} size="lg">
               <ShoppingBag /> Vender productos
             </BotonAccion>
@@ -43,8 +43,9 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
       {vista === "productos" ? (
         <ProductosTabla
           productos={await getProductos()}
-          verCostos={puede(usuario.rol, "productos.ver_costos")}
-          puedeEditar={puede(usuario.rol, "productos.editar")}
+          verCostos={puede(usuario, "productos.ver_costos")}
+          puedeEditar={puede(usuario, "productos.editar")}
+          ajustaStock={puede(usuario, "inventario.editar")}
           soloBajo={sp.filtro === "bajo"}
         />
       ) : (

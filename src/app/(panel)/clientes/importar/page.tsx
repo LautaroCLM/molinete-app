@@ -10,7 +10,7 @@ export const metadata = { title: "Importar socios" }
 
 export default async function ImportarSociosPage() {
   const { usuario } = await getSesion()
-  if (!puede(usuario.rol, "socios.importar")) redirect("/clientes")
+  if (!puede(usuario, "socios.importar")) redirect("/clientes")
   const planes = (await getPlanes()).filter((p) => p.activo).map((p) => ({ id: p.id, nombre: p.nombre }))
 
   return (

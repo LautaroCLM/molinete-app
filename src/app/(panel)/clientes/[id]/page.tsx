@@ -19,7 +19,7 @@ import { BajaSocioBoton } from "@/features/socios/baja-socio"
 import { BorrarDatosSocio } from "@/features/socios/borrar-datos-socio"
 import { AvisosEmailSocio } from "@/features/socios/avisos-email-socio"
 import { AbrirCobro } from "@/features/cobros/abrir-cobro"
-import { getEntrenamientosSocio, getMpConectado, getRutinas, getRutinasDeSocio, getSesion, getSocio, getTareas, getUltimosAvisos, getUsuarios, socioTienePin, getMediciones } from "@/lib/data"
+import { getEntrenamientosSocio, getMpConectado, getRutinas, getRutinasDeSocio, exigirPermiso, getSocio, getTareas, getUltimosAvisos, getUsuarios, socioTienePin, getMediciones } from "@/lib/data"
 import { LinkPagoSocio } from "@/features/cobros/link-pago"
 import { puede } from "@/lib/permissions"
 import { dni, fecha, fechaHora, hace, pesos } from "@/lib/format"
@@ -50,18 +50,21 @@ export default async function SocioPage({
   if (!data) notFound()
   const { socio, pagos, asistencias, ultimos30, congelamientos, linea, clases } = data
   const congelada = congelamiento(socio)
-  const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), getSesion()])
+  const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), exigirPermiso("socios.ver")])
   const [mpConectado, tareas, usuarios, mediciones] = await Promise.all([getMpConectado(), getTareas(id), getUsuarios(), getMediciones(id)])
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   const borrado = !!socio.anonimizado
   const e = ESTILO_ESTADO[socio.estado.estado]
   const debe = socio.estado.estado === "vencido" || socio.estado.estado === "en_gracia"
-  // El profesor ve la ficha para dar clases y rutinas: sin cobros, pagos, avisos de cuota ni edición.
-  const mostrador = puede(usuario.rol, "mostrador")
+  // Cada parte de la ficha depende de su módulo: editar el socio, cobrar y ver pagos (Caja), llegadas, rutinas.
+  const edita = puede(usuario, "socios.editar")
+  const cobra = puede(usuario, "caja.editar")
+  const llega = puede(usuario, "asistencias.editar")
+  const verRutinas = puede(usuario, "rutinas.ver")
 
   return (
     <>
-      {cobrar && mostrador && <AbrirCobro socioId={socio.id} />}
+      {cobrar && cobra && <AbrirCobro socioId={socio.id} />}
       <Link href="/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> Socios
       </Link>
@@ -82,21 +85,27 @@ export default async function SocioPage({
           <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
             Sus datos personales se borraron a pedido. Quedan sus pagos y asistencias, sin datos que lo identifiquen.
           </p>
-        ) : mostrador ? (
+        ) : edita || cobra || llega ? (
           <div className="flex flex-wrap gap-2">
-            <BotonAvisar socio={aAviso(socio)} ultimoAviso={ultimosAvisos[socio.id]} size="lg" />
-            <BotonAccion accion={{ tipo: "llegada", socioId: socio.id }} variant={debe ? "outline" : "default"} size="lg">
-              <DoorOpen /> Registrar llegada
-            </BotonAccion>
-            <BotonAccion accion={{ tipo: "cobro", socioId: socio.id }} variant={debe ? "default" : "outline"} size="lg">
-              <Banknote /> Cobrar
-            </BotonAccion>
-            {mpConectado && <LinkPagoSocio socioId={socio.id} nombre={socio.nombre} planId={socio.planId} />}
-            <Button asChild variant="outline" size="lg">
-              <Link href={`/clientes/${socio.id}/editar`}>
-                <Pencil /> Editar
-              </Link>
-            </Button>
+            {edita && <BotonAvisar socio={aAviso(socio)} ultimoAviso={ultimosAvisos[socio.id]} size="lg" />}
+            {llega && (
+              <BotonAccion accion={{ tipo: "llegada", socioId: socio.id }} variant={debe && cobra ? "outline" : "default"} size="lg">
+                <DoorOpen /> Registrar llegada
+              </BotonAccion>
+            )}
+            {cobra && (
+              <BotonAccion accion={{ tipo: "cobro", socioId: socio.id }} variant={debe || !llega ? "default" : "outline"} size="lg">
+                <Banknote /> Cobrar
+              </BotonAccion>
+            )}
+            {cobra && mpConectado && <LinkPagoSocio socioId={socio.id} nombre={socio.nombre} planId={socio.planId} />}
+            {edita && (
+              <Button asChild variant="outline" size="lg">
+                <Link href={`/clientes/${socio.id}/editar`}>
+                  <Pencil /> Editar
+                </Link>
+              </Button>
+            )}
           </div>
         ) : null}
       </div>
@@ -115,22 +124,22 @@ export default async function SocioPage({
                 {debe ? "Venció" : "Vence"} el <strong className="text-foreground">{fecha(socio.vencimiento)}</strong>
               </p>
             )}
-            {mostrador && !borrado && socio.activo && socio.vencimiento && socio.plan?.tipo !== "por_clase" && socio.plan?.tipo !== "paquete" && (congelada || !debe) && (
+            {edita && !borrado && socio.activo && socio.vencimiento && socio.plan?.tipo !== "por_clase" && socio.plan?.tipo !== "paquete" && (congelada || !debe) && (
               <CongelarCuota socioId={socio.id} nombre={socio.nombre} vencimiento={socio.vencimiento} actual={congelada} historial={congelamientos} />
             )}
           </section>
 
-          {!borrado && (mostrador || socio.emergenciaTelefono) && <ContactoEmergencia socioId={socio.id} nombre={socio.emergenciaNombre ?? ""} telefono={socio.emergenciaTelefono ?? ""} />}
+          {!borrado && (edita || socio.emergenciaTelefono) && <ContactoEmergencia socioId={socio.id} nombre={socio.emergenciaNombre ?? ""} telefono={socio.emergenciaTelefono ?? ""} />}
 
           <Panel titulo="Datos">
             <dl className="flex flex-col gap-3 text-sm">
               <Dato icono={<IdCard />} etiqueta="DNI" valor={dni(socio.dni)} />
               <Dato icono={<Phone />} etiqueta="Teléfono" valor={socio.telefono || "Sin cargar"} />
               <Dato icono={<Mail />} etiqueta="Email" valor={socio.email || "Sin cargar"} />
-              {mostrador && !borrado && socio.email && <AvisosEmailSocio socioId={socio.id} activos={socio.avisosEmail !== false} />}
+              {edita && !borrado && socio.email && <AvisosEmailSocio socioId={socio.id} activos={socio.avisosEmail !== false} />}
               {socio.fechaNacimiento && <Dato icono={<Cake />} etiqueta="Nacimiento" valor={textoNacimiento(socio.fechaNacimiento)} />}
               <Dato icono={<CalendarDays />} etiqueta="Alta" valor={fecha(socio.fechaAlta)} />
-              {mostrador && !borrado && <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />}
+              {edita && !borrado && <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />}
               {socio.observaciones && <Dato icono={<StickyNote />} etiqueta="Observaciones" valor={socio.observaciones} />}
             </dl>
           </Panel>
@@ -139,13 +148,16 @@ export default async function SocioPage({
 
           {!borrado && (
             <>
-              <RutinasSocio
-                socioId={socio.id}
-                asignadas={rutinasAsignadas}
-                disponibles={rutinasTodas.filter((r) => r.activo).map((r) => ({ id: r.id, nombre: r.nombre }))}
-              />
-              {mostrador && <BajaSocioBoton id={socio.id} nombre={`${socio.nombre} ${socio.apellido}`} activo={socio.activo} />}
-              {puede(usuario.rol, "socios.eliminar") && <BorrarDatosSocio id={socio.id} nombre={socio.nombre} />}
+              {verRutinas && (
+                <RutinasSocio
+                  socioId={socio.id}
+                  asignadas={rutinasAsignadas}
+                  disponibles={rutinasTodas.filter((r) => r.activo).map((r) => ({ id: r.id, nombre: r.nombre }))}
+                  edita={puede(usuario, "rutinas.editar")}
+                />
+              )}
+              {edita && <BajaSocioBoton id={socio.id} nombre={`${socio.nombre} ${socio.apellido}`} activo={socio.activo} />}
+              {puede(usuario, "socios.eliminar") && <BorrarDatosSocio id={socio.id} nombre={socio.nombre} />}
             </>
           )}
         </div>
@@ -176,13 +188,13 @@ export default async function SocioPage({
 
           {entrenamientos.sesiones.length > 0 && <EntrenamientosSocio datos={entrenamientos} />}
 
-          {!borrado && <MedicionesSocio socioId={socio.id} mediciones={mediciones} />}
+          {!borrado && verRutinas && <MedicionesSocio socioId={socio.id} mediciones={mediciones} />}
 
           <Tabs defaultValue="linea" className="rounded-xl border bg-card">
             <div className="flex items-center justify-between border-b px-4 pt-3 pb-3">
               <TabsList>
                 <TabsTrigger value="linea">Historia</TabsTrigger>
-                {mostrador && <TabsTrigger value="pagos">Pagos ({pagos.length})</TabsTrigger>}
+                {puede(usuario, "caja.ver") && <TabsTrigger value="pagos">Pagos ({pagos.length})</TabsTrigger>}
                 <TabsTrigger value="asistencias">Historial de asistencias ({asistencias.length})</TabsTrigger>
               </TabsList>
             </div>

@@ -9,7 +9,6 @@ import { useOrdenMenu } from "./orden-menu"
 import { GymAvatar } from "@/components/layout/gym-avatar"
 import { Logo } from "./logo"
 import { usePanel } from "./panel-context"
-import { ROLES } from "@/lib/labels"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 /** Cookie con la preferencia del menú lateral (la lee también `(panel)/layout.tsx` para no parpadear al cargar). */
@@ -120,7 +119,7 @@ export function Sidebar({ compactoInicial = false }: { compactoInicial?: boolean
 
 export function SidebarUsuario({ compacto = false }: { compacto?: boolean }) {
   const { usuario, gym } = usePanel()
-  const detalle = `${usuario.nombre} ${usuario.apellido} · ${ROLES[usuario.rol].label}`
+  const detalle = `${usuario.nombre} ${usuario.apellido} · ${usuario.rolNombre}`
 
   if (compacto) {
     return (

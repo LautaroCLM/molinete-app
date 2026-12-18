@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/shared/page-header"
 import { ClasesDelDia } from "@/features/clases/clases-dia"
 import { TiraDias } from "@/features/clases/tira-dias"
-import { getClasesDelDia, getHorariosClases, getSesion } from "@/lib/data"
+import { exigirPermiso, getClasesDelDia, getHorariosClases } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 
 export const metadata = { title: "Clases" }
 
 export default async function ClasesPage({ searchParams }: { searchParams: Promise<{ dia?: string; todas?: string }> }) {
-  const { usuario } = await getSesion()
+  const { usuario } = await exigirPermiso("clases.ver")
   const hoy = format(new Date(), "yyyy-MM-dd")
   // Una semana para atrás (marcar quién vino) y una para adelante (reservas).
   const dias = Array.from({ length: 15 }, (_, i) => format(addDays(subDays(parseISO(hoy), 7), i), "yyyy-MM-dd"))
@@ -21,7 +21,7 @@ export default async function ClasesPage({ searchParams }: { searchParams: Promi
   const pedido = params.dia
   const dia = pedido && dias.includes(pedido) ? pedido : hoy
   const [delDia, horarios] = await Promise.all([getClasesDelDia(dia), usuario.rol === "profesor" ? getHorariosClases() : []])
-  const esDueno = puede(usuario.rol, "configuracion.ver")
+  const esDueno = puede(usuario, "configuracion.ver")
   // El profesor con clases asignadas arranca viendo solo las suyas; "Todas" muestra la grilla completa.
   const tieneAsignadas = horarios.some((h) => h.activo && h.profesorId === usuario.id)
   const soloMias = tieneAsignadas && params.todas !== "1"
@@ -81,7 +81,7 @@ export default async function ClasesPage({ searchParams }: { searchParams: Promi
           ))}
         </nav>
       )}
-      <ClasesDelDia key={`${dia}${sufijo}`} soloMias={soloMias} fecha={dia} esHoy={dia === hoy} pasado={dia < hoy} minutosAhora={new Date().getHours() * 60 + new Date().getMinutes()} clases={clases} esDueno={esDueno} />
+      <ClasesDelDia key={`${dia}${sufijo}`} soloMias={soloMias} fecha={dia} esHoy={dia === hoy} pasado={dia < hoy} minutosAhora={new Date().getHours() * 60 + new Date().getMinutes()} clases={clases} esDueno={esDueno} edita={puede(usuario, "clases.editar")} />
     </>
   )
 }

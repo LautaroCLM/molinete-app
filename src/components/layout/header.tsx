@@ -20,7 +20,6 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { iniciales, nombreCompleto } from "@/lib/format"
-import { ROLES } from "@/lib/labels"
 import { usePanel, useAmbito } from "./panel-context"
 import { Logo } from "./logo"
 import { SidebarNav, SidebarUsuario } from "./sidebar"
@@ -44,7 +43,8 @@ function Kbd({ children }: { children: React.ReactNode }) {
 
 export function Header() {
   const { usuario, gym, abrir, puede } = usePanel()
-  const mostrador = puede("mostrador")
+  const llegadas = puede("asistencias.editar")
+  const cobra = puede("caja.editar")
   const { abrirBusqueda } = useBusqueda()
   const [menuMovil, setMenuMovil] = useState(false)
 
@@ -77,7 +77,7 @@ export function Header() {
         </Button>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:ml-auto">
-          {mostrador && (
+          {llegadas && (
           <>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -97,6 +97,10 @@ export function Header() {
           >
             <DoorOpen />
           </Button>
+          </>
+          )}
+          {cobra && (
+          <>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" onClick={() => abrir({ tipo: "cobro" })} className="hidden xl:inline-flex">
@@ -173,7 +177,7 @@ function MenuUsuario() {
           </Avatar>
           <span className="hidden flex-col leading-tight 2xl:flex">
             <span className="text-sm font-semibold">{nombreCompleto(usuario)}</span>
-            <span className="text-xs text-muted-foreground">{ROLES[usuario.rol].label}</span>
+            <span className="text-xs text-muted-foreground">{usuario.rolNombre}</span>
           </span>
         </button>
       </DropdownMenuTrigger>
@@ -181,7 +185,7 @@ function MenuUsuario() {
         <DropdownMenuLabel className="flex flex-col">
           <span className="text-sm font-semibold text-foreground">{nombreCompleto(usuario)}</span>
           <span className="text-xs font-normal text-muted-foreground">
-            {usuario.email} · {ROLES[usuario.rol].label}
+            {usuario.email} · {usuario.rolNombre}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

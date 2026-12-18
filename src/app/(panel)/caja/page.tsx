@@ -1,8 +1,8 @@
 import Link from "next/link"
 import { parseISO, startOfDay, startOfMonth } from "date-fns"
-import { TriangleAlert } from "lucide-react"
+import { TriangleAlert, Wallet } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { PageHeader, Panel } from "@/components/shared/page-header"
+import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador } from "@/components/shared/tablero"
 import { TabsLink } from "@/components/shared/tabs-link"
 import { Barras } from "@/components/shared/barras"
@@ -13,7 +13,7 @@ import {
   getCajasAbiertas,
   getCajasCerradas,
   getMovimientos,
-  exigirMostrador,
+  exigirPermiso,
   getTotales,
   type ResumenCaja,
   type Totales,
@@ -32,8 +32,9 @@ type Periodo = "hoy" | "mes" | "total"
 
 export default async function CajaPage({ searchParams }: { searchParams: Promise<{ vista?: string; periodo?: string }> }) {
   const sp = await searchParams
-  const { usuario } = await exigirMostrador()
-  const esDueno = puede(usuario.rol, "caja.ver_todas")
+  const { usuario } = await exigirPermiso("caja.ver")
+  // Con Reportes: resumen, cajas y movimientos de todo el equipo; si no, solo su caja.
+  const esDueno = puede(usuario, "reportes.ver")
   const vista: Vista = esDueno ? ((["resumen", "cajas", "movimientos", "mi-caja"].includes(sp.vista ?? "") ? sp.vista : "resumen") as Vista) : "mi-caja"
 
   return (
@@ -41,7 +42,7 @@ export default async function CajaPage({ searchParams }: { searchParams: Promise
       <PageHeader
         titulo="Caja"
         descripcion={esDueno ? "Ingresos, egresos y cajas de cada turno." : "Tu caja del turno: cobros, ventas y gastos."}
-        acciones={esDueno ? <MenuExportar tipo="caja" opciones={[{ label: "Hoy", params: "rango=hoy" }, { label: "Este mes", params: "rango=mes" }, { label: "Mes anterior", params: "rango=mes_anterior" }, { label: "Todo el historial", params: "rango=todo" }]} /> : undefined}
+        acciones={puede(usuario, "exportar") ? <MenuExportar tipo="caja" opciones={[{ label: "Hoy", params: "rango=hoy" }, { label: "Este mes", params: "rango=mes" }, { label: "Mes anterior", params: "rango=mes_anterior" }, { label: "Todo el historial", params: "rango=todo" }]} /> : undefined}
       />
       {esDueno && (
         <TabsLink
@@ -57,14 +58,16 @@ export default async function CajaPage({ searchParams }: { searchParams: Promise
       {vista === "resumen" && <Resumen periodo={(["hoy", "mes", "total"].includes(sp.periodo ?? "") ? sp.periodo : "hoy") as Periodo} />}
       {vista === "cajas" && <Cajas />}
       {vista === "movimientos" && <TodosMovimientos />}
-      {vista === "mi-caja" && <MiCaja usuarioId={usuario.id} puedeAnular={puede(usuario.rol, "caja.anular_movimiento")} />}
+      {vista === "mi-caja" && <MiCaja usuarioId={usuario.id} puedeAnular={puede(usuario, "caja.anular_movimiento")} edita={puede(usuario, "caja.editar")} />}
     </>
   )
 }
 
 // ---------- Mi caja ----------
-async function MiCaja({ usuarioId, puedeAnular }: { usuarioId: string; puedeAnular: boolean }) {
+async function MiCaja({ usuarioId, puedeAnular, edita }: { usuarioId: string; puedeAnular: boolean; edita: boolean }) {
   const caja = await getCajaAbierta(usuarioId)
+  if (!caja && !edita)
+    return <EmptyState icono={<Wallet />} titulo="No tenés una caja abierta" descripcion="Tu rol puede ver la caja pero no abrirla ni cobrar." />
   if (!caja) {
     const ultimas = await getCajasCerradas(1)
     return <AbrirCajaForm sugerido={ultimas[0]?.caja.montoContado ?? 20000} />
@@ -84,11 +87,13 @@ async function MiCaja({ usuarioId, puedeAnular }: { usuarioId: string; puedeAnul
           Abierta a las <strong className="text-foreground">{hora(caja.caja.apertura)}</strong>
           {deAyer && ` del ${fecha(caja.caja.apertura)}`} · {caja.cantidad} movimientos
         </p>
-        <div className="flex flex-wrap gap-2">
-          <MovimientoBoton tipo="egreso" />
-          <MovimientoBoton tipo="ingreso" />
-          <CerrarCajaBoton cajaId={caja.caja.id} esperado={caja.efectivoEsperado} inicial={caja.caja.montoInicial} />
-        </div>
+        {edita && (
+          <div className="flex flex-wrap gap-2">
+            <MovimientoBoton tipo="egreso" />
+            <MovimientoBoton tipo="ingreso" />
+            <CerrarCajaBoton cajaId={caja.caja.id} esperado={caja.efectivoEsperado} inicial={caja.caja.montoInicial} />
+          </div>
+        )}
       </div>
       <Tablero className="sm:grid-cols-4">
         <Indicador destacado etiqueta="Efectivo esperado en caja" valor={pesos(caja.efectivoEsperado)} detalle={`Inicial ${pesos(caja.caja.montoInicial)} + efectivo del turno`} />

@@ -10,7 +10,7 @@ export const metadata = { title: "Horarios de clases" }
 
 export default async function HorariosPage() {
   const { usuario } = await getSesion()
-  if (!puede(usuario.rol, "configuracion.ver")) redirect("/clases")
+  if (!puede(usuario, "configuracion.ver")) redirect("/clases")
   const [horarios, usuarios] = await Promise.all([getHorariosClases(), getUsuarios()])
   // Profesores activos, más los inactivos que todavía tengan clases asignadas (para no perder el dato al editar).
   const profesores = usuarios

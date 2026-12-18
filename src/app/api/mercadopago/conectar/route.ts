@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
 export async function GET(request: NextRequest) {
   const { usuario, gym } = await getSesion()
   const volver = new URL("/configuracion/mercadopago", request.nextUrl)
-  if (!puede(usuario.rol, "configuracion.ver")) return NextResponse.redirect(volver)
+  if (!puede(usuario, "configuracion.ver")) return NextResponse.redirect(volver)
   if (!mpConfigurado()) {
     volver.searchParams.set("error", "config")
     return NextResponse.redirect(volver)

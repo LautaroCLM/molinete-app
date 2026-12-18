@@ -37,7 +37,7 @@ const slug = (t: string) =>
 export async function GET(req: Request, { params }: { params: Promise<{ tipo: string }> }) {
   const { tipo } = await params
   const { usuario, gym } = await getSesion()
-  if (!puede(usuario.rol, "reportes.ver")) return new Response("No tenés permiso para exportar.", { status: 403 })
+  if (!puede(usuario, "exportar")) return new Response("No tenés permiso para exportar.", { status: 403 })
 
   const url = new URL(req.url)
   const hoy = format(new Date(), "yyyy-MM-dd")

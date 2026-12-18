@@ -101,7 +101,7 @@ export function invalido<T extends z.ZodType>(r: z.ZodSafeParseResult<z.output<T
 
 export async function exigir(permiso: Permiso) {
   const sesion = await getSesion()
-  if (!puede(sesion.usuario.rol, permiso)) throw new Error("SIN_PERMISO")
+  if (!puede(sesion.usuario, permiso)) throw new Error("SIN_PERMISO")
   return sesion
 }
 

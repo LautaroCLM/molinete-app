@@ -23,10 +23,13 @@ export function RutinasSocio({
   socioId,
   asignadas,
   disponibles,
+  edita,
 }: {
   socioId: string
   asignadas: RutinaAsignada[]
   disponibles: { id: string; nombre: string }[]
+  /** Sin permiso de editar Rutinas: ve las asignadas, sin asignar ni quitar. */
+  edita: boolean
 }) {
   const [abierto, setAbierto] = useState(false)
   const [elegida, setElegida] = useState("")
@@ -38,9 +41,11 @@ export function RutinasSocio({
       titulo="Rutinas"
       descripcion="Las ve en su perfil: le toca el día siguiente cada vez que viene."
       accion={
-        <Button variant="outline" size="sm" onClick={() => setAbierto(true)}>
-          <Plus /> Asignar
-        </Button>
+        edita && (
+          <Button variant="outline" size="sm" onClick={() => setAbierto(true)}>
+            <Plus /> Asignar
+          </Button>
+        )
       }
     >
       {asignadas.length === 0 ? (
@@ -62,7 +67,7 @@ export function RutinasSocio({
                   <Printer />
                 </a>
               </Button>
-              <Button
+              {edita && <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`Quitar ${r.nombre}`}
@@ -76,7 +81,7 @@ export function RutinasSocio({
                 }
               >
                 <X />
-              </Button>
+              </Button>}
             </li>
           ))}
         </ul>

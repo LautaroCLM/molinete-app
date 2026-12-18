@@ -76,7 +76,8 @@ export const gym: Gym = {
 }
 
 // ---------- Usuarios ----------
-export const usuarios: Usuario[] = [
+// El rol (nombre y permisos) lo pone la base según `rol`.
+export const usuarios: Omit<Usuario, "rolId" | "rolNombre" | "permisos">[] = [
   {
     id: "usr_martin",
     gym_id: GYM_ID,

@@ -21,14 +21,14 @@ export interface ItemNav {
 }
 
 export const NAV: ItemNav[] = [
-  { href: "/", label: "Inicio", icono: LayoutDashboard, permiso: "mostrador" },
-  { href: "/clientes", label: "Socios", icono: Users },
-  { href: "/asistencias", label: "Asistencias", icono: CalendarCheck2, permiso: "mostrador" },
-  { href: "/clases", label: "Clases", icono: CalendarClock },
-  { href: "/caja", label: "Caja", icono: Wallet, permiso: "mostrador" },
-  { href: "/inventario", label: "Inventario", icono: Package, permiso: "mostrador" },
-  { href: "/rutinas", label: "Rutinas", icono: Dumbbell },
-  { href: "/mensajes", label: "Mensajes", icono: Megaphone, permiso: "mensajes.enviar" },
+  { href: "/", label: "Inicio", icono: LayoutDashboard, permiso: "inicio" },
+  { href: "/clientes", label: "Socios", icono: Users, permiso: "socios.ver" },
+  { href: "/asistencias", label: "Asistencias", icono: CalendarCheck2, permiso: "asistencias.ver" },
+  { href: "/clases", label: "Clases", icono: CalendarClock, permiso: "clases.ver" },
+  { href: "/caja", label: "Caja", icono: Wallet, permiso: "caja.ver" },
+  { href: "/inventario", label: "Inventario", icono: Package, permiso: "inventario.ver" },
+  { href: "/rutinas", label: "Rutinas", icono: Dumbbell, permiso: "rutinas.ver" },
+  { href: "/mensajes", label: "Mensajes", icono: Megaphone, permiso: "mensajes.ver" },
   { href: "/reportes", label: "Reportes", icono: ChartColumnBig, permiso: "reportes.ver" },
   { href: "/configuracion", label: "Configuración", icono: Settings, permiso: "configuracion.ver" },
 ]

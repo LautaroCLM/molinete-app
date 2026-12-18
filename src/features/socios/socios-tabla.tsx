@@ -75,8 +75,10 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
   const [q, setQ] = useState("")
   const [sorting, setSorting] = useState<SortingState>([])
   const { abrir, puede } = usePanel()
-  // El profesor ve la lista y la ficha; llegadas, cobros, edición y avisos de cuota son de mostrador.
-  const mostrador = puede("mostrador")
+  // Cada acción depende de su módulo: llegada (Asistencias), cobro (Caja), edición y aviso de cuota (Socios).
+  const llega = puede("asistencias.editar")
+  const cobra = puede("caja.editar")
+  const edita = puede("socios.editar")
   const router = useRouter()
   const { aplica, avisar } = useAvisar()
 
@@ -174,18 +176,22 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
         enableSorting: false,
         cell: ({ row: { original: s } }) => (
           <div className="flex items-center justify-end gap-1">
-            {!mostrador ? null : esNuevoQr(s) ? (
-              <Button size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
+            {!cobra && !llega ? null : esNuevoQr(s) ? (
+              cobra && <Button size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
                 <UserCheck /> Aprobar y cobrar
               </Button>
             ) : (
               <>
-                <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "llegada", socioId: s.id })}>
-                  Llegó
-                </Button>
-                <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
-                  Cobrar
-                </Button>
+                {llega && (
+                  <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "llegada", socioId: s.id })}>
+                    Llegó
+                  </Button>
+                )}
+                {cobra && (
+                  <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
+                    Cobrar
+                  </Button>
+                )}
               </>
             )}
             <DropdownMenu>
@@ -195,18 +201,16 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {mostrador && (
-                  <>
-                    <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "llegada", socioId: s.id })}>Registrar llegada</DropdownMenuItem>
-                    <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "cobro", socioId: s.id })}>
-                      {esNuevoQr(s) ? "Aprobar y cobrar" : "Cobrar"}
-                    </DropdownMenuItem>
-                  </>
+                {llega && <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "llegada", socioId: s.id })}>Registrar llegada</DropdownMenuItem>}
+                {cobra && (
+                  <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "cobro", socioId: s.id })}>
+                    {esNuevoQr(s) ? "Aprobar y cobrar" : "Cobrar"}
+                  </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}`)}>Ver ficha</DropdownMenuItem>
-                {mostrador && <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}/editar`)}>Editar datos</DropdownMenuItem>}
+                {edita && <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}/editar`)}>Editar datos</DropdownMenuItem>}
                 <DropdownMenuSeparator />
-                {mostrador && aplica(s)?.telefonoOk && <DropdownMenuItem onSelect={() => avisar(s)}>Avisar la cuota por WhatsApp</DropdownMenuItem>}
+                {edita && aplica(s)?.telefonoOk && <DropdownMenuItem onSelect={() => avisar(s)}>Avisar la cuota por WhatsApp</DropdownMenuItem>}
                 <DropdownMenuItem asChild>
                   <a href={`https://wa.me/549${s.telefono.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
                     Escribir por WhatsApp
@@ -218,7 +222,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
         ),
       },
     ],
-    [abrir, router, aplica, avisar, mostrador],
+    [abrir, router, aplica, avisar, llega, cobra, edita],
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library

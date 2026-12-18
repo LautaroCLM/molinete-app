@@ -2,11 +2,12 @@ import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { BibliotecaEjercicios } from "@/features/rutinas/biblioteca-ejercicios"
-import { getBiblioteca } from "@/lib/data"
+import { exigirPermiso, getBiblioteca } from "@/lib/data"
 
 export const metadata = { title: "Biblioteca de ejercicios" }
 
 export default async function BibliotecaPage() {
+  await exigirPermiso("rutinas.editar")
   const ejercicios = await getBiblioteca()
   return (
     <>

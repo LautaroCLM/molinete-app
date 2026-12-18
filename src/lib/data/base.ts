@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { supabaseServer } from "@/lib/supabase/server"
 import { mapGym, mapUsuario } from "./mappers"
 import type { Sesion, Usuario } from "@/types/domain"
+import { pantallaInicial, puede, type Permiso } from "@/lib/permissions"
 
 export const db = cache(supabaseServer)
 
@@ -33,7 +34,7 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   const uid = claims?.claims?.sub
   if (!uid) redirect("/login")
 
-  const { data: perfil } = await sb.from("perfiles").select("*, gym:gyms(*)").eq("id", uid).maybeSingle()
+  const { data: perfil } = await sb.from("perfiles").select("*, gym:gyms(*), rol_def:roles(nombre, permisos)").eq("id", uid).maybeSingle()
 
   if (!perfil || !perfil.gym) {
     // El administrador de la plataforma no tiene gimnasio: va a su panel.
@@ -49,17 +50,17 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   return { usuario: mapUsuario(resto), gym: mapGym(gym) }
 })
 
-/** Pantallas de mostrador (plata, caja, stock, llegadas, alta y edición de socios): el profesor va a Clases. */
-export async function exigirMostrador() {
+/** Pantalla que exige un permiso: sin él, lleva a la primera que pueda ver (o a Inicio, que explica que no tiene módulos). */
+export async function exigirPermiso(permiso: Permiso) {
   const sesion = await getSesion()
-  if (sesion.usuario.rol === "profesor") redirect("/clases")
+  if (!puede(sesion.usuario, permiso)) redirect(pantallaInicial(sesion.usuario) ?? "/")
   return sesion
 }
 
 // ---------- Usuarios ----------
 export const getUsuarios = cache(async (): Promise<Usuario[]> => {
   const sb = await db()
-  return chequear(await sb.from("perfiles").select("*").order("created_at")).map(mapUsuario)
+  return chequear(await sb.from("perfiles").select("*, rol_def:roles(nombre, permisos)").order("created_at")).map(mapUsuario)
 })
 
 export interface Invitacion {

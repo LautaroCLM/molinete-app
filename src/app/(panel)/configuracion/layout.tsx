@@ -6,7 +6,7 @@ import { puede } from "@/lib/permissions"
 
 export default async function ConfiguracionLayout({ children }: { children: React.ReactNode }) {
   const { usuario } = await getSesion()
-  if (!puede(usuario.rol, "configuracion.ver"))
+  if (!puede(usuario, "configuracion.ver"))
     return (
       <>
         <PageHeader titulo="Configuración" />

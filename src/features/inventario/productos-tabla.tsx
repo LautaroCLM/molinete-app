@@ -23,11 +23,14 @@ export function ProductosTabla({
   productos,
   verCostos,
   puedeEditar,
+  ajustaStock,
   soloBajo,
 }: {
   productos: Producto[]
   verCostos: boolean
   puedeEditar: boolean
+  /** Permiso de editar Inventario: entradas y ajustes de stock. */
+  ajustaStock: boolean
   soloBajo: boolean
 }) {
   const [q, setQ] = useState("")
@@ -122,9 +125,11 @@ export function ProductosTabla({
                 </TableCell>
                 <TableCell className="pr-4">
                   <div className="flex justify-end gap-1">
-                    <Button variant="outline" size="sm" onClick={() => setAjuste(p)}>
-                      <ArrowDownUp /> Stock
-                    </Button>
+                    {ajustaStock && (
+                      <Button variant="outline" size="sm" onClick={() => setAjuste(p)}>
+                        <ArrowDownUp /> Stock
+                      </Button>
+                    )}
                     {puedeEditar && (
                       <Button variant="ghost" size="icon-sm" onClick={() => setEditando(p)} aria-label={`Editar ${p.nombre}`}>
                         <Pencil />

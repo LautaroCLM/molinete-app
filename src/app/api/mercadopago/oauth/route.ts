@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const volver = new URL("/configuracion/mercadopago", request.nextUrl)
   const code = request.nextUrl.searchParams.get("code")
   const state = request.nextUrl.searchParams.get("state") ?? ""
-  if (!puede(usuario.rol, "configuracion.ver") || !code || gymDeState(state) !== gym.id) {
+  if (!puede(usuario, "configuracion.ver") || !code || gymDeState(state) !== gym.id) {
     volver.searchParams.set("error", "autorizacion")
     return NextResponse.redirect(volver)
   }

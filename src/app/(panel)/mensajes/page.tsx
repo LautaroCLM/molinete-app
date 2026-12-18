@@ -10,7 +10,7 @@ export const maxDuration = 60
 
 export default async function MensajesPage() {
   const { usuario } = await getSesion()
-  if (!puede(usuario.rol, "mensajes.enviar"))
+  if (!puede(usuario, "mensajes.ver"))
     return (
       <>
         <PageHeader titulo="Mensajes" />
@@ -21,7 +21,7 @@ export default async function MensajesPage() {
   return (
     <>
       <PageHeader titulo="Mensajes" descripcion="Avisos para tus socios: feriados, clases nuevas, cambios de horario." />
-      <MensajesVista {...datos} />
+      <MensajesVista {...datos} edita={puede(usuario, "mensajes.editar")} />
     </>
   )
 }

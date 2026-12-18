@@ -29,7 +29,7 @@ function variacion(actual: number, anterior: number) {
 
 export default async function ReportesPage({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
   const { usuario, gym } = await getSesion()
-  if (!puede(usuario.rol, "reportes.ver"))
+  if (!puede(usuario, "reportes.ver"))
     return (
       <>
         <PageHeader titulo="Reportes" />

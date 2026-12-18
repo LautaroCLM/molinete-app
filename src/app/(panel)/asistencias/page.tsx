@@ -9,7 +9,7 @@ import { Tablero, Indicador } from "@/components/shared/tablero"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { MenuExportar } from "@/components/shared/menu-exportar"
-import { contarAsistencias, getAsistencias, exigirMostrador } from "@/lib/data"
+import { contarAsistencias, getAsistencias, exigirPermiso } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { fechaLarga, hora, num } from "@/lib/format"
 
@@ -17,7 +17,7 @@ export const metadata = { title: "Asistencias" }
 
 export default async function AsistenciasPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const { dia } = await searchParams
-  const { usuario } = await exigirMostrador()
+  const { usuario } = await exigirPermiso("asistencias.ver")
   const parsed = dia ? parseISO(dia) : new Date()
   const elegido = startOfDay(isValid(parsed) ? parsed : new Date())
   const esHoy = isToday(elegido)
@@ -47,7 +47,7 @@ export default async function AsistenciasPage({ searchParams }: { searchParams: 
         descripcion="Quién vino y a qué hora."
         acciones={
           <>
-            {puede(usuario.rol, "reportes.ver") && <MenuExportar tipo="asistencias" opciones={[{ label: "Hoy", params: "rango=hoy" }, { label: "Este mes", params: "rango=mes" }, { label: "Mes anterior", params: "rango=mes_anterior" }, { label: "Todo el historial", params: "rango=todo" }]} />}
+            {puede(usuario, "exportar") && <MenuExportar tipo="asistencias" opciones={[{ label: "Hoy", params: "rango=hoy" }, { label: "Este mes", params: "rango=mes" }, { label: "Mes anterior", params: "rango=mes_anterior" }, { label: "Todo el historial", params: "rango=todo" }]} />}
             <BotonAccion accion={{ tipo: "llegada" }} size="lg">
               <DoorOpen /> Registrar llegada
             </BotonAccion>

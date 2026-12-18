@@ -106,7 +106,7 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
                 <EstadoBadge estado={s.estado} className="hidden sm:inline-flex">
                   {s.resumen}
                 </EstadoBadge>
-                {puede("mostrador") && (
+                {puede("asistencias.editar") && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -125,23 +125,33 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
         )}
         {!q && (
           <>
-            {puede("mostrador") && (
+            {(puede("asistencias.editar") || puede("caja.editar") || puede("socios.editar")) && (
             <CommandGroup heading="Acciones">
+              {puede("asistencias.editar") && (
               <CommandItem value="registrar llegada" onSelect={() => (cerrar(), abrir({ tipo: "llegada" }))}>
                 <DoorOpen /> Registrar llegada <CommandShortcut>F2</CommandShortcut>
               </CommandItem>
+              )}
+              {puede("caja.editar") && (
+              <>
               <CommandItem value="cobrar cuota clase" onSelect={() => (cerrar(), abrir({ tipo: "cobro" }))}>
                 <Banknote /> Cobrar cuota o clase <CommandShortcut>F3</CommandShortcut>
               </CommandItem>
               <CommandItem value="vender producto" onSelect={() => (cerrar(), abrir({ tipo: "venta" }))}>
                 <ShoppingBag /> Vender productos <CommandShortcut>F4</CommandShortcut>
               </CommandItem>
+              </>
+              )}
+              {puede("socios.editar") && (
               <CommandItem value="nuevo socio alta" onSelect={() => ir("/clientes/nuevo")}>
                 <UserPlus /> Dar de alta un socio
               </CommandItem>
+              )}
+              {puede("caja.editar") && (
               <CommandItem value="abrir cerrar caja" onSelect={() => ir("/caja")}>
                 <Wallet /> Abrir o cerrar caja
               </CommandItem>
+              )}
             </CommandGroup>
             )}
             <CommandSeparator />

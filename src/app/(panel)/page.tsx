@@ -2,18 +2,19 @@ import { BotonAvisar } from "@/features/avisos/boton-avisar"
 import { aAviso } from "@/features/avisos/a-aviso"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
-import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck } from "lucide-react"
-import { PageHeader, Panel } from "@/components/shared/page-header"
+import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck, LockKeyhole } from "lucide-react"
+import { redirect } from "next/navigation"
+import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador } from "@/components/shared/tablero"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getPrimerosPasos, exigirMostrador, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
 import { TareasPanel } from "@/features/tareas/tareas-panel"
 import { CumpleanosPanel } from "@/features/socios/cumpleanos-panel"
 import { PrimerosPasos } from "@/features/dashboard/primeros-pasos"
-import { puede } from "@/lib/permissions"
+import { pantallaInicial, puede } from "@/lib/permissions"
 import { fechaLarga, hora, num, pesos, fechaHora } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
 import type { MedioPago } from "@/types/domain"
@@ -26,8 +27,23 @@ function saludo() {
 }
 
 export default async function DashboardPage() {
-  const { usuario, gym } = await exigirMostrador()
-  const esDueno = puede(usuario.rol, "configuracion.ver")
+  const { usuario, gym } = await getSesion()
+  // Inicio es el tablero de mostrador: quien no ve Asistencias ni Caja arranca en su primer módulo.
+  if (!puede(usuario, "inicio")) {
+    const destino = pantallaInicial(usuario)
+    if (destino) redirect(destino)
+    return (
+      <>
+        <PageHeader titulo={`${saludo()}, ${usuario.nombre}`} />
+        <EmptyState
+          icono={<LockKeyhole />}
+          titulo="Tu rol todavía no tiene módulos"
+          descripcion={`Pedile al dueño del gimnasio que le dé permisos a “${usuario.rolNombre}” en Configuración → Roles.`}
+        />
+      </>
+    )
+  }
+  const esDueno = puede(usuario, "configuracion.ver")
   const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos] = await Promise.all([
     getDashboard(),
     getAsistencias({ limite: 8 }),
@@ -40,9 +56,12 @@ export default async function DashboardPage() {
     esDueno ? getPrimerosPasos() : null,
   ])
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
-  const enRiesgo = riesgo.pendientes.length
-  const nuevosQr = d.nuevosQr
-  const verTotales = puede(usuario.rol, "dashboard.totales")
+  // Cada aviso, solo para quien puede hacer algo con él.
+  const enRiesgo = puede(usuario, "socios.ver") ? riesgo.pendientes.length : 0
+  const nuevosQr = puede(usuario, "caja.editar") ? d.nuevosQr : 0
+  const cajasViejas = puede(usuario, "reportes.ver") ? d.cajasViejas : []
+  const stockBajo = puede(usuario, "inventario.ver") ? d.stockBajo : []
+  const verTotales = puede(usuario, "reportes.ver")
   const dif = d.asistenciasHoy - d.asistenciasAyer
   const mesNombre = new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date())
 
@@ -60,7 +79,7 @@ export default async function DashboardPage() {
 
       {pasos && <PrimerosPasos pasos={pasos} gymId={gym.id} />}
 
-      {(d.cajasViejas.length > 0 || d.stockBajo.length > 0 || enRiesgo > 0 || nuevosQr > 0) && (
+      {(cajasViejas.length > 0 || stockBajo.length > 0 || enRiesgo > 0 || nuevosQr > 0) && (
         <div className="mb-6 grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
           {nuevosQr > 0 && (
             <Link
@@ -77,7 +96,7 @@ export default async function DashboardPage() {
               <ChevronRight className="size-4 text-primary transition-transform group-hover:translate-x-0.5" />
             </Link>
           )}
-          {d.cajasViejas.map((c) => (
+          {cajasViejas.map((c) => (
             <Link
               key={c.caja.id}
               href="/caja"
@@ -91,19 +110,19 @@ export default async function DashboardPage() {
               <ChevronRight className="size-4 text-bad transition-transform group-hover:translate-x-0.5" />
             </Link>
           ))}
-          {d.stockBajo.length > 0 && (
+          {stockBajo.length > 0 && (
             <Link
               href="/inventario?filtro=bajo"
               className="group flex flex-1 items-center gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm"
             >
               <PackageOpen className="size-5 shrink-0 text-warn" />
               <span className="flex-1">
-                <strong className="font-semibold text-warn">Stock bajo en {d.stockBajo.length} productos:</strong>{" "}
-                {d.stockBajo
+                <strong className="font-semibold text-warn">Stock bajo en {stockBajo.length} productos:</strong>{" "}
+                {stockBajo
                   .slice(0, 3)
                   .map((p) => p.nombre)
                   .join(", ")}
-                {d.stockBajo.length > 3 && " y más"}.
+                {stockBajo.length > 3 && " y más"}.
               </span>
               <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
             </Link>

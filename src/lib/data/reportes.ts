@@ -3,6 +3,7 @@ import "server-only"
 import { addMonths, differenceInCalendarDays, format, getDay, parseISO, startOfDay, startOfMonth, subDays, subMonths } from "date-fns"
 import { cobrosEsperados, renovacionPorMes } from "@/lib/domain/finanzas"
 import { db, todas, chequear, getSesion } from "./base"
+import { puede } from "@/lib/permissions"
 import { getPlanes, getSedes, sedeFiltro } from "./config"
 import { getSociosBase } from "./socios"
 import { contarAsistencias } from "./asistencias"
@@ -12,7 +13,8 @@ import { type ResumenCaja, medioCero, getCajasAbiertas, type Totales, getTotales
 export async function getDashboard() {
   const sb = await db()
   const { usuario } = await getSesion()
-  const esDueno = usuario.rol === "dueno"
+  // Los totales de plata, para quien ve Reportes.
+  const esDueno = puede(usuario, "reportes.ver")
   const ahora = new Date()
   const hoy = startOfDay(ahora)
   const inicioMes = startOfMonth(ahora)

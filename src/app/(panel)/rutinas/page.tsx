@@ -3,13 +3,16 @@ import { BookOpen, Dumbbell, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { AccionesRutina } from "@/features/rutinas/acciones-rutina"
-import { getRutinas, type RutinaResumen } from "@/lib/data"
+import { exigirPermiso, getRutinas, type RutinaResumen } from "@/lib/data"
+import { puede } from "@/lib/permissions"
 import { num } from "@/lib/format"
 
 export const metadata = { title: "Rutinas" }
 
 export default async function RutinasPage() {
-  const rutinas = await getRutinas()
+  const [{ usuario }, rutinas] = await Promise.all([exigirPermiso("rutinas.ver"), getRutinas()])
+  // Con permiso de ver: la lista, sin crear, editar ni archivar.
+  const edita = puede(usuario, "rutinas.editar")
   const activas = rutinas.filter((r) => r.activo)
   const archivadas = rutinas.filter((r) => !r.activo)
 
@@ -19,6 +22,7 @@ export default async function RutinasPage() {
         titulo="Rutinas"
         descripcion="Armalas una vez y asignalas a cada socio. Cada socio ve en su perfil qué día le toca hoy."
         acciones={
+          edita && (
           <>
             <Button asChild variant="outline" size="lg">
               <Link href="/rutinas/biblioteca">
@@ -31,16 +35,17 @@ export default async function RutinasPage() {
               </Link>
             </Button>
           </>
+          )
         }
       />
 
       {activas.length === 0 ? (
         <EmptyState
           icono={<Dumbbell />}
-          titulo="Todavía no armaste rutinas"
-          descripcion="Creá la primera: por ejemplo “Rutina 1” con tres días de entrenamiento. Después se la asignás a un socio desde su ficha."
+          titulo={edita ? "Todavía no armaste rutinas" : "Todavía no hay rutinas"}
+          descripcion={edita ? "Creá la primera: por ejemplo “Rutina 1” con tres días de entrenamiento. Después se la asignás a un socio desde su ficha." : "Cuando se armen, vas a verlas acá."}
           accion={
-            <Button asChild>
+            edita && <Button asChild>
               <Link href="/rutinas/nueva">
                 <Plus /> Crear una rutina
               </Link>
@@ -50,7 +55,7 @@ export default async function RutinasPage() {
       ) : (
         <div className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {activas.map((r) => (
-            <TarjetaRutina key={r.id} r={r} />
+            <TarjetaRutina key={r.id} r={r} edita={edita} />
           ))}
         </div>
       )}
@@ -62,7 +67,7 @@ export default async function RutinasPage() {
               {archivadas.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <span className="font-medium text-muted-foreground">{r.nombre}</span>
-                  <AccionesRutina id={r.id} nombre={r.nombre} activo={false} />
+                  {edita && <AccionesRutina id={r.id} nombre={r.nombre} activo={false} />}
                 </li>
               ))}
             </ul>
@@ -73,7 +78,7 @@ export default async function RutinasPage() {
   )
 }
 
-function TarjetaRutina({ r }: { r: RutinaResumen }) {
+function TarjetaRutina({ r, edita }: { r: RutinaResumen; edita: boolean }) {
   return (
     <section className="surface flex flex-col gap-4 rounded-xl border bg-card p-5">
       <div className="min-w-0">
@@ -86,9 +91,11 @@ function TarjetaRutina({ r }: { r: RutinaResumen }) {
         <Dato valor={num(r.ejercicios)} etiqueta={r.ejercicios === 1 ? "ejercicio" : "ejercicios"} />
         <Dato valor={num(r.socios)} etiqueta={r.socios === 1 ? "socio" : "socios"} />
       </dl>
-      <div className="mt-auto">
-        <AccionesRutina id={r.id} nombre={r.nombre} activo />
-      </div>
+      {edita && (
+        <div className="mt-auto">
+          <AccionesRutina id={r.id} nombre={r.nombre} activo />
+        </div>
+      )}
     </section>
   )
 }

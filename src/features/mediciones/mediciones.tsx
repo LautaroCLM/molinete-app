@@ -28,6 +28,7 @@ export function Mediciones({
   onBorrar,
   puedeBorrar,
   paraSocio = false,
+  soloVer = false,
 }: {
   mediciones: Medicion[]
   onGuardar: (datos: unknown) => Promise<Resultado>
@@ -35,6 +36,8 @@ export function Mediciones({
   puedeBorrar: (m: Medicion) => boolean
   /** Textos en segunda persona para la app del socio. */
   paraSocio?: boolean
+  /** Sin permiso para cargar mediciones. */
+  soloVer?: boolean
 }) {
   const [cargando, setCargando] = useState(false)
   const [verHistorial, setVerHistorial] = useState(false)
@@ -115,9 +118,11 @@ export function Mediciones({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={() => setCargando(true)}>
-          <Plus /> Cargar medición
-        </Button>
+        {!soloVer && (
+          <Button size="sm" onClick={() => setCargando(true)}>
+            <Plus /> Cargar medición
+          </Button>
+        )}
         {mediciones.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setVerHistorial((v) => !v)} aria-expanded={verHistorial}>
             {verHistorial ? "Ocultar historial" : `Ver historial (${mediciones.length})`}

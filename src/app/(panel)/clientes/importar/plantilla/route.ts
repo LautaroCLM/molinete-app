@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"
 /** Plantilla .xlsx para importar socios, con las columnas que se reconocen y un ejemplo. */
 export async function GET() {
   const { usuario } = await getSesion()
-  if (!puede(usuario.rol, "socios.importar")) return new Response("No tenés permiso.", { status: 403 })
+  if (!puede(usuario, "socios.importar")) return new Response("No tenés permiso.", { status: 403 })
   const plan = (await getPlanes()).find((p) => p.activo)?.nombre ?? "Mensual"
   const buffer = await armarLibro("Plantilla de socios", [
     {

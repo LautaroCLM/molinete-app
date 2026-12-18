@@ -1,4 +1,6 @@
 import type { Database } from "@/types/database"
+import { ROLES } from "@/lib/labels"
+import { normalizarPermisos, TODO } from "@/lib/permissions"
 import type {
   Caja,
   Descuento,
@@ -40,13 +42,19 @@ export const mapGym = (g: Fila<"gyms">): Gym => ({
   },
 })
 
-export const mapUsuario = (p: Fila<"perfiles">): Usuario => ({
+/** Perfil con su rol (`rol_def`: nombre y permisos del rol asignado; null para el dueño). */
+type PerfilConRol = Fila<"perfiles"> & { rol_def?: { nombre: string; permisos: unknown } | null }
+
+export const mapUsuario = (p: PerfilConRol): Usuario => ({
   id: p.id,
   gym_id: p.gym_id,
   nombre: p.nombre,
   apellido: p.apellido,
   email: p.email,
   rol: p.rol as Rol,
+  rolId: p.rol_id,
+  rolNombre: p.rol === "dueno" ? ROLES.dueno.label : (p.rol_def?.nombre ?? ROLES[p.rol as Rol]?.label ?? "Sin rol"),
+  permisos: p.rol === "dueno" ? TODO : normalizarPermisos(p.rol_def?.permisos),
   activo: p.activo,
   invitacionPendiente: p.invitacion_pendiente,
   ultimoAcceso: p.ultimo_acceso,

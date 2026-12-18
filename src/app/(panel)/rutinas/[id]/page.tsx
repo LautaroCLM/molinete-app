@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { PageHeader } from "@/components/shared/page-header"
 import { RutinaEditor } from "@/features/rutinas/rutina-editor"
-import { getBiblioteca, getRutina } from "@/lib/data"
+import { exigirPermiso, getBiblioteca, getRutina } from "@/lib/data"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   return { title: (await params).id === "nueva" ? "Nueva rutina" : "Editar rutina" }
@@ -9,6 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function RutinaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  await exigirPermiso("rutinas.editar")
   const [rutina, biblioteca] = await Promise.all([id === "nueva" ? Promise.resolve(undefined) : getRutina(id), getBiblioteca()])
   if (id !== "nueva" && !rutina) notFound()
 

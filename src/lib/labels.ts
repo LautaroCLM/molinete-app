@@ -74,4 +74,8 @@ export const ROLES: Record<Rol, { label: string; descripcion: string }> = {
     label: "Profesor",
     descripcion: "Clases (anota socios y marca quién vino), rutinas y fichas de socios. No cobra, no vende ni ve pagos ni la caja.",
   },
+  personal: {
+    label: "Rol propio",
+    descripcion: "Un rol armado por el dueño, con los permisos que él elige.",
+  },
 }
