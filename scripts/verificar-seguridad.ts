@@ -1190,6 +1190,54 @@ async function main() {
     await admin.from("socio_dispositivos").delete().eq("socio_id", juan.id)
   }
 
+  console.log("\nAsistencia a clases")
+  {
+    const dow = (f: string) => ((new Date(f + "T12:00:00").getDay() + 6) % 7) + 1
+    const ahoraAr = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date())
+    const [hh, mm] = ahoraAr.split(":").map(Number)
+    const enUnaHora = hh < 22 ? `${String(hh + 1).padStart(2, "0")}:${String(mm).padStart(2, "0")}` : null
+    const juanAntes = (await admin.from("socios").select("ultima_asistencia").eq("id", juan.id).single()).data!
+    const horario = async (fecha: string, hora: string) =>
+      (await admin.from("clases_horarios").insert({ gym_id: gymDemo.id, sede_id: sedeDemo.id, actividad: "Asistencia E2E", dia_semana: dow(fecha), hora, duracion_min: 60, cupo: 5 }).select("id").single()).data!.id
+    const reserva = async (horarioId: string, fecha: string) =>
+      (await admin.from("clases_reservas").insert({ gym_id: gymDemo.id, horario_id: horarioId, fecha, socio_id: juan.id, origen: "personal" }).select("id").single()).data!.id
+    const horarios: string[] = []
+    let asistenciaId: string | null = null
+    try {
+      const hAyer = await horario(enDias(-1), "08:00")
+      const hManana = await horario(enDias(1), "08:00")
+      horarios.push(hAyer, hManana)
+      const rAyer = await reserva(hAyer, enDias(-1))
+      const rManana = await reserva(hManana, enDias(1))
+      const marca = await sofia.rpc("marcar_asistencia_clase", { p_reservas: [rAyer], p_estado: "ausente" })
+      const fila = (await admin.from("clases_reservas").select("asistencia, asistencia_por").eq("id", rAyer).single()).data
+      chequeo("recepción marca que faltó a una clase que ya pasó", !marca.error && fila?.asistencia === "ausente" && fila.asistencia_por === sofiaId, marca.error?.message)
+      chequeo("no se marca una clase que todavía no empezó", !!(await sofia.rpc("marcar_asistencia_clase", { p_reservas: [rManana], p_estado: "presente" })).error)
+      chequeo("un estado inválido se rechaza", !!(await sofia.rpc("marcar_asistencia_clase", { p_reservas: [rAyer], p_estado: "tarde" })).error)
+      chequeo("otro gimnasio no marca reservas ajenas", !!(await otro.rpc("marcar_asistencia_clase", { p_reservas: [rAyer], p_estado: "presente" })).error)
+      chequeo("sin sesión no se marca", !!(await anon.rpc("marcar_asistencia_clase", { p_reservas: [rAyer], p_estado: "presente" })).error)
+      const directo = await sofia.from("clases_reservas").update({ asistencia: "presente" }).eq("id", rAyer).select("id")
+      chequeo("no se cambia la asistencia sin la función", !!directo.error || (directo.data ?? []).length === 0)
+      const desmarca = await sofia.rpc("marcar_asistencia_clase", { p_reservas: [rAyer], p_estado: null as unknown as string })
+      chequeo("se puede desmarcar", !desmarca.error && (await admin.from("clases_reservas").select("asistencia").eq("id", rAyer).single()).data?.asistencia === null, desmarca.error?.message)
+      if (enUnaHora) {
+        const hHoy = await horario(enDias(0), enUnaHora)
+        horarios.push(hHoy)
+        const rHoy = await reserva(hHoy, enDias(0))
+        asistenciaId = (await admin.from("asistencias").insert({ gym_id: gymDemo.id, socio_id: juan.id, sede_id: sedeDemo.id, origen: "recepcion" }).select("id").single()).data!.id
+        const auto = (await admin.from("clases_reservas").select("asistencia, asistencia_por").eq("id", rHoy).single()).data
+        chequeo("la llegada al gimnasio marca sola que vino a la clase", auto?.asistencia === "presente" && auto.asistencia_por === null)
+      }
+    } finally {
+      if (asistenciaId) await admin.from("asistencias").delete().eq("id", asistenciaId)
+      if (horarios.length) {
+        await admin.from("clases_reservas").delete().in("horario_id", horarios)
+        await admin.from("clases_horarios").delete().in("id", horarios)
+      }
+      await admin.from("socios").update({ ultima_asistencia: juanAntes.ultima_asistencia }).eq("id", juan.id)
+    }
+  }
+
   console.log("\nAvisos de cuota por email")
   chequeo("recepción no puede activar los avisos por email", ((await sofia.from("gyms").update({ avisos_email: true }).eq("id", gymDemo.id).select("id")).data ?? []).length === 0)
   const actAvisos = await dueno.from("gyms").update({ avisos_email: true }).eq("id", gymDemo.id).select("avisos_email")

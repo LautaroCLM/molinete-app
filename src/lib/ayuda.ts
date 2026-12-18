@@ -125,9 +125,11 @@ export const AYUDA: SeccionAyuda[] = [
   {
     ruta: "/clases",
     titulo: "Clases",
-    resumen: "Las clases de cada día con quién reservó y la lista de espera.",
+    resumen: "Las clases de cada día con quién reservó, quién vino y la lista de espera.",
     temas: [
       { pregunta: "¿Cómo anoto a un socio en una clase?", respuesta: "En la clase del día, buscalo y anotalo. Necesita estar activo y con la cuota al día, y la clase tiene que tener lugar." },
+      { pregunta: "¿Cómo marco quién vino y quién faltó?", respuesta: "Cuando la clase empieza, cada socio tiene \"Vino\" y \"Faltó\". Si registró su llegada al gimnasio queda como vino solo (\"Llegó\"). Con \"Faltaron los demás\" marcás de una vez a los que quedan. Podés marcar clases de hasta 30 días atrás: en la tira de días se ven también los anteriores." },
+      { pregunta: "¿Dónde veo las faltas de un socio?", respuesta: "En su ficha, debajo del calendario de asistencias: cuántas clases reservadas vino y a cuántas faltó en los últimos 60 días. En la Historia, cada reserva dice si vino o faltó." },
       { pregunta: "¿Cómo funciona la lista de espera?", respuesta: "Si la clase está llena, el socio se anota en la espera desde su app. Cuando alguien cancela, entra solo el primero de la fila y le llega un aviso al celular." },
       { pregunta: "¿Cómo armo la grilla de clases?", respuesta: "En \"Horarios\": actividad, día, hora, duración, cupo e instructor. Se repite todas las semanas.", soloDueno: true },
     ],

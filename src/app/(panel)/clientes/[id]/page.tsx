@@ -48,7 +48,7 @@ export default async function SocioPage({
   const cobrar = (await searchParams).cobrar === "1"
   const data = await getSocio(id)
   if (!data) notFound()
-  const { socio, pagos, asistencias, ultimos30, congelamientos, linea } = data
+  const { socio, pagos, asistencias, ultimos30, congelamientos, linea, clases } = data
   const congelada = congelamiento(socio)
   const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), getSesion()])
   const [mpConectado, tareas, usuarios, mediciones] = await Promise.all([getMpConectado(), getTareas(id), getUsuarios(), getMediciones(id)])
@@ -158,6 +158,18 @@ export default async function SocioPage({
             }
           >
             <CalendarioAsistencias fechas={asistencias.map((a) => a.fecha)} />
+            {clases.vino + clases.falto > 0 && (
+              <p className="mt-4 border-t pt-3 text-sm text-muted-foreground">
+                Clases reservadas en los últimos 60 días:{" "}
+                <strong className="font-semibold text-foreground tabular-nums">
+                  {clases.vino} {clases.vino === 1 ? "asistencia" : "asistencias"}
+                </strong>
+                {" · "}
+                <strong className={cn("font-semibold tabular-nums", clases.falto > 0 ? "text-bad" : "text-foreground")}>
+                  {clases.falto} {clases.falto === 1 ? "falta" : "faltas"}
+                </strong>
+              </p>
+            )}
           </Panel>
 
           {entrenamientos.sesiones.length > 0 && <EntrenamientosSocio datos={entrenamientos} />}

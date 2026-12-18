@@ -36,7 +36,16 @@ export async function getHorariosClases(): Promise<HorarioClase[]> {
 }
 
 export interface ClaseDelDia extends HorarioClase {
-  reservas: { id: string; socioId: string; nombre: string; origen: "socio" | "personal" | "espera" }[]
+  reservas: {
+    id: string
+    socioId: string
+    nombre: string
+    origen: "socio" | "personal" | "espera"
+    /** Vino o faltó (null: sin marcar). */
+    asistencia: "presente" | "ausente" | null
+    /** "Vino" lo marcó sola la llegada al gimnasio. */
+    automatica: boolean
+  }[]
   /** Lista de espera, en orden de llegada. */
   espera: { id: string; socioId: string; nombre: string }[]
 }
@@ -50,7 +59,7 @@ export async function getClasesDelDia(fechaIso: string): Promise<ClaseDelDia[]> 
       const q = sb.from("clases_horarios").select("*").eq("activo", true).eq("dia_semana", diaSemana).order("hora")
       return (sede ? q.eq("sede_id", sede) : q).then(chequear)
     }),
-    sb.from("clases_reservas").select("id, horario_id, socio_id, origen").eq("fecha", fechaIso).order("created_at").then(chequear),
+    sb.from("clases_reservas").select("id, horario_id, socio_id, origen, asistencia, asistencia_por").eq("fecha", fechaIso).order("created_at").then(chequear),
     sb.from("clases_espera").select("id, horario_id, socio_id").eq("fecha", fechaIso).order("created_at").order("id").then(chequear),
     getSociosBase(),
   ])
@@ -63,7 +72,14 @@ export async function getClasesDelDia(fechaIso: string): Promise<ClaseDelDia[]> 
     ...aHorario(h),
     reservas: reservas
       .filter((r) => r.horario_id === h.id)
-      .map((r) => ({ id: r.id, socioId: r.socio_id, nombre: nombre(r.socio_id), origen: r.origen as ClaseDelDia["reservas"][number]["origen"] })),
+      .map((r) => ({
+        id: r.id,
+        socioId: r.socio_id,
+        nombre: nombre(r.socio_id),
+        origen: r.origen as ClaseDelDia["reservas"][number]["origen"],
+        asistencia: r.asistencia as ClaseDelDia["reservas"][number]["asistencia"],
+        automatica: r.asistencia === "presente" && !r.asistencia_por,
+      })),
     espera: espera.filter((e) => e.horario_id === h.id).map((e) => ({ id: e.id, socioId: e.socio_id, nombre: nombre(e.socio_id) })),
   }))
 }

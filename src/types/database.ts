@@ -225,17 +225,23 @@ isOneToOne: false
                   ]
                 },"clases_reservas": {
                   Row: {
-                    "aviso_pendiente": boolean,"created_at": string,"fecha": string,"gym_id": string,"horario_id": string,"id": string,"origen": string,"socio_id": string,"usuario_id": string | null
+                    "asistencia": string | null,"asistencia_en": string | null,"asistencia_por": string | null,"aviso_pendiente": boolean,"created_at": string,"fecha": string,"gym_id": string,"horario_id": string,"id": string,"origen": string,"socio_id": string,"usuario_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aviso_pendiente"?: boolean,"created_at"?: string,"fecha": string,"gym_id": string,"horario_id": string,"id"?: string,"origen": string,"socio_id": string,"usuario_id"?: string | null
+                    "asistencia"?: string | null,"asistencia_en"?: string | null,"asistencia_por"?: string | null,"aviso_pendiente"?: boolean,"created_at"?: string,"fecha": string,"gym_id": string,"horario_id": string,"id"?: string,"origen": string,"socio_id": string,"usuario_id"?: string | null
                   }
                   Update: {
-                    "aviso_pendiente"?: boolean,"created_at"?: string,"fecha"?: string,"gym_id"?: string,"horario_id"?: string,"id"?: string,"origen"?: string,"socio_id"?: string,"usuario_id"?: string | null
+                    "asistencia"?: string | null,"asistencia_en"?: string | null,"asistencia_por"?: string | null,"aviso_pendiente"?: boolean,"created_at"?: string,"fecha"?: string,"gym_id"?: string,"horario_id"?: string,"id"?: string,"origen"?: string,"socio_id"?: string,"usuario_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "clases_reservas_asistencia_por_fkey"
+      columns: ["asistencia_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "clases_reservas_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -1495,6 +1501,9 @@ isOneToOne: false
                            },
 "importar_socios":
 { Args: { "p_filas": Json }; Returns: Json
+                           },
+"marcar_asistencia_clase":
+{ Args: { "p_estado": string,"p_reservas": (string)[] }; Returns: number
                            },
 "mi_gym":
 { Args: Record<PropertyKey, never>; Returns: string

@@ -1,7 +1,7 @@
 import "server-only"
 /** Datos: socios (lista, búsqueda, ficha e historia, tareas, mediciones, avisos, riesgo y cumpleaños). */
 import { cache } from "react"
-import { differenceInCalendarDays, parseISO, startOfDay, subDays } from "date-fns"
+import { differenceInCalendarDays, format, parseISO, startOfDay, subDays } from "date-fns"
 import { calcularEstado, congelamiento, type EstadoSocio } from "@/lib/domain/cuota"
 import { proximoCumple } from "@/lib/domain/cumpleanos"
 import { ordenarBusqueda } from "@/lib/domain/busqueda-socios"
@@ -201,7 +201,7 @@ export async function getSocio(id: string) {
     getPlanes(),
     sb.from("congelamientos").select("*").eq("socio_id", id).order("creado_en", { ascending: false }).limit(20),
     sb.from("recordatorios").select("*").eq("socio_id", id).order("fecha", { ascending: false }).limit(100),
-    sb.from("clases_reservas").select("id, fecha, origen, usuario_id, created_at, horario:clases_horarios(actividad, hora)").eq("socio_id", id).order("created_at", { ascending: false }).limit(100),
+    sb.from("clases_reservas").select("id, fecha, origen, usuario_id, created_at, asistencia, horario:clases_horarios(actividad, hora)").eq("socio_id", id).order("created_at", { ascending: false }).limit(100),
     sb.from("pagos_online").select("id, monto, estado, origen, creado_por, created_at, acreditado_en").eq("socio_id", id).order("created_at", { ascending: false }).limit(50),
     sb.from("socio_rutinas").select("id, asignada_en, asignada_por, rutina:rutinas(nombre)").eq("socio_id", id).order("asignada_en", { ascending: false }).limit(50),
     sb.from("entrenamientos").select("id, finalizado_en, rutina_nombre, dia_nombre").eq("socio_id", id).not("finalizado_en", "is", null).order("finalizado_en", { ascending: false }).limit(100),
@@ -276,7 +276,7 @@ export async function getSocio(id: string) {
   for (const r of chequear(resR)) {
     const h = r.horario as { actividad: string; hora: string } | null
     const dia = DIAS_CORTOS[parseISO(r.fecha).getDay()]
-    linea.push({ id: `res-${r.id}`, fecha: r.created_at, categoria: "clases", tipo: "reserva", titulo: `Reservó ${h?.actividad ?? "una clase"}`, detalle: `Para el ${dia} ${ddmm(r.fecha)}${h ? ` a las ${h.hora.slice(0, 5)}` : ""}${r.origen === "socio" ? " · desde la app" : r.origen === "espera" ? " · entró desde la lista de espera" : ""}`, usuario: r.origen === "personal" ? quien(r.usuario_id) : undefined })
+    linea.push({ id: `res-${r.id}`, fecha: r.created_at, categoria: "clases", tipo: "reserva", titulo: `Reservó ${h?.actividad ?? "una clase"}`, detalle: `Para el ${dia} ${ddmm(r.fecha)}${h ? ` a las ${h.hora.slice(0, 5)}` : ""}${r.origen === "socio" ? " · desde la app" : r.origen === "espera" ? " · entró desde la lista de espera" : ""}${r.asistencia === "presente" ? " · vino" : r.asistencia === "ausente" ? " · faltó" : ""}`, usuario: r.origen === "personal" ? quien(r.usuario_id) : undefined })
   }
   for (const l of chequear(linkR)) {
     const estado = l.estado === "aprobado" ? "pagado" : l.estado === "pendiente" ? "esperando el pago" : l.estado
@@ -290,7 +290,11 @@ export async function getSocio(id: string) {
     linea.push({ id: `ent-${e.id}`, fecha: e.finalizado_en!, categoria: "entrenamiento", tipo: "entrenamiento", titulo: `Registró su entrenamiento: ${e.rutina_nombre}`, detalle: e.dia_nombre || undefined })
   linea.sort((a, b) => b.fecha.localeCompare(a.fecha))
 
-  return { socio, pagos, asistencias, ultimos30, congelamientos, linea }
+  // Asistencia a las clases que reservó en los últimos 60 días (solo las ya marcadas).
+  const desde60 = format(subDays(new Date(), 60), "yyyy-MM-dd")
+  const marcadas = chequear(resR).filter((r) => r.fecha >= desde60 && r.asistencia)
+  const clases = { vino: marcadas.filter((r) => r.asistencia === "presente").length, falto: marcadas.filter((r) => r.asistencia === "ausente").length }
+  return { socio, pagos, asistencias, ultimos30, congelamientos, linea, clases }
 }
 
 /** ¿El socio ya eligió su PIN? (solo personal del gimnasio) */

@@ -28,6 +28,8 @@ export const ERRORES: Record<string, string> = {
   RESERVA_SIN_CUOTA: "El socio no tiene la cuota al día.",
   RESERVA_LIMITE: "El socio ya tiene 7 clases reservadas.",
   RESERVA_INEXISTENTE: "Esa reserva ya no existe.",
+  ASISTENCIA_INVALIDA: "Revisá la selección.",
+  ASISTENCIA_FUERA_DE_FECHA: "Solo se marca la asistencia de clases que ya empezaron, hasta 30 días atrás.",
   AUMENTO_INEXISTENTE: "Ese aumento ya no está pendiente.",
   SIN_CAJA: "No tenés una caja abierta. Abrí la caja antes de cobrar.",
   CAJA_YA_ABIERTA: "Ya tenés una caja abierta.",

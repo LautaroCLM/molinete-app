@@ -70,6 +70,23 @@ export async function cancelarReserva(reservaId: string): Promise<ResultadoAccio
   return { ok: true }
 }
 
+/** Marca quién vino o faltó a una clase (estado null: la desmarca). Solo clases ya empezadas, hasta 30 días atrás. */
+export async function marcarAsistenciaClase(reservaIds: string[], estado: "presente" | "ausente" | null): Promise<ResultadoAccion> {
+  if (!reservaIds.length || reservaIds.length > 200 || !reservaIds.every((id) => /^[0-9a-f-]{36}$/i.test(id))) return { ok: false, error: "Revisá la selección." }
+  if (estado !== null && estado !== "presente" && estado !== "ausente") return { ok: false, error: "Revisá la selección." }
+  try {
+    await getSesion()
+    const sb = await supabaseServer()
+    // null = desmarcar (los tipos generados no reflejan que el parámetro admite null).
+    const { error } = await sb.rpc("marcar_asistencia_clase", { p_reservas: reservaIds, p_estado: estado as string })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 export async function quitarDeEspera(esperaId: string): Promise<ResultadoAccion> {
   try {
     await getSesion()
