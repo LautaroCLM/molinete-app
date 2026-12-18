@@ -175,7 +175,7 @@
 }
 
 /*
- * Paletas del modo oscuro (Preferencias → "Color del modo oscuro"): solo el panel del gimnasio.
+ * Paletas del modo oscuro (Preferencias → "Color del tema" en el panel, menú ☰ en la app del socio).
  * El panel marca su contenedor con data-paleta; con :has() los colores llegan también a los
  * diálogos y menús, que se montan fuera de él. Verde es el de .dark, sin cambios.
  * Los colores de estado (--ok, --warn, --bad) no cambian: el semáforo de cuotas se tiene que leer igual.
@@ -277,8 +277,14 @@
   --sidebar-border: color-mix(in oklab, var(--tinte) 7%, #141416);
 }
 
-/* App del socio en modo claro: el tono elegido en su menú (el panel no cambia en claro). */
-:root:not(.dark):has([data-app-socio][data-paleta="naranja"]) {
+/*
+ * Paletas del modo claro: blancos con un toque del tono elegido (mismo selector data-paleta
+ * que el oscuro, para el panel y la app del socio). Verde es el de :root, sin cambios.
+ * El menú lateral del panel sigue oscuro en modo claro: usa el tono brillante (--tinte-menu).
+ */
+:root:not(.dark):has([data-paleta="naranja"]) {
+  --tinte: #ea580c;
+  --tinte-menu: #ff8a3d;
   --primary: #ea580c;
   --primary-foreground: #ffffff;
   --ring: #ea580c;
@@ -288,8 +294,11 @@
   --chart-1: #ea580c;
   --accent: #ffedd5;
   --accent-foreground: #9a3412;
+  --sidebar-primary-foreground: #1a0900;
 }
-:root:not(.dark):has([data-app-socio][data-paleta="azul"]) {
+:root:not(.dark):has([data-paleta="azul"]) {
+  --tinte: #1d4ed8;
+  --tinte-menu: #4da3ff;
   --primary: #1d4ed8;
   --primary-foreground: #ffffff;
   --ring: #1d4ed8;
@@ -299,8 +308,11 @@
   --chart-1: #1d4ed8;
   --accent: #dbeafe;
   --accent-foreground: #1e40af;
+  --sidebar-primary-foreground: #02122a;
 }
-:root:not(.dark):has([data-app-socio][data-paleta="violeta"]) {
+:root:not(.dark):has([data-paleta="violeta"]) {
+  --tinte: #7c3aed;
+  --tinte-menu: #a78bfa;
   --primary: #7c3aed;
   --primary-foreground: #ffffff;
   --ring: #7c3aed;
@@ -310,8 +322,11 @@
   --chart-1: #7c3aed;
   --accent: #ede9fe;
   --accent-foreground: #5b21b6;
+  --sidebar-primary-foreground: #12062b;
 }
-:root:not(.dark):has([data-app-socio][data-paleta="amarillo"]) {
+:root:not(.dark):has([data-paleta="amarillo"]) {
+  --tinte: #b45309;
+  --tinte-menu: #f5c542;
   --primary: #b45309;
   --primary-foreground: #ffffff;
   --ring: #b45309;
@@ -321,8 +336,11 @@
   --chart-1: #b45309;
   --accent: #fef3c7;
   --accent-foreground: #92400e;
+  --sidebar-primary-foreground: #1c1300;
 }
-:root:not(.dark):has([data-app-socio][data-paleta="rojo"]) {
+:root:not(.dark):has([data-paleta="rojo"]) {
+  --tinte: #be123c;
+  --tinte-menu: #ff4f74;
   --primary: #be123c;
   --primary-foreground: #ffffff;
   --ring: #be123c;
@@ -332,6 +350,30 @@
   --chart-1: #be123c;
   --accent: #ffe4e6;
   --accent-foreground: #9f1239;
+  --sidebar-primary-foreground: #24030c;
+}
+:root:not(.dark):has([data-paleta]:not([data-paleta="verde"])) {
+  /* Blancos con un toque del tono elegido (el verde tiene los suyos en :root). */
+  --background: color-mix(in oklab, var(--tinte) 4%, #f5f5f7);
+  --foreground: color-mix(in oklab, var(--tinte) 6%, #111114);
+  --card: color-mix(in oklab, var(--tinte) 1%, #ffffff);
+  --card-hi: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in oklab, var(--tinte) 1%, #ffffff);
+  --popover-foreground: var(--foreground);
+  --secondary: color-mix(in oklab, var(--tinte) 6%, #ececef);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklab, var(--tinte) 5%, #efeff2);
+  --muted-foreground: color-mix(in oklab, var(--tinte) 12%, #5d5f66);
+  --border: color-mix(in oklab, var(--tinte) 10%, #dedfe3);
+  --input: color-mix(in oklab, var(--tinte) 12%, #d2d4d9);
+  --sidebar: color-mix(in oklab, var(--tinte-menu) 3%, #0a0a0c);
+  --sidebar-foreground: color-mix(in oklab, var(--tinte-menu) 6%, #b0b2b7);
+  --sidebar-primary: var(--tinte-menu);
+  --sidebar-ring: var(--tinte-menu);
+  --sidebar-accent: color-mix(in oklab, var(--tinte-menu) 16%, #0e0e10);
+  --sidebar-border: color-mix(in oklab, var(--tinte-menu) 7%, #17171a);
+  --logo-sidebar: var(--tinte-menu);
 }
 
 @layer base {

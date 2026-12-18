@@ -44,7 +44,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <BusquedaProvider>
         {/* Tamaño de interfaz (Preferencias): escala los rem de todo el panel desde el primer render */}
         {tamano !== "normal" && <style>{`html{font-size:${escalaDe(tamano)}%}`}</style>}
-        {/* data-paleta: color del modo oscuro elegido en Preferencias (ver globals.css) */}
+        {/* data-paleta: color del tema elegido en Preferencias (ver globals.css) */}
         <div className="flex min-h-svh" data-paleta={paleta}>
           <Sidebar compactoInicial={menuCompacto} />
           <SonidosPanel />

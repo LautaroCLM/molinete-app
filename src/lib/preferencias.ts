@@ -31,7 +31,7 @@ export function ordenMenuValido(valor: string | undefined): string[] {
     .slice(0, 30)
 }
 
-/** Paleta del modo oscuro del panel (los colores viven en globals.css; acá solo la muestra para elegir). */
+/** Paleta del tema del panel (claro y oscuro) (los colores viven en globals.css; acá solo la muestra para elegir). */
 export const COOKIE_PALETA = "paleta-oscura"
 
 export const PALETAS = [

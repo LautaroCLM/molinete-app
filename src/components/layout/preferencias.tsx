@@ -82,7 +82,7 @@ export function PreferenciasDialog({ open, onOpenChange }: { open: boolean; onOp
           </div>
         </section>
 
-        <PaletaOscura />
+        <PaletaTema />
 
         <OrdenModulos />
 
@@ -206,9 +206,9 @@ function aplicarPaleta(paleta: Paleta) {
   document.cookie = `${COOKIE_PALETA}=${paleta}; path=/; max-age=31536000; samesite=lax`
 }
 
-/** Color del modo oscuro: cambia el atributo del panel (globals.css hace el resto) y lo guarda en una cookie. */
-function PaletaOscura() {
-  const { resolvedTheme, setTheme } = useTheme()
+/** Color del tema (claro u oscuro): cambia el atributo del panel (globals.css hace el resto) y lo guarda en una cookie. */
+function PaletaTema() {
+  const { resolvedTheme } = useTheme()
   const [paleta, setPaleta] = useState<Paleta>(() => (typeof document === "undefined" ? "verde" : paletaActual()))
   const oscuro = resolvedTheme === "dark"
 
@@ -222,19 +222,10 @@ function PaletaOscura() {
     <section className="flex flex-col gap-2.5 border-t pt-4">
       <div>
         <h3 id="pref-paleta" className="text-sm font-semibold">
-          Color del modo oscuro
+          Color del tema
         </h3>
         <p className="text-xs text-muted-foreground">
-          {oscuro ? (
-            "Negro con el tono que elijas: botones, menú, gráficos y detalles."
-          ) : (
-            <>
-              Se aplica en modo oscuro.{" "}
-              <button type="button" onClick={() => setTheme("dark")} className="font-medium text-foreground underline underline-offset-2 hover:no-underline">
-                Pasar a modo oscuro
-              </button>
-            </>
-          )}
+          {oscuro ? "Negro" : "Blanco"} con el tono que elijas: botones, menú, gráficos y detalles. Vale para el modo claro y el oscuro.
         </p>
       </div>
       <div role="radiogroup" aria-labelledby="pref-paleta" className="grid grid-cols-6 gap-1.5">
@@ -246,7 +237,7 @@ function PaletaOscura() {
               type="button"
               role="radio"
               aria-checked={activa}
-              aria-label={`Negro con ${p.label.toLowerCase()}`}
+              aria-label={`${oscuro ? "Negro" : "Blanco"} con ${p.label.toLowerCase()}`}
               onClick={() => elegir(p.valor)}
               className={cn(
                 "group flex flex-col items-center gap-1.5 rounded-lg p-1.5 text-[0.7rem] font-medium text-muted-foreground transition-colors",
@@ -257,13 +248,14 @@ function PaletaOscura() {
               <span
                 aria-hidden
                 className={cn(
-                  "relative grid size-9 place-items-center rounded-full bg-[#0b0b0d] ring-1 ring-white/10 transition-shadow",
+                  "relative grid size-9 place-items-center rounded-full ring-1 transition-shadow",
+                  oscuro ? "bg-[#0b0b0d] ring-white/10" : "bg-white ring-black/10",
                   activa && "ring-2 ring-offset-2 ring-offset-background",
                 )}
                 style={activa ? ({ "--tw-ring-color": p.desde } as React.CSSProperties) : undefined}
               >
                 <span className="size-5 rounded-full" style={{ backgroundImage: `linear-gradient(135deg, ${p.desde}, ${p.hasta})` }} />
-                {activa && <Check className="absolute size-3 text-black/80" strokeWidth={3} />}
+                {activa && <Check className="absolute size-3 text-white drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]" strokeWidth={3} />}
               </span>
               {p.label}
             </button>

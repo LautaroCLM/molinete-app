@@ -113,7 +113,7 @@ export function MenuSocio({
                     >
                       <span
                         aria-hidden
-                        className={cn("relative grid size-11 place-items-center rounded-full bg-[#0b0b0d] ring-1 ring-black/10 dark:ring-white/10", activa && "ring-2 ring-offset-2 ring-offset-popover")}
+                        className={cn("relative grid size-11 place-items-center rounded-full bg-white ring-1 ring-black/10 dark:bg-[#0b0b0d] dark:ring-white/10", activa && "ring-2 ring-offset-2 ring-offset-popover")}
                         style={activa ? ({ "--tw-ring-color": o.desde } as React.CSSProperties) : undefined}
                       >
                         <span className="size-6 rounded-full" style={{ backgroundImage: `linear-gradient(135deg, ${o.desde}, ${o.hasta})` }} />
