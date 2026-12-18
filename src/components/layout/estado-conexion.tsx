@@ -3,16 +3,18 @@
  * Uso sin conexión en el panel:
  * - Barra "Sin conexión" con la hora de los datos que se están viendo y los pendientes por enviar.
  * - Al volver la conexión: envía los pendientes, avisa el resultado y trae los datos nuevos.
- * - Con conexión: precarga en segundo plano los módulos del menú para tenerlos sin conexión.
+ * - Con conexión: precarga en segundo plano los módulos del menú y la copia de socios (recepción sin conexión).
  * - Una acción que falla por falta de conexión muestra un aviso claro en lugar de un error técnico.
  */
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { isToday } from "date-fns"
 import { CloudUpload, TriangleAlert, Wifi, WifiOff } from "lucide-react"
 import { toast } from "sonner"
 import { enviarPendientes, useCola, useConexion, verificarConexion } from "@/lib/offline"
 import { horaDeCopia, precargarPaginas } from "@/lib/offline/paginas"
+// Además de la copia de socios, registra cómo se envían las llegadas guardadas sin conexión.
+import { actualizarCopiaSocios } from "@/lib/offline/recepcion"
 import { fechaHora, hora } from "@/lib/format"
 import { usePanel } from "./panel-context"
 import { useOrdenMenu } from "./orden-menu"
@@ -25,7 +27,11 @@ export function useAmbito() {
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const REINTENTO_MS = 30_000
+/** Espera antes del primer envío al cargar, para no competir con la carga de la página. */
+const PRIMER_ENVIO_MS = 1500
 const PRECARGA_TRAS_MS = 4000
+/** Cada cuánto se revisa si la copia de socios está vieja (se renueva cada 10 minutos). */
+const REVISAR_COPIA_MS = 2 * 60_000
 
 export function EstadoConexion() {
   const conectado = useConexion()
@@ -49,7 +55,19 @@ export function EstadoConexion() {
     }
   }, [conectado, ruta])
 
-  // Vuelve la conexión: enviar pendientes, avisar y traer los datos nuevos.
+  /** Envía los pendientes y avisa el resultado. Si se aplicó algo, trae los datos nuevos (y devuelve true). */
+  const enviar = useCallback(async () => {
+    const r = await enviarPendientes(ambito).catch(() => null)
+    if (!r) return false
+    if (r.enviados) toast.success(`Se ${r.enviados === 1 ? "envió" : "enviaron"} ${plural(r.enviados, "operación pendiente", "operaciones pendientes")}.`)
+    if (r.conProblema) toast.warning(`${plural(r.conProblema, "operación no se pudo aplicar", "operaciones no se pudieron aplicar")}: quedaron para revisar.`)
+    if (!r.enviados && !r.conProblema) return false
+    router.refresh()
+    void actualizarCopiaSocios({ forzar: true })
+    return true
+  }, [ambito, router])
+
+  // Vuelve la conexión: avisar, enviar pendientes y traer los datos nuevos (los de la pantalla son de antes del corte).
   useEffect(() => {
     const antes = estabaConectado.current
     estabaConectado.current = conectado
@@ -57,25 +75,28 @@ export function EstadoConexion() {
     let vivo = true
     setRecuperada(true)
     const ocultar = setTimeout(() => vivo && setRecuperada(false), 3500)
-    enviarPendientes(ambito)
-      .then((r) => {
-        if (r.enviados) toast.success(`Se ${r.enviados === 1 ? "envió" : "enviaron"} ${plural(r.enviados, "operación pendiente", "operaciones pendientes")}.`)
-        if (r.conProblema) toast.warning(`${plural(r.conProblema, "operación no se pudo aplicar", "operaciones no se pudieron aplicar")}: quedaron para revisar.`)
-      })
-      .catch(() => {})
-      .finally(() => router.refresh())
+    void enviar().then((actualizado) => {
+      if (actualizado) return
+      router.refresh()
+      void actualizarCopiaSocios({ forzar: true })
+    })
     return () => {
       vivo = false
       clearTimeout(ocultar)
     }
-  }, [conectado, ambito, router])
+  }, [conectado, enviar, router])
 
-  // Con conexión y pendientes (p. ej. falló un envío por un error pasajero): reintentar cada tanto.
+  // Con conexión y pendientes: enviarlos enseguida (p. ej. al abrir el programa con pendientes de otro día)
+  // y reintentar cada tanto (si falló un envío por un error pasajero).
   useEffect(() => {
     if (!conectado || pendientes === 0) return
-    const id = setInterval(() => void enviarPendientes(ambito).catch(() => {}), REINTENTO_MS)
-    return () => clearInterval(id)
-  }, [conectado, pendientes, ambito])
+    const ya = setTimeout(() => void enviar(), PRIMER_ENVIO_MS)
+    const cada = setInterval(() => void enviar(), REINTENTO_MS)
+    return () => {
+      clearTimeout(ya)
+      clearInterval(cada)
+    }
+  }, [conectado, pendientes, enviar])
 
   // Con conexión: precargar los módulos del menú en segundo plano, cuando la página ya está tranquila.
   useEffect(() => {
@@ -83,6 +104,17 @@ export function EstadoConexion() {
     const id = setTimeout(() => precargarPaginas(items.map((i) => i.href)), PRECARGA_TRAS_MS)
     return () => clearTimeout(id)
   }, [conectado, items])
+
+  // Con conexión: mantener al día la copia de socios para buscar y registrar llegadas sin conexión.
+  useEffect(() => {
+    if (!conectado) return
+    const primera = setTimeout(() => void actualizarCopiaSocios(), PRECARGA_TRAS_MS)
+    const cada = setInterval(() => void actualizarCopiaSocios(), REVISAR_COPIA_MS)
+    return () => {
+      clearTimeout(primera)
+      clearInterval(cada)
+    }
+  }, [conectado])
 
   // Sin conexión, una acción (cobrar, guardar...) falla con un error de red: avisar en criollo.
   useEffect(() => {

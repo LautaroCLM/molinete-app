@@ -35,6 +35,7 @@ export const ERRORES: Record<string, string> = {
   SIN_PERMISO: "No tenés permiso para hacer esto.",
   SIN_STOCK: "No hay stock suficiente",
   SOCIO_INEXISTENTE: "No encontramos al socio.",
+  FECHA_INVALIDA: "La fecha de la operación no es válida (tiene que ser de los últimos 30 días).",
   PLAN_INEXISTENTE: "El plan no existe o está desactivado.",
   PRODUCTO_INEXISTENTE: "El producto no existe o está desactivado.",
   YA_ANULADO: "Ese movimiento ya estaba anulado.",

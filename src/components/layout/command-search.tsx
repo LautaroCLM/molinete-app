@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/command"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { useBuscarSocios } from "@/features/socios/use-buscar-socios"
+import { AvisoCopia } from "@/features/socios/socio-picker"
 import { dni } from "@/lib/format"
 import { useOrdenMenu } from "./orden-menu"
 import { usePanel } from "./panel-context"
@@ -74,7 +75,9 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
   const { abrir, puede } = usePanel()
   const { items: modulos } = useOrdenMenu()
   const router = useRouter()
-  const { resultados, buscando } = useBuscarSocios(q, 7)
+  const { resultados, buscando, fuente } = useBuscarSocios(q, 7)
+  // Sin conexión la ficha del socio no se puede abrir: elegirlo abre la llegada (con los datos guardados).
+  const elegirSocio = (id: string) => (fuente === "servidor" ? ir(`/clientes/${id}`) : (cerrar(), abrir({ tipo: "llegada", socioId: id })))
 
   const ir = (href: string) => {
     cerrar()
@@ -84,12 +87,13 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
   return (
     <Command shouldFilter={false} loop>
       <CommandInput value={q} onValueChange={setQ} placeholder="Nombre, apellido o DNI…" className="text-base" />
+      {q.trim() && <AvisoCopia fuente={fuente} />}
       <CommandList className="max-h-[min(28rem,60vh)]" aria-busy={buscando}>
         <CommandEmpty>{buscando ? "Buscando…" : `No encontramos socios con “${q}”. Probá con el DNI o dalo de alta.`}</CommandEmpty>
         {resultados.length > 0 && (
           <CommandGroup heading="Socios">
             {resultados.map((s) => (
-              <CommandItem key={s.id} value={`socio-${s.id}`} onSelect={() => ir(`/clientes/${s.id}`)} className="gap-3 py-2.5">
+              <CommandItem key={s.id} value={`socio-${s.id}`} onSelect={() => elegirSocio(s.id)} className="gap-3 py-2.5">
                 <SocioAvatar id={s.id} nombre={s.nombre} apellido={s.apellido} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">

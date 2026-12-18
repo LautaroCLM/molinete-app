@@ -4,10 +4,10 @@
  * (caja abierta, permisos, auditoría) viven en funciones de la base, así que no se pueden saltear
  * llamando a la API directamente. Las pantallas importan desde acá ("@/lib/actions").
  */
-export { buscarSocios, socioParaAccion, guardarSocio, cambiarEstadoSocio, analizarImportacion, confirmarImportacion, borrarDatosSocio, generarCodigoApp, registrarAviso, crearTarea, marcarTarea, borrarTarea, guardarMedicion, borrarMedicion, congelarCuota, terminarCongelamiento, registrarContactoRiesgo } from "./socios"
+export { buscarSocios, indiceSociosOffline, socioParaAccion, guardarSocio, cambiarEstadoSocio, analizarImportacion, confirmarImportacion, borrarDatosSocio, generarCodigoApp, registrarAviso, crearTarea, marcarTarea, borrarTarea, guardarMedicion, borrarMedicion, congelarCuota, terminarCongelamiento, registrarContactoRiesgo } from "./socios"
 export { iniciarSesion, recuperarContrasena, definirContrasena, cerrarSesion } from "./auth"
-export { registrarCobro, registrarAsistencia, crearLinkPago, desconectarMercadoPago } from "./cobros"
-export type { LinkPago } from "./cobros"
+export { registrarCobro, registrarAsistencia, enviarAsistenciaDiferida, crearLinkPago, desconectarMercadoPago } from "./cobros"
+export type { LinkPago, ResultadoDiferido } from "./cobros"
 export { registrarVenta, guardarProducto, ajustarStock, abrirCaja, cerrarCaja, registrarMovimiento, anularMovimiento } from "./caja"
 export { guardarGimnasio, subirLogo, quitarLogo, elegirSede, guardarSede, archivarSede, asignarSedeUsuario, cambiarAvisosEmail, enviarMailPrueba, cambiarAvisosEmailSocio, programarAumento, cancelarAumento, cambiarEstadoUsuario, cambiarEstadoQR, cambiarModoQR, pantallaQR, regenerarQR, guardarMensajesWhatsApp, guardarMarca, guardarReglas, guardarPlan, guardarDescuento, cambiarEstadoDescuento, cambiarEstadoPlan } from "./config"
 export type { PantallaQR } from "./config"

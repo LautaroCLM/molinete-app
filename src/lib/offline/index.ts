@@ -77,6 +77,9 @@ function suscribirConexion(avisar: () => void) {
   }
 }
 
+/** Último estado conocido de la conexión (sin esperar al servidor). */
+export const hayConexion = () => conectado
+
 /** true si hay conexión con el servidor. En el servidor se asume que sí. */
 export function useConexion() {
   return useSyncExternalStore(
@@ -105,9 +108,12 @@ function avisarCambio() {
   canal?.postMessage("cambio")
 }
 
-/** Guarda una operación para enviar cuando haya conexión. Devuelve su id (clave anti-duplicado). */
-export async function encolar<D>(ambito: string, tipo: string, datos: D) {
-  const p = await cola().agregar(ambito, tipo, datos)
+/**
+ * Guarda una operación para enviar cuando haya conexión. Devuelve su id (clave anti-duplicado).
+ * `id`: el de un envío que ya se intentó y no se sabe si llegó; el servidor lo reconoce y no lo repite.
+ */
+export async function encolar<D>(ambito: string, tipo: string, datos: D, id?: string) {
+  const p = await cola().agregar(ambito, tipo, datos, id)
   avisarCambio()
   return p.id
 }

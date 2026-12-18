@@ -439,3 +439,61 @@ export async function getSociosEnRiesgo() {
 
   return { pendientes, contactados, contactados30: contactados30.length, volvieron30, diasInactividad: gym.config.diasInactividad }
 }
+
+// ---------- Copia para usar sin conexión (recepción) ----------
+/** Datos mínimos de un socio para buscarlo y calcular su estado de cuota en la computadora, sin conexión. */
+export interface SocioOffline {
+  id: string
+  nombre: string
+  apellido: string
+  dni: string
+  planId: string
+  activo: boolean
+  vencimiento: string | null
+  clasesRestantes: number | null
+  ultimaAsistencia: string | null
+  descuentoId: string | null
+}
+export interface IndiceOffline {
+  gymId: string
+  /** Momento en que se armó (ISO). */
+  generado: string
+  diasGracia: number
+  planes: { id: string; nombre: string; tipo: Plan["tipo"]; precio: number }[]
+  socios: SocioOffline[]
+}
+
+/** Todos los socios del gimnasio (sin los datos borrados a pedido) con lo justo para la recepción sin conexión. */
+export async function getIndiceOffline(): Promise<IndiceOffline> {
+  const sb = await db()
+  const [{ gym }, planes, filas] = await Promise.all([
+    getSesion(),
+    getPlanes(),
+    todas((desde, hasta) =>
+      sb
+        .from("socios")
+        .select("id, nombre, apellido, dni, plan_id, activo, vencimiento, clases_restantes, ultima_asistencia, descuento_id")
+        .is("anonimizado_en", null)
+        .order("id")
+        .range(desde, hasta),
+    ),
+  ])
+  return {
+    gymId: gym.id,
+    generado: new Date().toISOString(),
+    diasGracia: gym.config.diasGracia,
+    planes: planes.map((p) => ({ id: p.id, nombre: p.nombre, tipo: p.tipo, precio: p.precio })),
+    socios: filas.map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      apellido: f.apellido,
+      dni: f.dni,
+      planId: f.plan_id ?? "",
+      activo: f.activo,
+      vencimiento: f.vencimiento,
+      clasesRestantes: f.clases_restantes,
+      ultimaAsistencia: f.ultima_asistencia,
+      descuentoId: f.descuento_id,
+    })),
+  }
+}

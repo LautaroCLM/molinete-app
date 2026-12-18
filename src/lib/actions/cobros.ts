@@ -5,6 +5,7 @@ import { getSesion } from "@/lib/data"
 import { crearPreferencia, desconectarCuenta, mpConfigurado } from "@/lib/mercadopago"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { cobroSchema, type ResultadoAccion } from "@/lib/schemas"
+import { z } from "zod"
 import { traducir, invalido, exigir, refrescar, origen } from "./comun"
 
 // ---------- Cobros y asistencias ----------
@@ -30,6 +31,33 @@ export async function registrarAsistencia(socioId: string): Promise<ResultadoAcc
   const sb = await supabaseServer()
   const { error } = await sb.rpc("registrar_asistencia", { p_socio: socioId })
   if (error) return { ok: false, error: traducir(error) }
+  refrescar()
+  return { ok: true }
+}
+
+/** Respuesta para la cola de pendientes: `reintentar` si el problema es pasajero (sesión vencida, falla del servidor). */
+export type ResultadoDiferido = { ok: true } | { ok: false; reintentar: boolean; error: string }
+
+const asistenciaDiferidaSchema = z.object({
+  socioId: z.uuid(),
+  fecha: z.iso.datetime({ offset: true }),
+  clienteId: z.uuid(),
+  sedeId: z.uuid(),
+})
+
+/**
+ * Llegada de recepción, enviada en el momento o al volver internet (cola de pendientes).
+ * `clienteId` evita duplicados si se reenvía; `fecha` y `sedeId` son los del momento de la llegada.
+ */
+export async function enviarAsistenciaDiferida(datos: unknown): Promise<ResultadoDiferido> {
+  const r = asistenciaDiferidaSchema.safeParse(datos)
+  if (!r.success) return { ok: false, reintentar: false, error: "Los datos de la llegada no son válidos." }
+  const sb = await supabaseServer()
+  const { error } = await sb.rpc("registrar_asistencia_diferida", { p_socio: r.data.socioId, p_fecha: r.data.fecha, p_cliente_id: r.data.clienteId, p_sede: r.data.sedeId })
+  if (error) {
+    const pasajero = (error.message ?? "").includes("SIN_SESION") || !error.code || error.code.startsWith("08") || error.code.startsWith("57")
+    return { ok: false, reintentar: pasajero, error: traducir(error) }
+  }
   refrescar()
   return { ok: true }
 }

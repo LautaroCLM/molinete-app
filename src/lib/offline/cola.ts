@@ -68,8 +68,9 @@ export function crearCola(almacen: Almacen, opciones: { ahora?: () => number; nu
 
   return {
     /** Agrega una operación hecha ahora. Devuelve el pendiente (su id sirve como clave anti-duplicado). */
-    async agregar<D>(ambito: string, tipo: string, datos: D): Promise<Pendiente<D>> {
-      const p: Pendiente<D> = { id: nuevoId(), tipo, datos, ambito, creado: ahora(), intentos: 0, estado: "pendiente" }
+    /** `id`: opcional, para reusar la clave de un envío que ya se intentó (así nunca se aplica dos veces). */
+    async agregar<D>(ambito: string, tipo: string, datos: D, id: string = nuevoId()): Promise<Pendiente<D>> {
+      const p: Pendiente<D> = { id, tipo, datos, ambito, creado: ahora(), intentos: 0, estado: "pendiente" }
       await almacen.guardar(p)
       return p
     },

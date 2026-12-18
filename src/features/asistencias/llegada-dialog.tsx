@@ -4,15 +4,16 @@ import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { ArrowLeft, Check, Banknote, CircleAlert } from "lucide-react"
+import { ArrowLeft, Check, Banknote, CircleAlert, CloudUpload } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { ESTILO_ESTADO, Disco } from "@/components/shared/estado-badge"
 import { usePanel } from "@/components/layout/panel-context"
+import { useAmbito } from "@/components/layout/estado-conexion"
 import { SocioPicker } from "@/features/socios/socio-picker"
 import { useSocioInicial } from "@/features/socios/use-buscar-socios"
 import { Skeleton } from "@/components/ui/skeleton"
-import { registrarAsistencia } from "@/lib/actions"
+import { registrarLlegada } from "@/lib/offline/recepcion"
 import { ESTADOS_CUOTA } from "@/lib/labels"
 import { dni, fecha, pesos } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -55,7 +56,7 @@ function Cargando({ titulo }: { titulo: string }) {
 
 function Contenido({ inicial }: { inicial: SocioIndice | null }) {
   const [socio, setSocio] = useState<SocioIndice | null>(inicial)
-  const [ultimo, setUltimo] = useState<string | null>(null)
+  const [ultimo, setUltimo] = useState<{ nombre: string; sinConexion: boolean } | null>(null)
 
   return (
     <>
@@ -70,18 +71,23 @@ function Contenido({ inicial }: { inicial: SocioIndice | null }) {
           <Ficha
             socio={socio}
             volver={() => setSocio(null)}
-            registrado={(nombre) => {
-              setUltimo(nombre)
+            registrado={(nombre, sinConexion) => {
+              setUltimo({ nombre, sinConexion })
               setSocio(null)
             }}
           />
         ) : (
           <>
-            {ultimo && (
-              <p className="mb-3 flex items-center gap-2 rounded-lg bg-ok-soft px-3 py-2 text-sm font-medium text-ok">
-                <Check className="size-4" /> Llegada de {ultimo} registrada. Podés seguir con el próximo.
-              </p>
-            )}
+            {ultimo &&
+              (ultimo.sinConexion ? (
+                <p className="mb-3 flex items-center gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm font-medium text-warn">
+                  <CloudUpload className="size-4 shrink-0" /> Llegada de {ultimo.nombre} guardada: se envía sola cuando vuelva internet.
+                </p>
+              ) : (
+                <p className="mb-3 flex items-center gap-2 rounded-lg bg-ok-soft px-3 py-2 text-sm font-medium text-ok">
+                  <Check className="size-4 shrink-0" /> Llegada de {ultimo.nombre} registrada. Podés seguir con el próximo.
+                </p>
+              ))}
             <SocioPicker onElegir={setSocio} />
           </>
         )}
@@ -97,9 +103,10 @@ function Ficha({
 }: {
   socio: SocioIndice
   volver: () => void
-  registrado: (nombre: string) => void
+  registrado: (nombre: string, sinConexion: boolean) => void
 }) {
-  const { abrir } = usePanel()
+  const { abrir, sedes } = usePanel()
+  const ambito = useAmbito()
   const [pendiente, start] = useTransition()
   const e = ESTILO_ESTADO[socio.estado]
   const debe = socio.estado === "vencido" || socio.estado === "en_gracia"
@@ -107,10 +114,11 @@ function Ficha({
 
   function confirmar() {
     start(async () => {
-      const r = await registrarAsistencia(socio.id)
+      const r = await registrarLlegada(ambito, socio.id, sedes.actual)
       if (!r.ok) return void toast.error(r.error)
-      toast.success(`Llegada registrada: ${socio.nombre} ${socio.apellido}`)
-      registrado(socio.nombre)
+      if (r.sinConexion) toast.success(`Llegada guardada: ${socio.nombre} ${socio.apellido}`, { description: "Sin conexión: se envía sola cuando vuelva internet." })
+      else toast.success(`Llegada registrada: ${socio.nombre} ${socio.apellido}`)
+      registrado(socio.nombre, r.sinConexion)
     })
   }
 

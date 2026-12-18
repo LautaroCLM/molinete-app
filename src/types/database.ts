@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "asistencias": {
                   Row: {
-                    "fecha": string,"gym_id": string,"id": string,"origen": string,"sede_id": string,"socio_id": string,"usuario_id": string | null
+                    "cliente_id": string | null,"fecha": string,"gym_id": string,"id": string,"origen": string,"sede_id": string,"socio_id": string,"usuario_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "fecha"?: string,"gym_id": string,"id"?: string,"origen"?: string,"sede_id": string,"socio_id": string,"usuario_id"?: string | null
+                    "cliente_id"?: string | null,"fecha"?: string,"gym_id": string,"id"?: string,"origen"?: string,"sede_id": string,"socio_id": string,"usuario_id"?: string | null
                   }
                   Update: {
-                    "fecha"?: string,"gym_id"?: string,"id"?: string,"origen"?: string,"sede_id"?: string,"socio_id"?: string,"usuario_id"?: string | null
+                    "cliente_id"?: string | null,"fecha"?: string,"gym_id"?: string,"id"?: string,"origen"?: string,"sede_id"?: string,"socio_id"?: string,"usuario_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1560,6 +1560,9 @@ isOneToOne: false
                            },
 "registrar_asistencia":
 { Args: { "p_socio": string }; Returns: string
+                           },
+"registrar_asistencia_diferida":
+{ Args: { "p_cliente_id": string,"p_fecha": string,"p_sede": string,"p_socio": string }; Returns: Json
                            },
 "registrar_aviso":
 { Args: { "p_socio": string,"p_tipo": string }; Returns: undefined

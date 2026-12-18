@@ -1295,6 +1295,51 @@ async function main() {
     await admin.from("mp_cuentas").delete().eq("gym_id", gymDemo.id)
   }
 
+  console.log("\nLlegadas registradas sin conexión")
+  {
+    const juanAntes = (await admin.from("socios").select("ultima_asistencia, clases_restantes").eq("id", juan.id).single()).data!
+    const clave = crypto.randomUUID()
+    const hace2h = new Date(Date.now() - 2 * 3600_000).toISOString()
+    const diferida = (p: { fecha?: string; clienteId?: string; sede?: string; socio?: string }) => ({
+      p_socio: p.socio ?? juan.id,
+      p_fecha: p.fecha ?? hace2h,
+      p_cliente_id: p.clienteId ?? clave,
+      p_sede: p.sede ?? sedeDemo.id,
+    })
+    const claves = [clave]
+    try {
+      const primera = await sofia.rpc("registrar_asistencia_diferida", diferida({}))
+      const fila = (await admin.from("asistencias").select("fecha, sede_id, usuario_id").eq("cliente_id", clave).single()).data
+      chequeo(
+        "recepción envía una llegada guardada con su hora real y su sede",
+        !primera.error && !!fila && Math.abs(Date.parse(fila.fecha) - Date.parse(hace2h)) < 1000 && fila.sede_id === sedeDemo.id && fila.usuario_id === sofiaId,
+        primera.error?.message,
+      )
+      const repetida = await sofia.rpc("registrar_asistencia_diferida", diferida({}))
+      const cuantas = ((await admin.from("asistencias").select("id").eq("cliente_id", clave)).data ?? []).length
+      chequeo("reenviarla no la duplica", !repetida.error && (repetida.data as { repetida?: boolean })?.repetida === true && cuantas === 1, repetida.error?.message)
+      const vieja = await sofia.rpc("registrar_asistencia_diferida", diferida({ clienteId: crypto.randomUUID(), fecha: new Date(Date.now() - 40 * 86400_000).toISOString() }))
+      chequeo("rechaza una llegada de hace más de 30 días", !!vieja.error && vieja.error.message.includes("FECHA_INVALIDA"))
+      const futura = crypto.randomUUID()
+      claves.push(futura)
+      const adelantada = await sofia.rpc("registrar_asistencia_diferida", diferida({ clienteId: futura, fecha: new Date(Date.now() + 3 * 86400_000).toISOString() }))
+      const filaFutura = (await admin.from("asistencias").select("fecha").eq("cliente_id", futura).single()).data
+      chequeo("con el reloj adelantado se anota con la hora actual", !adelantada.error && !!filaFutura && Date.parse(filaFutura.fecha) <= Date.now() + 1000, adelantada.error?.message)
+      const ajena = await otro.rpc("registrar_asistencia_diferida", diferida({}))
+      chequeo("otro gimnasio no puede registrar llegadas acá (ni reusando la misma clave)", !!ajena.error && !ajena.data, ajena.error?.message)
+      const ajenaSuSede = (await admin.from("sedes").select("id").eq("gym_id", nuevo.data!).limit(1).single()).data!
+      const ajenaSocio = await otro.rpc("registrar_asistencia_diferida", diferida({ sede: ajenaSuSede.id }))
+      chequeo("ni con una sede suya: el socio no es de su gimnasio", !!ajenaSocio.error && ajenaSocio.error.message.includes("SOCIO_INEXISTENTE"), ajenaSocio.error?.message)
+      const enOtraSede = await dueno.rpc("registrar_asistencia_diferida", diferida({ clienteId: crypto.randomUUID(), sede: ajenaSuSede.id }))
+      chequeo("no se puede anotar una llegada en la sede de otro gimnasio", !!enOtraSede.error && enOtraSede.error.message.includes("SEDE_INVALIDA"), enOtraSede.error?.message)
+      const anonDif = await anon.rpc("registrar_asistencia_diferida", diferida({ clienteId: crypto.randomUUID() }))
+      chequeo("sin sesión no se puede llamar", !!anonDif.error && /permission denied/i.test(anonDif.error.message), anonDif.error?.message)
+    } finally {
+      await admin.from("asistencias").delete().in("cliente_id", claves)
+      await admin.from("socios").update(juanAntes).eq("id", juan.id)
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

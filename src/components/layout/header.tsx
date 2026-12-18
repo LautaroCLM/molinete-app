@@ -27,6 +27,7 @@ import { SidebarNav, SidebarUsuario } from "./sidebar"
 import { cerrarSesion } from "@/lib/actions"
 import { contarPendientes } from "@/lib/offline"
 import { borrarPaginasGuardadas } from "@/lib/offline/paginas"
+import { borrarCopiaSocios } from "@/lib/offline/recepcion"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useAmbito } from "./estado-conexion"
 import { useBusqueda } from "./command-search"
@@ -145,13 +146,13 @@ function MenuUsuario() {
   const [avisoPendientes, setAvisoPendientes] = useState<number | null>(null)
   const ambito = useAmbito()
 
-  /** Cierra sesión borrando las copias de páginas guardadas; si quedan pendientes sin enviar, avisa primero. */
+  /** Cierra sesión borrando las copias guardadas (páginas y socios); si quedan pendientes sin enviar, avisa primero. */
   async function salir(confirmado = false) {
     if (!confirmado) {
       const { pendientes, conProblema } = await contarPendientes(ambito)
       if (pendientes + conProblema > 0) return setAvisoPendientes(pendientes + conProblema)
     }
-    await borrarPaginasGuardadas()
+    await Promise.all([borrarPaginasGuardadas(), borrarCopiaSocios()])
     await cerrarSesion()
   }
 

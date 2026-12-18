@@ -1,7 +1,7 @@
 "use server"
 /** Acciones: socios (búsqueda rápida, alta y edición, importación, avisos, tareas, mediciones y congelamiento). */
 import { supabaseServer } from "@/lib/supabase/server"
-import { buscarSociosIndice, getSesion, getSocioIndice, type SocioIndice } from "@/lib/data"
+import { buscarSociosIndice, getIndiceOffline, getSesion, getSocioIndice, type IndiceOffline, type SocioIndice } from "@/lib/data"
 import { analizarArchivo, type AnalisisImportacion } from "@/lib/importar-socios"
 import { importacionSchema, congelarSchema, tareaSchema, medicionSchema, socioSchema, type ResultadoAccion } from "@/lib/schemas"
 import { traducir, invalido, exigir, refrescar } from "./comun"
@@ -14,6 +14,15 @@ export async function buscarSocios(consulta: string, limite = 8): Promise<SocioI
     return await buscarSociosIndice(consulta, Math.min(Math.max(limite, 1), 20))
   } catch {
     return []
+  }
+}
+
+/** Copia de los socios para buscarlos y ver su estado sin conexión (la guarda la computadora de recepción). */
+export async function indiceSociosOffline(): Promise<IndiceOffline | null> {
+  try {
+    return await getIndiceOffline()
+  } catch {
+    return null
   }
 }
 

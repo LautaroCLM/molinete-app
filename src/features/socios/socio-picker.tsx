@@ -2,13 +2,15 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { UserPlus } from "lucide-react"
+import { isToday } from "date-fns"
+import { UserPlus, WifiOff } from "lucide-react"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { Button } from "@/components/ui/button"
-import { dni } from "@/lib/format"
+import { dni, fechaHora, hora } from "@/lib/format"
+import { useHoraCopiaSocios } from "@/lib/offline/recepcion"
 import type { SocioIndice } from "@/lib/data"
-import { useBuscarSocios } from "./use-buscar-socios"
+import { useBuscarSocios, type FuenteSocios } from "./use-buscar-socios"
 
 /** Buscador de socios con teclado: escribir, flechas, Enter. */
 export function SocioPicker({
@@ -21,15 +23,16 @@ export function SocioPicker({
   ayuda?: React.ReactNode
 }) {
   const [q, setQ] = useState("")
-  const { resultados, buscando } = useBuscarSocios(q, 6)
+  const { resultados, buscando, fuente } = useBuscarSocios(q, 6)
 
   return (
     <Command shouldFilter={false} loop className="rounded-xl! border bg-card p-0">
       <CommandInput autoFocus value={q} onValueChange={setQ} placeholder={placeholder} className="text-base" />
+      <AvisoCopia fuente={fuente} />
       <CommandList className="max-h-80" aria-busy={buscando}>
         {!q.trim() && <div className="px-4 py-5 text-sm text-muted-foreground">{ayuda ?? "Tip: con el DNI es más rápido."}</div>}
         {q.trim() && buscando && resultados.length === 0 && <div className="px-4 py-5 text-sm text-muted-foreground">Buscando…</div>}
-        {q.trim() && !buscando && (
+        {q.trim() && !buscando && fuente !== "sin-copia" && (
           <CommandEmpty className="flex flex-col items-center gap-3 py-6">
             <span>No encontramos a nadie con “{q}”.</span>
             <Button asChild variant="outline" size="sm">
@@ -54,5 +57,19 @@ export function SocioPicker({
         ))}
       </CommandList>
     </Command>
+  )
+}
+
+/** Sin conexión: avisa que se busca en la copia guardada (y de qué hora es) o que no hay copia. */
+export function AvisoCopia({ fuente }: { fuente: FuenteSocios }) {
+  const copia = useHoraCopiaSocios()
+  if (fuente === "servidor") return null
+  return (
+    <p role="status" className="flex items-start gap-2 border-b bg-warn-soft px-3 py-2 text-xs font-medium text-warn">
+      <WifiOff className="mt-px size-3.5 shrink-0" aria-hidden />
+      {fuente === "sin-copia"
+        ? "Sin conexión y esta computadora todavía no tiene los socios guardados. Se guardan solos la próxima vez que haya internet."
+        : `Sin conexión: buscás en los socios guardados${copia ? (isToday(copia) ? ` a las ${hora(copia)}` : ` el ${fechaHora(copia)}`) : ""}.`}
+    </p>
   )
 }
