@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 import { useTheme } from "next-themes"
-import { ArrowLeftRight, Check, Menu, Moon, Sun } from "lucide-react"
+import { ArrowLeftRight, Check, LogOut, Menu, Moon, Sun } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { COLOR_RE } from "@/lib/color"
 import { COOKIE_PALETA_SOCIO, PALETAS, type PaletaSocio } from "@/lib/preferencias"
@@ -21,11 +21,14 @@ export function MenuSocio({
   paleta,
   onPaleta,
   colorGimnasio,
+  onCerrarSesion,
 }: {
   modoApp: boolean
   paleta: PaletaSocio
   onPaleta: (p: PaletaSocio) => void
   colorGimnasio: string | null
+  /** Desvincula este celular del socio; sin él no se muestra "Cerrar sesión". */
+  onCerrarSesion?: () => void
 }) {
   const [abierto, setAbierto] = useState(false)
   const { resolvedTheme, setTheme } = useTheme()
@@ -56,7 +59,7 @@ export function MenuSocio({
             <SheetDescription>Se guarda en este celular.</SheetDescription>
           </SheetHeader>
 
-          <div className="flex flex-col gap-6 px-4 pb-6">
+          <div className="flex flex-1 flex-col gap-6 px-4 pb-6">
             <section className="flex flex-col gap-2.5">
               <h3 id="menu-tema" className="text-sm font-semibold">
                 Tema
@@ -130,6 +133,19 @@ export function MenuSocio({
               >
                 <ArrowLeftRight className="size-4 text-muted-foreground" /> Cambiar de gimnasio
               </Link>
+            )}
+
+            {onCerrarSesion && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAbierto(false)
+                  onCerrarSesion()
+                }}
+                className={cn("mt-auto flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium text-bad transition-colors hover:bg-bad-soft", anillo)}
+              >
+                <LogOut className="size-4" /> Cerrar sesión
+              </button>
             )}
           </div>
         </SheetContent>

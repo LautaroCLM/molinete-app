@@ -284,7 +284,14 @@ export function IngresoQR({
           </span>
         )}
         <span className="truncate font-display text-lg font-semibold tracking-wide uppercase">{gymNombre}</span>
-        <MenuSocio modoApp={modoApp} paleta={paleta} onPaleta={setPaleta} colorGimnasio={marca.color} />
+        <MenuSocio
+          modoApp={modoApp}
+          paleta={paleta}
+          onPaleta={setPaleta}
+          colorGimnasio={marca.color}
+          // Cerrar sesión: desvincula este celular (como el viejo "No soy …"); solo con un perfil abierto en la app.
+          onCerrarSesion={modoApp && (vista.tipo === "perfil" || vista.tipo === "pin" || vista.tipo === "listo") ? noSoyYo : undefined}
+        />
       </header>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
@@ -392,7 +399,6 @@ export function IngresoQR({
                   ? setVista({ tipo: "listo", r: vista.r })
                   : setVista({ tipo: "pin", dispositivo: vista.dispositivo, r: null, modo: "entrar", bloqueado: false })
               }
-              onNoSoyYo={modoApp ? noSoyYo : undefined}
               onEmpezar={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)}
               onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)}
               onMiProgreso={() => cargarMiProgreso(token, vista.dispositivo, vista.pin)}

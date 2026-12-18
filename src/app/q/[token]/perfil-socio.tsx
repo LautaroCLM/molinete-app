@@ -195,7 +195,6 @@ export function PerfilVista({
   bienvenida,
   onVolver,
   etiquetaVolver = "Volver",
-  onNoSoyYo,
   onEmpezar,
   onProgreso,
   onMiProgreso,
@@ -218,7 +217,6 @@ export function PerfilVista({
   bienvenida?: string | null
   onVolver: () => void
   etiquetaVolver?: string
-  onNoSoyYo?: () => void
   onEmpezar?: (rutina: RutinaPerfil, diaIdx: number) => void
   onProgreso?: () => Promise<ResultadoProgreso>
   onMiProgreso?: () => Promise<ResultadoMiProgreso>
@@ -508,11 +506,6 @@ export function PerfilVista({
             </section>
           )}
 
-          {onNoSoyYo && (
-            <button onClick={onNoSoyYo} className="pb-2 text-center text-sm text-muted-foreground underline underline-offset-4">
-              No soy {perfil.nombre}
-            </button>
-          )}
         </div>
       )}
 
