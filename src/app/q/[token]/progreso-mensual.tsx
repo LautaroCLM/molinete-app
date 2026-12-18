@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import type { ProgresoMensual, ResultadoMiProgreso, ResultadoProgresoMensual } from "@/lib/actions/qr"
 import { LOGROS, valorCategoria, type Logro, type TotalesProgreso } from "@/lib/domain/logros"
 import { num } from "@/lib/format"
+import { NumeroAnimado } from "@/components/shared/numero-animado"
 import { cn } from "@/lib/utils"
 import { ICONO_LOGRO, kilos } from "./mi-progreso"
 
@@ -18,7 +19,7 @@ function Pantalla({ titulo, descripcion, onCerrar, children }: { titulo: string;
     <Dialog open onOpenChange={(a) => !a && onCerrar()}>
       <DialogContent
         showCloseButton={false}
-        className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 sm:top-1/2 sm:left-1/2 sm:h-[min(46rem,92dvh)] sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:shadow-2xl"
+        className="pantalla-sube top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 sm:top-1/2 sm:left-1/2 sm:h-[min(46rem,92dvh)] sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:shadow-2xl"
       >
         <header className="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b px-2 py-1.5">
           <button type="button" onClick={onCerrar} aria-label="Volver" className="grid size-11 place-items-center rounded-full hover:bg-muted">
@@ -103,9 +104,9 @@ function GraficoMeses({ filas, formato, descripcion }: { filas: { mes: string; v
         const destacado = i === ultimoConDato
         return (
           <g key={f.mes}>
-            {h > 0 && <rect x={x} y={y} width={w} height={h} rx={3} fill="var(--primary)" opacity={destacado ? 1 : 0.45} />}
+            {h > 0 && <rect className="barra-sube" style={{ animationDelay: `${i * 35}ms` }} x={x} y={y} width={w} height={h} rx={3} fill="var(--primary)" opacity={destacado ? 1 : 0.45} />}
             {destacado && f.v ? (
-              <text x={x + w / 2} y={y - 6} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--foreground)">
+              <text className="enter-fade" style={{ animationDelay: `${i * 35 + 400}ms` }} x={x + w / 2} y={y - 6} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--foreground)">
                 {formato(f.v)}
               </text>
             ) : null}
@@ -143,7 +144,7 @@ function VistaProgreso({ datos }: { datos: ProgresoMensual }) {
             type="button"
             aria-pressed={dato === d.id}
             onClick={() => setDato(d.id)}
-            className={cn("min-h-10 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors", dato === d.id ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
+            className={cn("min-h-10 rounded-full border px-3.5 py-2 text-sm font-medium transition-[color,background-color,border-color,scale]", dato === d.id ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
           >
             {d.label}
           </button>
@@ -173,9 +174,9 @@ function VistaProgreso({ datos }: { datos: ProgresoMensual }) {
       ) : (
         <>
           <div className="rounded-2xl border bg-card p-4">
-            <GraficoMeses filas={filas} formato={formato} descripcion={`${nombreDato} por mes, últimos 12 meses`} />
+            <GraficoMeses key={`${dato}:${ej}`} filas={filas} formato={formato} descripcion={`${nombreDato} por mes, últimos 12 meses`} />
           </div>
-          <table className="w-full text-sm">
+          <table key={`${dato}:${ej}`} className="enter w-full text-sm">
             <caption className="sr-only">{nombreDato} por mes</caption>
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
@@ -257,9 +258,13 @@ function VistaLogros({ t }: { t: TotalesProgreso }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Conseguiste <strong className="text-foreground tabular-nums">{conseguidos} de {lista.length}</strong>. Tocá uno apagado para ver cómo desbloquearlo.
+        Conseguiste{" "}
+        <strong className="text-foreground tabular-nums">
+          <NumeroAnimado valor={conseguidos} /> de {lista.length}
+        </strong>
+        . Tocá uno apagado para ver cómo desbloquearlo.
       </p>
-      <ul className="grid grid-cols-2 gap-2.5">
+      <ul className="stagger grid grid-cols-2 gap-2.5">
         {lista.map(({ l, actual, logrado }) => {
           const Icono = ICONO_LOGRO[l.categoria]
           const expandido = abierto === l.id
@@ -274,7 +279,7 @@ function VistaLogros({ t }: { t: TotalesProgreso }) {
                   logrado ? "border-warn/30 bg-warn-soft/40" : "bg-muted/30",
                 )}
               >
-                <span className={cn("relative grid size-12 place-items-center rounded-full", logrado ? "bg-warn-soft text-warn" : "bg-muted text-muted-foreground/60")}>
+                <span className={cn("relative grid size-12 place-items-center rounded-full", logrado && "sello", logrado ? "bg-warn-soft text-warn" : "bg-muted text-muted-foreground/60")}>
                   <Icono className="size-6" aria-hidden />
                   {!logrado && (
                     <span className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full border bg-background">
@@ -285,7 +290,7 @@ function VistaLogros({ t }: { t: TotalesProgreso }) {
                 <span className={cn("text-sm leading-tight font-semibold", !logrado && "text-muted-foreground")}>{l.titulo}</span>
                 <span className="sr-only">{logrado ? "Conseguido" : "Bloqueado"}</span>
                 {expandido && (
-                  <span className="text-sm text-muted-foreground">
+                  <span className="enter text-sm text-muted-foreground">
                     {logrado ? (
                       <>
                         <span className="font-medium text-warn">¡Lo conseguiste!</span> {l.detalle}.
@@ -295,7 +300,7 @@ function VistaLogros({ t }: { t: TotalesProgreso }) {
                         <span className="block font-medium text-foreground">Cómo conseguirlo</span>
                         {comoConseguirlo(l, actual)}
                         <span className="mx-auto mt-2.5 block h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-muted" aria-hidden>
-                          <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(3, Math.min(1, actual / l.meta) * 100)}%` }} />
+                          <span className="barra-crece block h-full rounded-full bg-primary" style={{ width: `${Math.max(3, Math.min(1, actual / l.meta) * 100)}%` }} />
                         </span>
                       </>
                     )}

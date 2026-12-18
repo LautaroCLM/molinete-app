@@ -418,7 +418,7 @@ export function CompartirEntrenamiento({ datos }: { datos: DatosTarjetas }) {
         <div className="mt-3 flex justify-center gap-1" role="group" aria-label="Elegí una tarjeta">
           {generadas.map((g, i) => (
             <button key={g.tarjeta.clave} type="button" onClick={() => irA(i)} aria-label={g.tarjeta.etiqueta} aria-current={i === elegida} className="grid size-6 place-items-center">
-              <span className={cn("size-2 rounded-full transition-colors", i === elegida ? "bg-primary" : "bg-muted-foreground/40")} />
+              <span className={cn("size-2 rounded-full transition-[color,background-color,border-color,scale]", i === elegida ? "bg-primary" : "bg-muted-foreground/40")} />
             </button>
           ))}
         </div>

@@ -298,8 +298,8 @@ export function IngresoQR({
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
         {vista.tipo === "cargando" && (
-          <div className="flex flex-1 items-center justify-center text-muted-foreground" role="status">
-            {modoApp ? "Abriendo tu perfil…" : "Registrando tu ingreso…"}
+          <div className="enter-fade flex flex-1 items-center justify-center text-muted-foreground" role="status">
+            <span className="animate-pulse">{modoApp ? "Abriendo tu perfil…" : "Registrando tu ingreso…"}</span>
           </div>
         )}
 
@@ -501,18 +501,18 @@ export function IngresoQR({
 function Resultado({ gymNombre, iconoUrl, bienvenida, r, noSoyYo, verPerfil, pendiente }: { gymNombre: string; iconoUrl: string | null; bienvenida: string | null; r: Extract<ResultadoQR, { ok: true }>; noSoyYo: () => void; verPerfil: () => void; pendiente: boolean }) {
   const e = ESTILO_ESTADO[r.estado]
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="cascada flex flex-1 flex-col">
       <p className={cn("inline-flex items-center gap-2 self-start rounded-full px-3 py-1 text-sm font-semibold", r.yaRegistrado ? "bg-muted text-muted-foreground" : "bg-ok-soft text-ok")}>
         {r.yaRegistrado ? <Clock className="size-4" /> : <Check className="size-4" />}
         {r.yaRegistrado ? `Ya registraste tu ingreso a las ${r.hora}` : `Ingreso registrado ${r.hora}`}
       </p>
 
-      <h1 className="mt-6 font-display text-5xl leading-none font-semibold tracking-tight">¡Hola, {r.nombre}!</h1>
+      <h1 className="desenfoca mt-6 font-display text-5xl leading-none font-semibold tracking-tight [animation-delay:60ms]">¡Hola, {r.nombre}!</h1>
 
       <section className={cn("mt-8 rounded-2xl p-6", e.fondo)}>
         <div className="flex items-start justify-between gap-4">
           <p className={cn("num-display text-5xl", e.texto)}>{r.titulo}</p>
-          <Disco estado={r.estado} className="size-10 border-[10px]" />
+          <Disco estado={r.estado} className="sello size-10 border-[10px] [animation-delay:320ms]" />
         </div>
         <p className={cn("mt-3 text-lg font-medium", e.texto)}>{r.detalle}</p>
       </section>

@@ -92,7 +92,7 @@ function DetalleDialogo({ nombre, datos, historial, onCerrar }: { nombre: string
           e.preventDefault()
           ;(e.currentTarget as HTMLElement | null)?.focus()
         }}
-        className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 sm:top-1/2 sm:left-1/2 sm:h-[min(46rem,92dvh)] sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:shadow-2xl"
+        className="pantalla-sube top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 sm:top-1/2 sm:left-1/2 sm:h-[min(46rem,92dvh)] sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:shadow-2xl"
       >
         <header className="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b px-2 py-1.5">
           <button type="button" onClick={onCerrar} aria-label="Volver" className="grid size-11 place-items-center rounded-full hover:bg-muted">

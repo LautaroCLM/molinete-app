@@ -493,7 +493,7 @@ export function EntrenamientoVista({
             aria-label="Ver los músculos que estás trabajando"
             aria-expanded={verMusculos}
             aria-controls="musculos-entrenamiento"
-            className="w-14 shrink-0 rounded-lg p-1 transition-colors hover:bg-muted"
+            className="w-14 shrink-0 rounded-lg p-1 transition-[color,background-color,border-color,scale] hover:bg-muted"
           >
             <FiguraMini valores={musculosHechos.valores} />
           </button>
@@ -521,7 +521,7 @@ export function EntrenamientoVista({
         const catalogo = ejercicioPorNombre(e.nombre)
         const notaAbierta = notasAbiertas.includes(ei)
         return (
-          <section key={ei} aria-label={e.nombre}>
+          <section key={ei} aria-label={e.nombre} className="enter">
             <div className="flex items-center gap-3">
               <Miniatura id={catalogo?.id} nombre={e.nombre} className="size-12" />
               <h2 className="min-w-0 flex-1 text-lg leading-tight font-semibold">
@@ -596,7 +596,7 @@ export function EntrenamientoVista({
               {e.series.map((s, si) => {
                 const ant = h?.series[si]
                 return (
-                  <div key={si} className={cn("-mx-1 grid grid-cols-[2.75rem_1fr_4.5rem_4.5rem_2.75rem] items-center gap-2 rounded-xl px-1 py-1 transition-colors", s.hecha && "bg-ok-soft")}>
+                  <div key={si} className={cn("enter -mx-1 grid grid-cols-[2.75rem_1fr_4.5rem_4.5rem_2.75rem] items-center gap-2 rounded-xl px-1 py-1 transition-[color,background-color,border-color,scale] duration-300", s.hecha && "bg-ok-soft")}>
                     <span className="grid h-11 place-items-center rounded-lg bg-muted text-base font-semibold tabular-nums">{si + 1}</span>
                     <button
                       type="button"
@@ -632,7 +632,7 @@ export function EntrenamientoVista({
                       aria-pressed={s.hecha}
                       className={cn(
                         "grid size-11 place-items-center rounded-lg transition-[transform,background-color] duration-150 ease-(--ease-out) active:scale-95",
-                        s.hecha ? "bg-brand text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70",
+                        s.hecha ? "check-pop bg-brand text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70",
                       )}
                     >
                       <Check className="size-5" />

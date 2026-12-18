@@ -48,24 +48,24 @@ export function GraficoProgreso({ nombre, puntos }: { nombre: string; puntos: Pu
             role="tab"
             aria-selected={metrica === m}
             onClick={() => setMetrica(m)}
-            className={cn("rounded-full border px-3 py-1 text-xs font-medium transition-colors", metrica === m ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
+            className={cn("rounded-full border px-3 py-1 text-xs font-medium transition-[color,background-color,border-color,scale]", metrica === m ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
           >
             {NOMBRES[m]}
           </button>
         ))}
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img" aria-label={`${nombre}: ${NOMBRES[metrica].toLowerCase()} de ${primero.v} kg a ${ultimo.v} kg en ${datos.length} sesiones`}>
+      <svg key={metrica} viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img" aria-label={`${nombre}: ${NOMBRES[metrica].toLowerCase()} de ${primero.v} kg a ${ultimo.v} kg en ${datos.length} sesiones`}>
         <defs>
           <linearGradient id="relleno-progreso" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.28" />
             <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {datos.length > 1 && <path d={area} fill="url(#relleno-progreso)" />}
-        {datos.length > 1 && <path d={linea} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+        {datos.length > 1 && <path className="enter-fade [animation-delay:500ms] [animation-duration:500ms]" d={area} fill="url(#relleno-progreso)" />}
+        {datos.length > 1 && <path className="linea-dibuja" pathLength={1} d={linea} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
         {datos.map((d, i) => (
-          <circle key={i} cx={x(i)} cy={y(d.v)} r={i === datos.length - 1 ? 5 : 3} fill={i === datos.length - 1 ? "var(--primary)" : "var(--card)"} stroke="var(--primary)" strokeWidth="2" />
+          <circle key={i} className="punto-pop" style={{ animationDelay: `${150 + (i / Math.max(1, datos.length - 1)) * 850}ms` }} cx={x(i)} cy={y(d.v)} r={i === datos.length - 1 ? 5 : 3} fill={i === datos.length - 1 ? "var(--primary)" : "var(--card)"} stroke="var(--primary)" strokeWidth="2" />
         ))}
       </svg>
 

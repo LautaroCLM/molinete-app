@@ -440,6 +440,42 @@
   to { opacity: 1; transform: none; }
 }
 
+/* App del socio: gráficos, barras, logros y pantallas */
+@keyframes crece-x {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+@keyframes crece-y {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+@keyframes dibuja {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes punto-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes check-pop {
+  0% { transform: scale(0.88); }
+  55% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes sello {
+  0% { opacity: 0; transform: scale(0.7); }
+  60% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes sube-pantalla {
+  from { opacity: 0; transform: translateY(32px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes desenfoca {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
 @layer utilities {
   .pestana-der { animation: pestana-der 260ms var(--ease-out) both; }
   .pestana-izq { animation: pestana-izq 260ms var(--ease-out) both; }
@@ -471,6 +507,26 @@
   .stagger > :nth-child(10) { animation-delay: 405ms; }
   .stagger > :nth-child(11) { animation-delay: 450ms; }
   .stagger > :nth-child(12) { animation-delay: 495ms; }
+  .stagger > :nth-child(n + 13) { animation-delay: 540ms; }
+  /* Bloques de una pantalla que entran en cascada, más corta que .stagger (se ve en cada cambio de pestaña) */
+  .cascada > * { animation: enter-up 340ms var(--ease-out) both; }
+  .cascada > :nth-child(2) { animation-delay: 40ms; }
+  .cascada > :nth-child(3) { animation-delay: 80ms; }
+  .cascada > :nth-child(4) { animation-delay: 120ms; }
+  .cascada > :nth-child(5) { animation-delay: 160ms; }
+  .cascada > :nth-child(6) { animation-delay: 200ms; }
+  .cascada > :nth-child(n + 7) { animation-delay: 240ms; }
+  /* Título que aparece enfocándose (momentos especiales: ingreso, logros) */
+  .desenfoca { animation: desenfoca 560ms var(--ease-out) both; }
+  /* Barras de avance que se llenan desde la izquierda */
+  .barra-crece { transform-origin: left center; animation: crece-x 900ms var(--ease-out) 150ms both; }
+  /* Gráficos SVG: barras que suben, línea que se dibuja (con pathLength="1") y puntos que aparecen */
+  .barra-sube { transform-box: fill-box; transform-origin: bottom; animation: crece-y 650ms var(--ease-out) both; }
+  .linea-dibuja { stroke-dasharray: 1; animation: dibuja 1000ms var(--ease-in-out) both; }
+  .punto-pop { transform-box: fill-box; transform-origin: center; animation: punto-pop 320ms var(--ease-out) both; }
+  /* Serie marcada como hecha y sellos de estado */
+  .check-pop { animation: check-pop 340ms var(--ease-out); }
+  .sello { animation: sello 480ms var(--ease-out) both; }
   /* Esqueletos de carga. No usar "shimmer": shadcn/tailwind.css tiene una utilidad con ese nombre (brillo de texto) que la pisa. */
   .carga-brillo {
     /* Con el color del texto en transparencia: se distingue igual sobre el fondo y sobre tarjetas, en claro y oscuro. */
@@ -482,6 +538,28 @@
     );
     background-size: 200% 100%;
     animation: carga-brillo 1.8s linear infinite;
+  }
+}
+
+/* Pantallas completas de la app del socio: en el celular suben como en iOS (en escritorio quedan centradas).
+   Fuera de capas para ganarle a la entrada por defecto del diálogo (fade + zoom). */
+@media (max-width: 639px) {
+  .pantalla-sube:is([data-state="open"], [data-open]) { animation: sube-pantalla 420ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+}
+
+/* App del socio: todo lo que se toca responde al apretar (los botones con su propia escala la conservan),
+   y el contenido de un desplegable entra suave al abrirse. */
+@layer base {
+  :root:has([data-app-socio]) :is(button, a[href], summary, [role="button"], [role="tab"]) {
+    transition-property: scale, transform, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+  :root:has([data-app-socio]) :is(button, a[href], summary, [role="button"], [role="tab"]):active:not(:disabled) {
+    scale: 0.97;
+  }
+  :root:has([data-app-socio]) details[open] > :not(summary) {
+    animation: enter-up 300ms var(--ease-out) both;
   }
 }
 

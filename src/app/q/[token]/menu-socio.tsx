@@ -47,7 +47,7 @@ export function MenuSocio({
         onClick={() => setAbierto(true)}
         aria-label="Abrir menú"
         aria-expanded={abierto}
-        className={cn("-mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-lg text-sidebar-foreground/80 transition-colors duration-150 hover:bg-white/5 hover:text-white", anillo)}
+        className={cn("-mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-lg text-sidebar-foreground/80 transition-[color,background-color,border-color,scale] duration-150 hover:bg-white/5 hover:text-white", anillo)}
       >
         <Menu className="size-5" />
       </button>
@@ -80,7 +80,7 @@ export function MenuSocio({
                       aria-checked={activo}
                       onClick={() => setTheme(valor)}
                       className={cn(
-                        "flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors",
+                        "flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-[color,background-color,border-color,scale]",
                         activo && "bg-background text-foreground shadow-sm",
                         anillo,
                       )}
@@ -129,7 +129,7 @@ export function MenuSocio({
             {modoApp && (
               <Link
                 href="/q/inicio?elegir=1"
-                className={cn("flex h-12 items-center gap-3 rounded-xl border px-4 text-sm font-medium transition-colors hover:bg-muted", anillo)}
+                className={cn("flex h-12 items-center gap-3 rounded-xl border px-4 text-sm font-medium transition-[color,background-color,border-color,scale] hover:bg-muted", anillo)}
               >
                 <ArrowLeftRight className="size-4 text-muted-foreground" /> Cambiar de gimnasio
               </Link>
@@ -142,7 +142,7 @@ export function MenuSocio({
                   setAbierto(false)
                   onCerrarSesion()
                 }}
-                className={cn("mt-auto flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium text-bad transition-colors hover:bg-bad-soft", anillo)}
+                className={cn("mt-auto flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium text-bad transition-[color,background-color,border-color,scale] hover:bg-bad-soft", anillo)}
               >
                 <LogOut className="size-4" /> Cerrar sesión
               </button>

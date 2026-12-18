@@ -126,7 +126,7 @@ export function PinPantalla({
 
       <div className="mt-8 flex justify-center gap-4" role="status" aria-label={`${pin.length} de ${largo} dígitos`}>
         {Array.from({ length: largo }, (_, i) => (
-          <span key={i} className={cn("size-4 rounded-full border-2 transition-colors", i < pin.length ? "border-primary bg-primary" : "border-muted-foreground/40")} />
+          <span key={i} className={cn("size-4 rounded-full border-2 transition-[color,background-color,border-color,scale]", i < pin.length ? "border-primary bg-primary" : "border-muted-foreground/40")} />
         ))}
       </div>
 
@@ -284,7 +284,7 @@ export function PerfilVista({
       {volver}
 
       {pestana === "inicio" && (
-        <div key="inicio" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
+        <div key="inicio" className={cn("cascada flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           {bienvenida && (
             <p className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm font-medium tracking-wide">
               <Megaphone className="size-5 shrink-0 text-primary" aria-hidden />
@@ -422,14 +422,14 @@ export function PerfilVista({
       )}
 
       {pestana === "entrenar" && (
-        <div key="entrenar" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
+        <div key="entrenar" className={cn("cascada flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">Entrenamiento</h1>
           <SeccionRutinas rutinas={perfil.rutinas} onEmpezar={onEmpezar} onCrear={onCrearRutina} onEditar={onEditarRutina} onEliminar={onEliminarRutina} pendiente={pendiente} />
         </div>
       )}
 
       {pestana === "perfil" && (
-        <div key="perfil" className={cn("flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
+        <div key="perfil" className={cn("cascada flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           <div className="flex items-center gap-4">
             <SocioAvatar id={perfil.socioId} className="size-20 ring-1 ring-border" />
             <div className="min-w-0">
@@ -531,7 +531,7 @@ export function PerfilVista({
                   type="button"
                   onClick={() => irA(id)}
                   aria-current={activa ? "page" : undefined}
-                  className={cn("group/pestana relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors duration-200", activa ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("group/pestana relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-[color,background-color,border-color,scale] duration-200", activa ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground")}
                 >
                   <span className={cn("grid h-8 w-14 place-items-center transition-transform duration-200 ease-(--ease-out) group-active/pestana:scale-90", activa && "icono-activo")}>
                     <Icono className="size-5" aria-hidden />
@@ -811,7 +811,7 @@ function SeccionMusculos({ onMusculos, propios }: { onMusculos: (dias: 7 | 30 | 
             type="button"
             aria-pressed={dias === p.dias}
             onClick={() => void cargar(p.dias)}
-            className={cn("min-h-10 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors", dias === p.dias ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
+            className={cn("min-h-10 rounded-full border px-3.5 py-2 text-sm font-medium transition-[color,background-color,border-color,scale]", dias === p.dias ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
           >
             {p.label}
           </button>

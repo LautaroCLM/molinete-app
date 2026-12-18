@@ -5,6 +5,7 @@ import { CalendarClock, CalendarHeart, DoorOpen, Dumbbell, Flame, Trophy, Weight
 import type { ResultadoMiProgreso } from "@/lib/actions/qr"
 import { calcularLogros, type CategoriaLogro, type TotalesProgreso } from "@/lib/domain/logros"
 import { num } from "@/lib/format"
+import { NumeroAnimado } from "@/components/shared/numero-animado"
 import { cn } from "@/lib/utils"
 
 export const ICONO_LOGRO: Record<CategoriaLogro, LucideIcon> = {
@@ -52,32 +53,38 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
   const dif = t.visitasMes - t.visitasMesAnterior
   const cuarto =
     t.entrenamientos > 0
-      ? { etiqueta: "Levantaste", valor: kilos(t.kilos), detalle: `en ${t.entrenamientos} ${t.entrenamientos === 1 ? "entrenamiento" : "entrenamientos"}` }
+      ? { etiqueta: "Levantaste", valor: <NumeroAnimado valor={t.kilos} formato={kilos} />, detalle: `en ${t.entrenamientos} ${t.entrenamientos === 1 ? "entrenamiento" : "entrenamientos"}` }
       : t.clases > 0
-        ? { etiqueta: "Clases", valor: num(t.clases), detalle: "reservadas y hechas" }
+        ? { etiqueta: "Clases", valor: <NumeroAnimado valor={t.clases} />, detalle: "reservadas y hechas" }
         : null
   const tiles = [
-    { etiqueta: "Visitas", valor: num(t.visitas), detalle: "desde que te sumaste" },
+    { etiqueta: "Visitas", valor: <NumeroAnimado valor={t.visitas} />, detalle: "desde que te sumaste" },
     {
       etiqueta: "Este mes",
-      valor: num(t.visitasMes),
+      valor: <NumeroAnimado valor={t.visitasMes} />,
       detalle: t.visitasMesAnterior === 0 && t.visitasMes === 0 ? "todavía sin visitas" : dif === 0 ? "igual que el mes pasado a esta altura" : `${dif > 0 ? "+" : ""}${dif} vs. el mes pasado a esta altura`,
       tono: dif > 0 ? "ok" : undefined,
     },
-    { etiqueta: "Mejor racha", valor: `${t.mejorRachaSemanas} ${t.mejorRachaSemanas === 1 ? "semana" : "semanas"}`, detalle: rachaActual > 0 ? `ahora vas ${rachaActual}` : "seguidas viniendo" },
+    {
+      etiqueta: "Mejor racha",
+      valor: (
+        <>
+          <NumeroAnimado valor={t.mejorRachaSemanas} /> {t.mejorRachaSemanas === 1 ? "semana" : "semanas"}
+        </>
+      ), detalle: rachaActual > 0 ? `ahora vas ${rachaActual}` : "seguidas viniendo" },
     ...(cuarto ? [cuarto] : []),
   ]
   const visibles = verTodos ? logrados : logrados.slice(0, 6)
 
   return (
-    <section className="rounded-2xl border bg-card p-5">
+    <section className="enter rounded-2xl border bg-card p-5">
       <h2 className="flex items-center gap-2.5 font-semibold">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary" aria-hidden>
           <TrendingUp className="size-4" />
         </span>
         Tu progreso
       </h2>
-      <dl className="mt-3 grid grid-cols-2 gap-3">
+      <dl className="stagger mt-3 grid grid-cols-2 gap-3">
         {tiles.map((x) => (
           <div key={x.etiqueta} className="rounded-xl bg-muted/60 px-3 py-2.5">
             <dt className="text-xs text-muted-foreground">{x.etiqueta}</dt>
@@ -92,7 +99,7 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
           <h3 className="mt-5 text-sm font-semibold">
             Tus logros <span className="font-normal text-muted-foreground">· {logrados.length}</span>
           </h3>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          <ul className="stagger mt-2 grid gap-2 sm:grid-cols-2">
             {visibles.map((l) => {
               const Icono = ICONO_LOGRO[l.categoria]
               return (
@@ -135,7 +142,7 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
                     </span>
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={logro.detalle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(avance * 100)}>
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(3, avance * 100)}%` }} />
+                    <div className="barra-crece h-full rounded-full bg-primary" style={{ width: `${Math.max(3, avance * 100)}%` }} />
                   </div>
                 </li>
               )
