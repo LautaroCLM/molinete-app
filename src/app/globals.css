@@ -120,6 +120,8 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #1a211e;
   --sidebar-ring: #34c88a;
+  /* Símbolo de Molinete sobre el menú oscuro (cambia con la paleta del modo oscuro). */
+  --logo-sidebar: #2fd68f;
 }
 
 .dark {
@@ -170,6 +172,109 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #17211c;
   --sidebar-ring: #34c88a;
+}
+
+/*
+ * Paletas del modo oscuro (Preferencias → "Color del modo oscuro"): solo el panel del gimnasio.
+ * El panel marca su contenedor con data-paleta; con :has() los colores llegan también a los
+ * diálogos y menús, que se montan fuera de él. Verde es el de .dark, sin cambios.
+ * Los colores de estado (--ok, --warn, --bad) no cambian: el semáforo de cuotas se tiene que leer igual.
+ */
+:root.dark:has([data-paleta="naranja"]) {
+  --tinte: #ff8a3d;
+  --primary: #ff8a3d;
+  --primary-foreground: #1a0900;
+  --ring: #ff8a3d;
+  --brand-from: #ffa65e;
+  --brand-to: #e5621c;
+  --brand-glow: rgba(255, 138, 61, 0.45);
+  --chart-1: #ff8a3d;
+  --accent-foreground: #ffc9a1;
+  --sidebar-primary: #ff8a3d;
+  --sidebar-primary-foreground: #1a0900;
+  --sidebar-ring: #ff8a3d;
+  --logo-sidebar: #ff8a3d;
+}
+:root.dark:has([data-paleta="azul"]) {
+  --tinte: #4da3ff;
+  --primary: #4da3ff;
+  --primary-foreground: #02122a;
+  --ring: #4da3ff;
+  --brand-from: #70b8ff;
+  --brand-to: #2f6be0;
+  --brand-glow: rgba(77, 163, 255, 0.45);
+  --chart-1: #4da3ff;
+  --accent-foreground: #acd3ff;
+  --sidebar-primary: #4da3ff;
+  --sidebar-primary-foreground: #02122a;
+  --sidebar-ring: #4da3ff;
+  --logo-sidebar: #4da3ff;
+}
+:root.dark:has([data-paleta="violeta"]) {
+  --tinte: #a78bfa;
+  --primary: #a78bfa;
+  --primary-foreground: #12062b;
+  --ring: #a78bfa;
+  --brand-from: #c1aaff;
+  --brand-to: #7a4fe2;
+  --brand-glow: rgba(167, 139, 250, 0.45);
+  --chart-1: #a78bfa;
+  --accent-foreground: #d8cbff;
+  --sidebar-primary: #a78bfa;
+  --sidebar-primary-foreground: #12062b;
+  --sidebar-ring: #a78bfa;
+  --logo-sidebar: #a78bfa;
+}
+:root.dark:has([data-paleta="amarillo"]) {
+  --tinte: #f5c542;
+  --primary: #f5c542;
+  --primary-foreground: #1c1300;
+  --ring: #f5c542;
+  --brand-from: #ffd96a;
+  --brand-to: #dc9b0c;
+  --brand-glow: rgba(245, 197, 66, 0.4);
+  --chart-1: #f5c542;
+  --accent-foreground: #ffe5a0;
+  --sidebar-primary: #f5c542;
+  --sidebar-primary-foreground: #1c1300;
+  --sidebar-ring: #f5c542;
+  --logo-sidebar: #f5c542;
+}
+:root.dark:has([data-paleta="rojo"]) {
+  --tinte: #ff4f74;
+  --primary: #ff4f74;
+  --primary-foreground: #24030c;
+  --ring: #ff4f74;
+  --brand-from: #ff7391;
+  --brand-to: #d01f4d;
+  --brand-glow: rgba(255, 79, 116, 0.45);
+  --chart-1: #ff4f74;
+  --accent-foreground: #ffb6c6;
+  --sidebar-primary: #ff4f74;
+  --sidebar-primary-foreground: #24030c;
+  --sidebar-ring: #ff4f74;
+  --logo-sidebar: #ff4f74;
+}
+:root.dark:has([data-paleta]:not([data-paleta="verde"])) {
+  /* Negros con un toque del tono elegido (el verde tiene los suyos en .dark). */
+  --background: color-mix(in oklab, var(--tinte) 3%, #09090a);
+  --foreground: color-mix(in oklab, var(--tinte) 4%, #e8e8ea);
+  --card: color-mix(in oklab, var(--tinte) 4%, #101012);
+  --card-hi: color-mix(in oklab, var(--tinte) 6%, #151518);
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in oklab, var(--tinte) 5%, #141417);
+  --popover-foreground: var(--foreground);
+  --secondary: color-mix(in oklab, var(--tinte) 6%, #18181b);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklab, var(--tinte) 5%, #151518);
+  --muted-foreground: color-mix(in oklab, var(--tinte) 8%, #8f9196);
+  --accent: color-mix(in oklab, var(--tinte) 16%, #0f0f11);
+  --border: color-mix(in oklab, var(--tinte) 8%, #212124);
+  --input: color-mix(in oklab, var(--tinte) 10%, #2c2c30);
+  --sidebar: color-mix(in oklab, var(--tinte) 3%, #070708);
+  --sidebar-foreground: color-mix(in oklab, var(--tinte) 6%, #a3a5aa);
+  --sidebar-accent: color-mix(in oklab, var(--tinte) 16%, #0e0e10);
+  --sidebar-border: color-mix(in oklab, var(--tinte) 7%, #141416);
 }
 
 @layer base {

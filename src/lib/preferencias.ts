@@ -30,3 +30,21 @@ export function ordenMenuValido(valor: string | undefined): string[] {
     .filter((id) => /^[a-z-]{1,30}$/.test(id))
     .slice(0, 30)
 }
+
+/** Paleta del modo oscuro del panel (los colores viven en globals.css; acá solo la muestra para elegir). */
+export const COOKIE_PALETA = "paleta-oscura"
+
+export const PALETAS = [
+  { valor: "verde", label: "Verde", desde: "#3be8a4", hasta: "#11a66b" },
+  { valor: "naranja", label: "Naranja", desde: "#ffa65e", hasta: "#e5621c" },
+  { valor: "azul", label: "Azul", desde: "#70b8ff", hasta: "#2f6be0" },
+  { valor: "violeta", label: "Violeta", desde: "#c1aaff", hasta: "#7a4fe2" },
+  { valor: "amarillo", label: "Amarillo", desde: "#ffd96a", hasta: "#dc9b0c" },
+  { valor: "rojo", label: "Rojo", desde: "#ff7391", hasta: "#d01f4d" },
+] as const
+
+export type Paleta = (typeof PALETAS)[number]["valor"]
+
+export function paletaValida(valor: string | undefined): Paleta {
+  return PALETAS.find((p) => p.valor === valor)?.valor ?? "verde"
+}

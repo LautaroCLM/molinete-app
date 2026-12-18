@@ -1,11 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronDown, ChevronUp, RotateCcw, Volume2, VolumeX } from "lucide-react"
+import { useTheme } from "next-themes"
+import { Check, ChevronDown, ChevronUp, RotateCcw, Volume2, VolumeX } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import { COOKIE_TAMANO, TAMANOS, escalaDe, tamanoValido, type Tamano } from "@/lib/preferencias"
+import { COOKIE_PALETA, COOKIE_TAMANO, PALETAS, TAMANOS, escalaDe, paletaValida, tamanoValido, type Paleta, type Tamano } from "@/lib/preferencias"
 import { guardarSonidos, sonar, sonidosActivos, volumenSonidos } from "@/lib/sonidos"
 import { idNav, NAV } from "./nav"
 import { useOrdenMenu } from "./orden-menu"
@@ -80,6 +81,8 @@ export function PreferenciasDialog({ open, onOpenChange }: { open: boolean; onOp
             })}
           </div>
         </section>
+
+        <PaletaOscura />
 
         <OrdenModulos />
 
@@ -190,6 +193,83 @@ function OrdenModulos() {
           )
         })}
       </ol>
+    </section>
+  )
+}
+
+function paletaActual(): Paleta {
+  return paletaValida(document.querySelector<HTMLElement>("[data-paleta]")?.dataset.paleta)
+}
+
+function aplicarPaleta(paleta: Paleta) {
+  document.querySelector<HTMLElement>("[data-paleta]")?.setAttribute("data-paleta", paleta)
+  document.cookie = `${COOKIE_PALETA}=${paleta}; path=/; max-age=31536000; samesite=lax`
+}
+
+/** Color del modo oscuro: cambia el atributo del panel (globals.css hace el resto) y lo guarda en una cookie. */
+function PaletaOscura() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const [paleta, setPaleta] = useState<Paleta>(() => (typeof document === "undefined" ? "verde" : paletaActual()))
+  const oscuro = resolvedTheme === "dark"
+
+  function elegir(nueva: Paleta) {
+    setPaleta(nueva)
+    aplicarPaleta(nueva)
+    sonar("tic")
+  }
+
+  return (
+    <section className="flex flex-col gap-2.5 border-t pt-4">
+      <div>
+        <h3 id="pref-paleta" className="text-sm font-semibold">
+          Color del modo oscuro
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {oscuro ? (
+            "Negro con el tono que elijas: botones, menú, gráficos y detalles."
+          ) : (
+            <>
+              Se aplica en modo oscuro.{" "}
+              <button type="button" onClick={() => setTheme("dark")} className="font-medium text-foreground underline underline-offset-2 hover:no-underline">
+                Pasar a modo oscuro
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+      <div role="radiogroup" aria-labelledby="pref-paleta" className="grid grid-cols-6 gap-1.5">
+        {PALETAS.map((p) => {
+          const activa = p.valor === paleta
+          return (
+            <button
+              key={p.valor}
+              type="button"
+              role="radio"
+              aria-checked={activa}
+              aria-label={`Negro con ${p.label.toLowerCase()}`}
+              onClick={() => elegir(p.valor)}
+              className={cn(
+                "group flex flex-col items-center gap-1.5 rounded-lg p-1.5 text-[0.7rem] font-medium text-muted-foreground transition-colors",
+                "hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                activa && "text-foreground",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "relative grid size-9 place-items-center rounded-full bg-[#0b0b0d] ring-1 ring-white/10 transition-shadow",
+                  activa && "ring-2 ring-offset-2 ring-offset-background",
+                )}
+                style={activa ? ({ "--tw-ring-color": p.desde } as React.CSSProperties) : undefined}
+              >
+                <span className="size-5 rounded-full" style={{ backgroundImage: `linear-gradient(135deg, ${p.desde}, ${p.hasta})` }} />
+                {activa && <Check className="absolute size-3 text-black/80" strokeWidth={3} />}
+              </span>
+              {p.label}
+            </button>
+          )
+        })}
+      </div>
     </section>
   )
 }

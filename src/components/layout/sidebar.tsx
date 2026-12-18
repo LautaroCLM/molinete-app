@@ -78,7 +78,7 @@ export function Sidebar({ compactoInicial = false }: { compactoInicial?: boolean
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-svh shrink-0 flex-col overflow-x-hidden bg-sidebar px-3 py-5 text-sidebar-foreground lg:flex [--logo-color:#2fd68f] [--logo-hole:var(--sidebar)]",
+        "sticky top-0 hidden h-svh shrink-0 flex-col overflow-x-hidden bg-sidebar px-3 py-5 text-sidebar-foreground lg:flex [--logo-color:var(--logo-sidebar)] [--logo-hole:var(--sidebar)]",
         "transition-[width] duration-200 ease-out motion-reduce:transition-none",
         compacto ? "w-[4.5rem]" : "w-60",
       )}
