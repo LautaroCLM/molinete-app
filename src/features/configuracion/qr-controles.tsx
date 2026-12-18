@@ -76,13 +76,13 @@ export function QRControles({ activo, modo, url }: { activo: boolean; modo: "fij
       <div className="flex flex-wrap gap-2">
         {modo === "pantalla" ? (
           <Button asChild>
-            <Link href="/pantalla-qr" target="_blank">
+            <Link href="/pantalla-qr">
               <MonitorSmartphone /> Abrir pantalla del QR
             </Link>
           </Button>
         ) : (
           <Button asChild>
-            <Link href="/cartel-qr" target="_blank">
+            <Link href="/cartel-qr">
               <Printer /> Imprimir cartel
             </Link>
           </Button>

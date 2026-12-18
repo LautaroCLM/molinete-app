@@ -18,7 +18,7 @@ export function AccionesRutina({ id, nombre, activo }: { id: string; nombre: str
         </Link>
       </Button>
       <Button asChild variant="outline" size="sm">
-        <a href={`/imprimir-rutina/${id}`} target="_blank" rel="noopener noreferrer">
+        <a href={`/imprimir-rutina/${id}`}>
           <Printer /> Imprimir
         </a>
       </Button>

@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Maximize } from "lucide-react"
+import Link from "next/link"
+import { ArrowLeft, Maximize } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { pantallaQR, type PantallaQR } from "@/lib/actions"
 
@@ -57,7 +58,14 @@ export function PantallaQRVista({ gymNombre, logoUrl }: { gymNombre: string; log
   }, [])
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-sidebar px-6 py-10 text-center text-white">
+    <main className="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-sidebar px-6 py-10 text-center text-white">
+      {/* Discreto: la pantalla queda en una tablet; en la app de escritorio se abre en la misma ventana y hace falta volver. */}
+      <Link
+        href="/configuracion/qr"
+        className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-sidebar-foreground/50 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+      >
+        <ArrowLeft className="size-4" /> Volver
+      </Link>
       <div className="flex items-center gap-3">
         {logoUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- logo del Storage propio, ya achicado al subirlo

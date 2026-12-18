@@ -1,3 +1,5 @@
+import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
 import { redirect } from "next/navigation"
 import { LogoMarca } from "@/components/layout/logo"
 import { COLOR_RE } from "@/lib/color"
@@ -18,7 +20,10 @@ export default async function CartelQRPage() {
 
   return (
     <main className="min-h-svh bg-muted/40 py-8 print:bg-white print:py-0">
-      <div className="mx-auto mb-6 flex max-w-[210mm] justify-end px-4 print:hidden">
+      <div className="mx-auto mb-6 flex max-w-[210mm] items-center justify-between px-4 print:hidden">
+        <Link href="/configuracion/qr" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> Ingreso con QR
+        </Link>
         <BotonImprimir />
       </div>
       <article className="mx-auto flex aspect-[210/297] w-full max-w-[210mm] flex-col items-center bg-white px-[14mm] py-[16mm] text-center text-[#161a22] shadow-sm print:shadow-none">

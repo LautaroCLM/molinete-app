@@ -58,7 +58,7 @@ export function RutinasSocio({
                 <p className="text-xs text-muted-foreground">Desde el {fecha(r.asignadaEn)}</p>
               </div>
               <Button asChild variant="ghost" size="icon-sm">
-                <a href={`/imprimir-rutina/${r.id}?socio=${socioId}`} target="_blank" rel="noopener noreferrer" aria-label={`Imprimir ${r.nombre}`} title="Imprimir con su nombre">
+                <a href={`/imprimir-rutina/${r.id}?socio=${socioId}`} aria-label={`Imprimir ${r.nombre}`} title="Imprimir con su nombre">
                   <Printer />
                 </a>
               </Button>

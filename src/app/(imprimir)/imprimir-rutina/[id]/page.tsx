@@ -20,8 +20,8 @@ export default async function ImprimirRutinaPage({ params, searchParams }: { par
     <main className="min-h-svh bg-muted/40 py-8 print:bg-white print:py-0">
       <style>{"@page { size: A4; margin: 12mm; }"}</style>
       <div className="mx-auto mb-6 flex max-w-[210mm] items-center justify-between px-4 print:hidden">
-        <Link href="/rutinas" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Rutinas
+        <Link href={socio ? `/clientes/${socio.id}` : "/rutinas"} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> {socio ? `${socio.nombre} ${socio.apellido}` : "Rutinas"}
         </Link>
         <BotonImprimir />
       </div>
