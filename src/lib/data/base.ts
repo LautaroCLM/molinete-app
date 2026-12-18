@@ -62,6 +62,31 @@ export const getUsuarios = cache(async (): Promise<Usuario[]> => {
   return chequear(await sb.from("perfiles").select("*").order("created_at")).map(mapUsuario)
 })
 
+export interface Invitacion {
+  id: string
+  email: string
+  rol: "recepcionista" | "profesor"
+  creada: string
+  vence: string
+  /** 5 códigos equivocados: ya no sirve. */
+  bloqueada: boolean
+}
+
+/** Invitaciones abiertas (sin usar, sin cancelar y vigentes). Solo las ve el dueño. */
+export async function getInvitaciones(): Promise<Invitacion[]> {
+  const sb = await db()
+  const filas = chequear(
+    await sb
+      .from("invitaciones")
+      .select("id, email, rol, created_at, vence_en, intentos")
+      .is("usada_en", null)
+      .is("cancelada_en", null)
+      .gt("vence_en", new Date().toISOString())
+      .order("created_at", { ascending: false }),
+  )
+  return filas.map((f) => ({ id: f.id, email: f.email, rol: f.rol as Invitacion["rol"], creada: f.created_at, vence: f.vence_en, bloqueada: f.intentos >= 5 }))
+}
+
 export async function usuariosPorId() {
   return new Map((await getUsuarios()).map((u) => [u.id, u]))
 }

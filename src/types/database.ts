@@ -443,6 +443,38 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"invitaciones": {
+                  Row: {
+                    "cancelada_en": string | null,"codigo_hash": string,"creada_por": string | null,"created_at": string,"email": string,"gym_id": string,"id": string,"intentos": number,"rol": string,"usada_en": string | null,"usuario_id": string | null,"vence_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelada_en"?: string | null,"codigo_hash": string,"creada_por"?: string | null,"created_at"?: string,"email": string,"gym_id": string,"id"?: string,"intentos"?: number,"rol": string,"usada_en"?: string | null,"usuario_id"?: string | null,"vence_en"?: string
+                  }
+                  Update: {
+                    "cancelada_en"?: string | null,"codigo_hash"?: string,"creada_por"?: string | null,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"intentos"?: number,"rol"?: string,"usada_en"?: string | null,"usuario_id"?: string | null,"vence_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invitaciones_creada_por_fkey"
+      columns: ["creada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitaciones_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitaciones_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"mediciones": {
                   Row: {
                     "altura": number | null,"brazo": number | null,"cadera": number | null,"cargada_por": string | null,"cintura": number | null,"created_at": string,"fecha": string,"grasa": number | null,"gym_id": string,"id": string,"musculo": number | null,"muslo": number | null,"notas": string,"origen": string,"pecho": number | null,"peso": number | null,"socio_id": string
@@ -1298,6 +1330,9 @@ isOneToOne: false
 "_fecha_operacion":
 { Args: { "p_fecha": string }; Returns: string
                            },
+"_hash_codigo_invitacion":
+{ Args: { "p_codigo": string }; Returns: string
+                           },
 "_hoy_gym":
 { Args: { "p_gym": string }; Returns: string
                            },
@@ -1452,6 +1487,9 @@ isOneToOne: false
 "cancelar_aumento":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"cancelar_invitacion":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "cancelar_reserva":
 { Args: { "p_reserva": string }; Returns: undefined
                            },
@@ -1466,6 +1504,9 @@ isOneToOne: false
                            },
 "crear_gimnasio_admin":
 { Args: { "p_apellido"?: string,"p_direccion"?: string,"p_email": string,"p_email_gym"?: string,"p_localidad"?: string,"p_nombre": string,"p_nombre_gym": string,"p_telefono"?: string }; Returns: string
+                           },
+"crear_invitacion":
+{ Args: { "p_email": string,"p_rol": string }; Returns: string
                            },
 "crear_pago_online":
 { Args: { "p_plan": string,"p_socio": string }; Returns: Json
@@ -1698,6 +1739,14 @@ isOneToOne: false
                            },
 "terminar_congelamiento":
 { Args: { "p_socio": string }; Returns: undefined
+                           },
+"usar_invitacion":
+{ Args: { "p_apellido": string,"p_invitacion": string,"p_nombre": string,"p_usuario": string }; Returns: string
+                           },
+"validar_invitacion":
+{ Args: { "p_codigo": string,"p_email": string }; Returns: {
+              "gym_id": string,"gym_nombre": string,"id": string,"rol": string
+            }[]
                            },
 "vender":
 { Args: { "p_caja"?: string,"p_cliente_id"?: string,"p_fecha"?: string,"p_items": Json,"p_medio": string }; Returns: string

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 
 /** Rutas que no requieren sesión. */
-const PUBLICAS = ["/login", "/recuperar", "/auth", "/q", "/desktop", "/sw.js", "/offline.html", "/privacidad", "/api/errores", "/api/cron", "/avisos/baja", "/api/mercadopago/webhook", "/pago"]
+const PUBLICAS = ["/login", "/recuperar", "/unirse", "/auth", "/q", "/desktop", "/sw.js", "/offline.html", "/privacidad", "/api/errores", "/api/cron", "/avisos/baja", "/api/mercadopago/webhook", "/pago"]
 
 /**
  * Refresca la sesión de Supabase en cada request y manda al login a quien no la tenga.
@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
     url.search = pathname === "/" ? "" : `?volver=${encodeURIComponent(pathname)}`
     return NextResponse.redirect(url)
   }
-  if (user && (pathname === "/login")) {
+  if (user && (pathname === "/login" || pathname === "/unirse")) {
     const url = request.nextUrl.clone()
     url.pathname = "/"
     url.search = ""

@@ -1571,6 +1571,68 @@ async function main() {
     }
   }
 
+  console.log("\nInvitaciones con código")
+  {
+    const emailInv = `invitado.${Date.now()}@ejemplo.com`
+    const usuariosCreados: string[] = []
+    try {
+      chequeo("recepción no invita", !!(await sofia.rpc("crear_invitacion", { p_email: emailInv, p_rol: "recepcionista" })).error)
+      chequeo("sin sesión no se invita", !!(await anon.rpc("crear_invitacion", { p_email: emailInv, p_rol: "recepcionista" })).error)
+      chequeo("no se invita como dueño", !!(await dueno.rpc("crear_invitacion", { p_email: emailInv, p_rol: "dueno" })).error)
+      chequeo("no se invita a un email que ya tiene cuenta", ((await dueno.rpc("crear_invitacion", { p_email: "sofia@fuerzasur.com.ar", p_rol: "profesor" })).error?.message ?? "").includes("EMAIL_EN_USO"))
+      const viejo = await dueno.rpc("crear_invitacion", { p_email: emailInv.toUpperCase(), p_rol: "recepcionista" })
+      const inv = await dueno.rpc("crear_invitacion", { p_email: emailInv, p_rol: "profesor" })
+      const codigo = inv.data as string
+      chequeo("el dueño invita y recibe un código de 8 caracteres", !inv.error && /^[A-HJ-NP-Z2-9]{8}$/.test(codigo ?? ""), inv.error?.message)
+      const abiertas = (await dueno.from("invitaciones").select("email, rol").is("usada_en", null).is("cancelada_en", null).eq("email", emailInv)).data ?? []
+      chequeo("invitar de nuevo reemplaza la anterior (una abierta, en minúsculas)", abiertas.length === 1 && abiertas[0].rol === "profesor")
+      chequeo("el código viejo ya no sirve", ((await admin.rpc("validar_invitacion", { p_email: emailInv, p_codigo: viejo.data as string })).data ?? []).length === 0)
+      chequeo("recepción no ve las invitaciones", ((await sofia.from("invitaciones").select("id")).data ?? []).length === 0)
+      chequeo("nadie lee el código guardado", !!(await dueno.from("invitaciones").select("codigo_hash" as never).limit(1)).error)
+      chequeo("la validación no se puede llamar desde la app", !!(await anon.rpc("validar_invitacion", { p_email: emailInv, p_codigo: codigo })).error && !!(await dueno.rpc("validar_invitacion", { p_email: emailInv, p_codigo: codigo })).error)
+      chequeo("ni el alta", !!(await anon.rpc("usar_invitacion", { p_invitacion: crypto.randomUUID(), p_usuario: crypto.randomUUID(), p_nombre: "X", p_apellido: "" })).error)
+      chequeo("con otro email el código no vale", ((await admin.rpc("validar_invitacion", { p_email: "otro@ejemplo.com", p_codigo: codigo })).data ?? []).length === 0)
+      const val = await admin.rpc("validar_invitacion", { p_email: emailInv.toUpperCase(), p_codigo: `${codigo.slice(0, 4).toLowerCase()}-${codigo.slice(4)}` })
+      const fila = val.data?.[0]
+      chequeo("email y código correctos (sin importar mayúsculas ni guion)", !!fila && fila.rol === "profesor" && fila.gym_id === gymDemo.id, val.error?.message)
+
+      // Alta como la hace /unirse: crear el usuario y sumarlo al gimnasio.
+      const u = await admin.auth.admin.createUser({ email: emailInv, password: "Invitado2026!", email_confirm: true })
+      usuariosCreados.push(u.data.user!.id)
+      const uso = await admin.rpc("usar_invitacion", { p_invitacion: fila!.id, p_usuario: u.data.user!.id, p_nombre: "Invitado", p_apellido: "Prueba" })
+      const perfil = (await admin.from("perfiles").select("gym_id, rol, email").eq("id", u.data.user!.id).single()).data
+      chequeo("se une al gimnasio con el rol de la invitación", !uso.error && perfil?.gym_id === gymDemo.id && perfil.rol === "profesor", uso.error?.message)
+      const nuevoSb = await entrar(emailInv, "Invitado2026!")
+      chequeo("entra con su contraseña y queda como profesor", (await nuevoSb.rpc("mi_rol")).data === "profesor")
+      chequeo("el código no se puede usar dos veces", ((await admin.rpc("validar_invitacion", { p_email: emailInv, p_codigo: codigo })).data ?? []).length === 0 && !!(await admin.rpc("usar_invitacion", { p_invitacion: fila!.id, p_usuario: u.data.user!.id, p_nombre: "X", p_apellido: "" })).error)
+
+      // Fuerza bruta: 5 códigos equivocados anulan la invitación, aunque después llegue el correcto.
+      const email2 = `invitado2.${Date.now()}@ejemplo.com`
+      const cod2 = (await dueno.rpc("crear_invitacion", { p_email: email2, p_rol: "recepcionista" })).data as string
+      for (let i = 0; i < 5; i++) await admin.rpc("validar_invitacion", { p_email: email2, p_codigo: "AAAAAAAA" })
+      chequeo("5 códigos equivocados bloquean la invitación", ((await admin.rpc("validar_invitacion", { p_email: email2, p_codigo: cod2 })).data ?? []).length === 0)
+      // Una invitación con el email de otro usuario no lo suma: el alta exige que coincidan.
+      const email3 = `invitado3.${Date.now()}@ejemplo.com`
+      const cod3 = (await dueno.rpc("crear_invitacion", { p_email: email3, p_rol: "recepcionista" })).data as string
+      const fila3 = (await admin.rpc("validar_invitacion", { p_email: email3, p_codigo: cod3 })).data![0]
+      chequeo("la invitación no sirve para el usuario de otro email", !!(await admin.rpc("usar_invitacion", { p_invitacion: fila3.id, p_usuario: sofiaId, p_nombre: "X", p_apellido: "" })).error)
+      const canc = await dueno.rpc("cancelar_invitacion", { p_id: fila3.id })
+      chequeo("el dueño cancela una invitación y el código deja de servir", !canc.error && ((await admin.rpc("validar_invitacion", { p_email: email3, p_codigo: cod3 })).data ?? []).length === 0, canc.error?.message)
+      await admin.from("invitaciones").update({ vence_en: new Date(Date.now() - 1000).toISOString() }).eq("email", email2)
+      const email4 = `invitado4.${Date.now()}@ejemplo.com`
+      const cod4 = (await dueno.rpc("crear_invitacion", { p_email: email4, p_rol: "recepcionista" })).data as string
+      await admin.from("invitaciones").update({ vence_en: new Date(Date.now() - 1000).toISOString() }).eq("email", email4)
+      chequeo("una invitación vencida no sirve", ((await admin.rpc("validar_invitacion", { p_email: email4, p_codigo: cod4 })).data ?? []).length === 0)
+    } finally {
+      for (const id of usuariosCreados) {
+        await admin.from("auditoria").delete().eq("usuario_id", id)
+        await admin.auth.admin.deleteUser(id)
+      }
+      await admin.from("invitaciones").delete().like("email", "invitado%@ejemplo.com")
+      await admin.from("auditoria").delete().eq("accion", "Invitación").like("detalle", "invitado%@ejemplo.com%")
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

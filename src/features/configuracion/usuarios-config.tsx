@@ -13,9 +13,11 @@ import { ROLES } from "@/lib/labels"
 import { hace, iniciales } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Rol, Usuario } from "@/types/domain"
+import type { Invitacion } from "@/lib/data"
+import { Invitaciones } from "./invitaciones"
 
-/** El dueño ve a su equipo y puede desactivar o reactivar usuarios. Las altas las hace Molinete. */
-export function UsuariosConfig({ usuarios, yo, sedes }: { usuarios: Usuario[]; yo: string; sedes: { id: string; nombre: string }[] }) {
+/** El dueño ve a su equipo, lo invita con un código, cambia su rol y lo desactiva o reactiva. */
+export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usuarios: Usuario[]; yo: string; sedes: { id: string; nombre: string }[]; invitaciones: Invitacion[]; gym: string }) {
   const variasSedes = sedes.length > 1
   const avisar = (r: { ok: boolean; error?: string }, ok: string) => (r.ok ? toast.success(ok) : toast.error(r.error))
 
@@ -23,7 +25,7 @@ export function UsuariosConfig({ usuarios, yo, sedes }: { usuarios: Usuario[]; y
     <div className="flex flex-col gap-6">
       <Panel
         titulo="Usuarios"
-        descripcion="Cada persona entra con su propio email y contraseña. Así queda registrado quién hizo cada cosa. Para sumar a alguien nuevo, pedíselo a Molinete. Desde el menú de cada persona la pasás entre recepción y profesor."
+        descripcion="Cada persona entra con su propio email y contraseña. Así queda registrado quién hizo cada cosa. Para sumar a alguien nuevo, invitalo con un código (abajo). Desde el menú de cada persona la pasás entre recepción y profesor."
         contenidoClassName="px-0 pb-0"
       >
         <Table>
@@ -120,6 +122,8 @@ export function UsuariosConfig({ usuarios, yo, sedes }: { usuarios: Usuario[]; y
           </TableBody>
         </Table>
       </Panel>
+
+      <Invitaciones invitaciones={invitaciones} gym={gym} />
 
       <Panel titulo="Qué puede hacer cada rol">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

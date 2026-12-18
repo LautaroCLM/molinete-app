@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { AuthLayout } from "../auth-layout"
 import { LoginForm } from "./login-form"
 import { AccesoSocio } from "./acceso-socio"
@@ -16,6 +17,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthLayout titulo="Ingresá a tu gimnasio" bajada="Usá el email y la contraseña de tu cuenta.">
       <LoginForm volver={volver ?? "/"} aviso={aviso ? AVISOS[aviso] : undefined} />
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        ¿Te invitaron a un gimnasio?{" "}
+        <Link href="/unirse" className="font-medium text-primary hover:underline">
+          Unirme con un código
+        </Link>
+      </p>
       <AccesoSocio />
     </AuthLayout>
   )

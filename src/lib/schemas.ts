@@ -304,6 +304,20 @@ const credenciales = {
   email: z.email("Ingresá un email válido."),
   password,
 }
+/** Unirse a un gimnasio con el código de invitación que pasó el dueño. */
+export const unirseSchema = z.object({
+  email: z.email("Ingresá el email con el que te invitaron."),
+  codigo: z.string().trim().transform((c) => c.toUpperCase().replace(/[^A-Z0-9]/g, "")).pipe(z.string().length(8, "El código tiene 8 letras y números.")),
+  nombre: z.string().trim().min(2, "Ingresá tu nombre.").max(60),
+  apellido: z.string().trim().max(60).default(""),
+  password,
+})
+
+export const invitacionSchema = z.object({
+  email: z.email("Ingresá un email válido."),
+  rol: z.enum(["recepcionista", "profesor"]),
+})
+
 export const usuarioAdminSchema = z.object({ ...credenciales, rol: z.enum(["dueno", "recepcionista", "profesor"]).default("recepcionista") })
 
 export const altaGimnasioSchema = z.object({

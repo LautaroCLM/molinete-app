@@ -257,7 +257,8 @@ export const AYUDA: SeccionAyuda[] = [
   },
   { ruta: "/configuracion/sedes", soloDueno: true, titulo: "Sedes", resumen: "Las sedes del gimnasio.", temas: [{ pregunta: "¿Qué se comparte entre sedes?", respuesta: "Socios (la cuota vale en todas), planes, precios y rutinas. Cada sede tiene su QR, caja, stock, asistencias y horarios." }] },
   { ruta: "/configuracion/usuarios", soloDueno: true, titulo: "Usuarios", resumen: "El personal con acceso al panel.", temas: [
-    { pregunta: "¿Cómo agrego un empleado?", respuesta: "Los usuarios los crea el administrador de Molinete: pedíselo. Acá podés asignar a recepción una sede o desactivar a alguien." },
+    { pregunta: "¿Cómo agrego un empleado?", respuesta: "Con \"Invitar\": escribís su email y elegís el rol (recepción o profesor). Te da un código para pasarle (podés mandarlo por WhatsApp). Esa persona entra a /unirse (o \"Unirme con un código\" en el ingreso), pone su email, el código y su contraseña, y queda en tu equipo. El código vale 7 días y una sola vez." },
+    { pregunta: "Perdí el código o no le llegó", respuesta: "Invitalo de nuevo con el mismo email: se genera otro código y el anterior deja de servir. También podés cancelar una invitación pendiente." },
     { pregunta: "¿Qué hace el rol profesor?", respuesta: "Ve sus clases (anota socios y marca quién vino), arma y asigna rutinas, carga mediciones y ve las fichas de los socios. No cobra, no vende, no usa la caja, no registra llegadas ni edita socios, y no ve pagos." },
     { pregunta: "¿Cómo paso a alguien a profesor?", respuesta: "En el menú de la persona (los tres puntos), \"Pasar a profesor\". Lo mismo para volverlo a recepción. Después, en Clases → Horarios, elegí el profesor a cargo de cada clase." },
   ] },

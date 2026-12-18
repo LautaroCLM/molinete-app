@@ -6,6 +6,7 @@
  */
 export { buscarSocios, indiceSociosOffline, socioParaAccion, guardarSocio, cambiarEstadoSocio, analizarImportacion, confirmarImportacion, borrarDatosSocio, generarCodigoApp, registrarAviso, crearTarea, marcarTarea, borrarTarea, guardarMedicion, borrarMedicion, congelarCuota, terminarCongelamiento, registrarContactoRiesgo } from "./socios"
 export { iniciarSesion, recuperarContrasena, definirContrasena, cerrarSesion } from "./auth"
+export { crearInvitacion, cancelarInvitacion, unirseConCodigo } from "./invitaciones"
 export { enviarCobro, enviarLlegada, crearLinkPago, desconectarMercadoPago } from "./cobros"
 export type { LinkPago } from "./cobros"
 export { enviarVenta, guardarProducto, ajustarStock, abrirCaja, cerrarCaja, enviarMovimiento, anularMovimiento } from "./caja"

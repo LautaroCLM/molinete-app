@@ -1,9 +1,9 @@
 import { UsuariosConfig } from "@/features/configuracion/usuarios-config"
-import { getSedes, getSesion, getUsuarios } from "@/lib/data"
+import { getInvitaciones, getSedes, getSesion, getUsuarios } from "@/lib/data"
 
 export const metadata = { title: "Usuarios y roles" }
 
 export default async function UsuariosPage() {
-  const [{ usuario }, usuarios, { sedes }] = await Promise.all([getSesion(), getUsuarios(), getSedes()])
-  return <UsuariosConfig usuarios={usuarios} yo={usuario.id} sedes={sedes} />
+  const [{ usuario, gym }, usuarios, { sedes }, invitaciones] = await Promise.all([getSesion(), getUsuarios(), getSedes(), getInvitaciones()])
+  return <UsuariosConfig usuarios={usuarios} yo={usuario.id} sedes={sedes} invitaciones={invitaciones} gym={gym.nombre} />
 }
