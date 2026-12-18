@@ -7,7 +7,7 @@ import { calcularLogros, type CategoriaLogro, type TotalesProgreso } from "@/lib
 import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const ICONO: Record<CategoriaLogro, LucideIcon> = {
+export const ICONO_LOGRO: Record<CategoriaLogro, LucideIcon> = {
   visitas: DoorOpen,
   racha: Flame,
   antiguedad: CalendarHeart,
@@ -17,7 +17,7 @@ const ICONO: Record<CategoriaLogro, LucideIcon> = {
   clases: CalendarClock,
 }
 
-const kilos = (k: number) => (k >= 10_000 ? `${num(Math.round(k / 100) / 10)} t` : `${num(k)} kg`)
+export const kilos = (k: number) => (k >= 10_000 ? `${num(Math.round(k / 100) / 10)} t` : `${num(k)} kg`)
 
 /** "Tu progreso": totales de toda su historia, logros conseguidos y los próximos. */
 export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<ResultadoMiProgreso>; rachaActual: number }) {
@@ -94,7 +94,7 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
           </h3>
           <ul className="mt-2 grid gap-2 sm:grid-cols-2">
             {visibles.map((l) => {
-              const Icono = ICONO[l.categoria]
+              const Icono = ICONO_LOGRO[l.categoria]
               return (
                 <li key={l.id} className="flex items-center gap-2 rounded-xl border px-2.5 py-2">
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-warn-soft text-warn">
@@ -121,7 +121,7 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
           <h3 className="mt-5 text-sm font-semibold">Lo que viene</h3>
           <ul className="mt-2 flex flex-col gap-3">
             {proximos.map(({ logro, actual, avance }) => {
-              const Icono = ICONO[logro.categoria]
+              const Icono = ICONO_LOGRO[logro.categoria]
               const falta = logro.meta - actual
               return (
                 <li key={logro.id}>

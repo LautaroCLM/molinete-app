@@ -31,6 +31,7 @@ import {
   cargarHistorial,
   cargarProgreso,
   cargarMiProgreso,
+  cargarProgresoMensual,
   cargarMediciones,
   guardarMedicionSocio,
   borrarMedicionSocio,
@@ -401,7 +402,7 @@ export function IngresoQR({
                   : setVista({ tipo: "pin", dispositivo: vista.dispositivo, r: null, modo: "entrar", bloqueado: false })
               }
               onEmpezar={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)}
-              onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)}
+              onProgresoMensual={() => cargarProgresoMensual(token, vista.dispositivo, vista.pin)}
               onMiProgreso={() => cargarMiProgreso(token, vista.dispositivo, vista.pin)}
               mediciones={{
                 cargar: () => cargarMediciones(token, vista.dispositivo, vista.pin),

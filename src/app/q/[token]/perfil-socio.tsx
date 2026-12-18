@@ -9,11 +9,11 @@ import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
 import { fecha, fechaLarga, haceDias, num } from "@/lib/format"
-import type { PerfilSocio, ProgresoEjercicio, ResultadoMiProgreso, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
+import type { PerfilSocio, ResultadoMiProgreso, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgresoMensual, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { BotonFigura } from "@/components/shared/figura-preferida"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
-import { GraficoProgreso } from "./grafico-progreso"
+import { BotonLogros, BotonProgresoMensual } from "./progreso-mensual"
 import { NombreEjercicio } from "./detalle-ejercicio"
 import { MiProgreso } from "./mi-progreso"
 import { MedicionesApp, type AccionesMediciones } from "./mediciones-app"
@@ -198,7 +198,7 @@ export function PerfilVista({
   onVolver,
   etiquetaVolver = "Volver",
   onEmpezar,
-  onProgreso,
+  onProgresoMensual,
   onMiProgreso,
   mediciones,
   onRecords,
@@ -220,7 +220,7 @@ export function PerfilVista({
   onVolver: () => void
   etiquetaVolver?: string
   onEmpezar?: (rutina: RutinaPerfil, diaIdx: number) => void
-  onProgreso?: () => Promise<ResultadoProgreso>
+  onProgresoMensual?: () => Promise<ResultadoProgresoMensual>
   onMiProgreso?: () => Promise<ResultadoMiProgreso>
   mediciones?: AccionesMediciones
   onRecords?: () => Promise<ResultadoRecords>
@@ -445,12 +445,13 @@ export function PerfilVista({
 
           {onMiProgreso && <MiProgreso onCargar={onMiProgreso} rachaActual={perfil.rachaSemanas} />}
 
-          {perfil.entrenamientos.length > 0 && (onProgreso || onRecords || onMusculos) && (
+          {(onProgresoMensual || onMiProgreso || (perfil.entrenamientos.length > 0 && (onRecords || onMusculos))) && (
             <section className="rounded-2xl border bg-card p-5">
               <TituloSeccion icono={ChartLine}>Tus estadísticas</TituloSeccion>
-              {onProgreso && <SeccionProgreso onProgreso={onProgreso} />}
-              {onRecords && <SeccionRecords onRecords={onRecords} />}
-              {onMusculos && <SeccionMusculos onMusculos={onMusculos} propios={perfil.bibliotecaMusculos} />}
+              {onProgresoMensual && <BotonProgresoMensual onCargar={onProgresoMensual} />}
+              {onRecords && perfil.entrenamientos.length > 0 && <SeccionRecords onRecords={onRecords} />}
+              {onMiProgreso && <BotonLogros onCargar={onMiProgreso} />}
+              {onMusculos && perfil.entrenamientos.length > 0 && <SeccionMusculos onMusculos={onMusculos} propios={perfil.bibliotecaMusculos} />}
             </section>
           )}
 
@@ -752,63 +753,6 @@ function TarjetaRutina({
 }
 
 /** Botón "Ver mi progreso": carga la evolución por ejercicio y la muestra con un gráfico. */
-function SeccionProgreso({ onProgreso }: { onProgreso: () => Promise<ResultadoProgreso> }) {
-  const [estado, setEstado] = useState<{ tipo: "cerrado" } | { tipo: "cargando" } | { tipo: "listo"; ejercicios: ProgresoEjercicio[] } | { tipo: "error"; mensaje: string }>({ tipo: "cerrado" })
-  const [elegido, setElegido] = useState(0)
-
-  if (estado.tipo === "cerrado" || estado.tipo === "cargando" || estado.tipo === "error") {
-    return (
-      <div className="mt-3">
-        <Button
-          variant="outline"
-          size="lg"
-          className="w-full"
-          disabled={estado.tipo === "cargando"}
-          onClick={async () => {
-            setEstado({ tipo: "cargando" })
-            const r = await onProgreso()
-            setEstado(r.ok ? { tipo: "listo", ejercicios: r.ejercicios } : { tipo: "error", mensaje: r.mensaje })
-          }}
-        >
-          <ChartLine className="size-4" /> {estado.tipo === "cargando" ? "Cargando…" : "Ver mi progreso"}
-        </Button>
-        {estado.tipo === "error" && (
-          <p role="alert" className="mt-2 text-sm font-medium text-bad">
-            {estado.mensaje}
-          </p>
-        )}
-      </div>
-    )
-  }
-
-  const ej = estado.ejercicios[elegido] ?? estado.ejercicios[0]
-  return (
-    <div className="mt-4 border-t pt-4">
-      <h3 className="font-semibold">Tu progreso</h3>
-      {estado.ejercicios.length === 0 || !ej ? (
-        <p className="mt-1 text-sm text-muted-foreground">Todavía no hay datos para mostrar.</p>
-      ) : (
-        <>
-          <div className="mt-2 flex flex-wrap gap-2" role="tablist" aria-label="Ejercicios">
-            {estado.ejercicios.slice(0, 12).map((e, i) => (
-              <button
-                key={e.nombre}
-                role="tab"
-                aria-selected={i === elegido}
-                onClick={() => setElegido(i)}
-                className={cn("min-h-10 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors", i === elegido ? "border-primary bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground")}
-              >
-                {e.nombre}
-              </button>
-            ))}
-          </div>
-          <GraficoProgreso key={ej.nombre} nombre={ej.nombre} puntos={ej.puntos} />
-        </>
-      )}
-    </div>
-  )
-}
-
 /** "Ver mis récords": la mejor marca de cada ejercicio (fuerza estimada y mayor peso) con su fecha. */
 const PERIODOS_MUSCULOS = [
   { dias: 7 as const, label: "7 días" },

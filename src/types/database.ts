@@ -1516,6 +1516,9 @@ isOneToOne: false
 "qr_progreso":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
+"qr_progreso_mensual":
+{ Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
 "qr_push_desuscribir":
 { Args: { "p_dispositivo": string,"p_endpoint": string,"p_pin": string,"p_token": string }; Returns: Json
                            },

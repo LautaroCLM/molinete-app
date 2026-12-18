@@ -779,6 +779,31 @@ export async function cargarMiProgreso(token: string, dispositivo: string, pin: 
   }
 }
 
+// ---------- Progreso por mes ----------
+export interface ProgresoMensual {
+  /** Los últimos 12 meses, del más viejo al actual. `mes` es el primer día ("2026-07-01"). */
+  meses: { mes: string; visitas: number; entrenamientos: number; volumen: number }[]
+  /** Mayor peso de cada mes en sus ejercicios más hechos (solo los meses en que lo hizo). */
+  ejercicios: { nombre: string; meses: { mes: string; peso: number }[] }[]
+}
+export type ResultadoProgresoMensual = { ok: true; datos: ProgresoMensual } | { ok: false; codigo: string; mensaje: string }
+
+export async function cargarProgresoMensual(token: string, dispositivo: string, pin: string): Promise<ResultadoProgresoMensual> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_progreso_mensual", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as (CrudoPerfil & { meses?: Record<string, unknown>[]; ejercicios?: { nombre: string; meses: { mes: string; peso: unknown }[] }[] }) | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  const n = (v: unknown) => Number(v ?? 0) || 0
+  return {
+    ok: true,
+    datos: {
+      meses: (r.meses ?? []).map((m) => ({ mes: String(m.mes), visitas: n(m.visitas), entrenamientos: n(m.entrenamientos), volumen: n(m.volumen) })),
+      ejercicios: (r.ejercicios ?? []).map((e) => ({ nombre: e.nombre, meses: e.meses.map((m) => ({ mes: String(m.mes), peso: n(m.peso) })) })),
+    },
+  }
+}
+
 // ---------- Mediciones corporales ----------
 export type ResultadoMediciones = { ok: true; mediciones: Medicion[] } | { ok: false; codigo: string; mensaje: string }
 
