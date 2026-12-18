@@ -11,7 +11,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, PrefijoPesos } from "@/components/shared/field"
 import { Panel } from "@/components/shared/page-header"
 import { MedioPagoSelector } from "./medio-pago-selector"
-import { abrirCaja, cerrarCaja, registrarMovimiento } from "@/lib/actions"
+import { abrirCaja, cerrarCaja } from "@/lib/actions"
+import { usePanel, useAmbito } from "@/components/layout/panel-context"
+import { hayConexion } from "@/lib/offline"
+import { pendientesDeCaja, registrarMovimiento } from "@/lib/offline/caja"
 import { aperturaCajaSchema, movimientoSchema } from "@/lib/schemas"
 import { CATEGORIAS_MOVIMIENTO } from "@/lib/labels"
 import { pesos } from "@/lib/format"
@@ -35,6 +38,7 @@ export function AbrirCajaForm({ sugerido }: { sugerido: number }) {
           const r = aperturaCajaSchema.safeParse({ montoInicial: monto, observaciones: obs })
           if (!r.success) return setError(r.error.issues[0].message)
           setError(undefined)
+          if (!hayConexion()) return void toast.error("Sin conexión: la caja se abre cuando vuelva internet.")
           start(async () => {
             const res = await abrirCaja(r.data)
             if (res.ok) toast.success(`Caja abierta con ${pesos(r.data.montoInicial)} en efectivo.`)
@@ -70,6 +74,7 @@ export function CerrarCajaBoton({ cajaId, esperado, inicial }: { cajaId: string;
   const [contado, setContado] = useState("")
   const [obs, setObs] = useState("")
   const [pendiente, start] = useTransition()
+  const ambito = useAmbito()
   const n = contado === "" ? null : Number(contado)
   const diferencia = n === null ? null : n - esperado
 
@@ -90,7 +95,14 @@ export function CerrarCajaBoton({ cajaId, esperado, inicial }: { cajaId: string;
             onSubmit={(e) => {
               e.preventDefault()
               if (n === null) return void toast.error("Ingresá el efectivo contado.")
+              // El arqueo tiene que incluir todo lo cobrado: sin conexión o con cobros de esta caja sin enviar, no se cierra.
+              if (!hayConexion()) return void toast.error("Sin conexión: la caja se cierra cuando vuelva internet.")
               start(async () => {
+                const sinEnviar = await pendientesDeCaja(ambito, cajaId)
+                if (sinEnviar)
+                  return void toast.error(`Hay ${sinEnviar === 1 ? "1 operación" : `${sinEnviar} operaciones`} de esta caja sin enviar.`, {
+                    description: "Se envían solas en cuanto haya conexión estable. Después cerrá la caja.",
+                  })
                 const r = await cerrarCaja({ cajaId, montoContado: n, observaciones: obs })
                 if (!r.ok) return void toast.error(r.error)
                 toast.success("Caja cerrada.", {
@@ -165,6 +177,8 @@ export function MovimientoBoton({ tipo, sinCaja = false }: { tipo: "ingreso" | "
   const [descripcion, setDescripcion] = useState("")
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [pendiente, start] = useTransition()
+  const { cajaId } = usePanel()
+  const ambito = useAmbito()
 
   return (
     <>
@@ -194,9 +208,12 @@ export function MovimientoBoton({ tipo, sinCaja = false }: { tipo: "ingreso" | "
               if (!r.success) return setErrores(Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message])))
               setErrores({})
               start(async () => {
-                const res = await registrarMovimiento(datos)
+                const res = await registrarMovimiento({ ambito, cajaId }, { ...datos, medio: r.data.medio })
                 if (!res.ok) return void toast.error(res.error)
-                toast.success(`${tipo === "ingreso" ? "Ingreso" : "Gasto"} registrado: ${pesos(r.data.monto)}`)
+                const que = tipo === "ingreso" ? "Ingreso" : "Gasto"
+                if (res.sinConexion)
+                  toast.success(`${que} guardado: ${pesos(r.data.monto)}`, { description: "Sin conexión: se envía solo cuando vuelva internet." })
+                else toast.success(`${que} registrado: ${pesos(r.data.monto)}`)
                 setAbierto(false)
                 setMonto("")
                 setDescripcion("")

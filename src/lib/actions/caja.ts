@@ -1,16 +1,23 @@
 "use server"
 /** Acciones: caja, ventas e inventario. */
 import { supabaseServer } from "@/lib/supabase/server"
-import { ajusteStockSchema, anulacionSchema, aperturaCajaSchema, cierreCajaSchema, movimientoSchema, productoSchema, ventaSchema, type ResultadoAccion } from "@/lib/schemas"
-import { traducir, invalido, exigir, refrescar } from "./comun"
+import { ajusteStockSchema, anulacionSchema, aperturaCajaSchema, cierreCajaSchema, movimientoDiferidoSchema, productoSchema, ventaDiferidaSchema, type ResultadoAccion, type ResultadoDiferido } from "@/lib/schemas"
+import { traducir, invalido, exigir, refrescar, rechazoDiferido, datosInvalidos } from "./comun"
 
 // ---------- Ventas e inventario ----------
-export async function registrarVenta(datos: unknown): Promise<ResultadoAccion> {
-  const r = ventaSchema.safeParse(datos)
-  if (!r.success) return invalido(r)!
+/** Venta de productos: en el momento o desde la cola de pendientes (sin conexión). Ver enviarCobro. */
+export async function enviarVenta(datos: unknown): Promise<ResultadoDiferido> {
+  const r = ventaDiferidaSchema.safeParse(datos)
+  if (!r.success) return datosInvalidos(r.error)
   const sb = await supabaseServer()
-  const { error } = await sb.rpc("vender", { p_items: r.data.items, p_medio: r.data.medio })
-  if (error) return { ok: false, error: traducir(error) }
+  const { error } = await sb.rpc("vender", {
+    p_items: r.data.items,
+    p_medio: r.data.medio,
+    p_fecha: r.data.fecha,
+    p_caja: r.data.cajaId ?? undefined,
+    p_cliente_id: r.data.clienteId,
+  })
+  if (error) return rechazoDiferido(error)
   refrescar()
   return { ok: true }
 }
@@ -88,9 +95,10 @@ export async function cerrarCaja(datos: unknown): Promise<ResultadoAccion<{ dife
   return { ok: true, data: { diferencia: Number(data) } }
 }
 
-export async function registrarMovimiento(datos: unknown): Promise<ResultadoAccion> {
-  const r = movimientoSchema.safeParse(datos)
-  if (!r.success) return invalido(r)!
+/** Ingreso o egreso a mano: en el momento o desde la cola de pendientes (sin conexión). Ver enviarCobro. */
+export async function enviarMovimiento(datos: unknown): Promise<ResultadoDiferido> {
+  const r = movimientoDiferidoSchema.safeParse(datos)
+  if (!r.success) return datosInvalidos(r.error)
   const sb = await supabaseServer()
   const { error } = await sb.rpc("registrar_movimiento", {
     p_tipo: r.data.tipo,
@@ -99,8 +107,11 @@ export async function registrarMovimiento(datos: unknown): Promise<ResultadoAcci
     p_medio: r.data.medio,
     p_descripcion: r.data.descripcion,
     p_sin_caja: r.data.sinCaja,
+    p_fecha: r.data.fecha,
+    p_caja: r.data.sinCaja ? undefined : (r.data.cajaId ?? undefined),
+    p_cliente_id: r.data.clienteId,
   })
-  if (error) return { ok: false, error: traducir(error) }
+  if (error) return rechazoDiferido(error)
   refrescar()
   return { ok: true }
 }

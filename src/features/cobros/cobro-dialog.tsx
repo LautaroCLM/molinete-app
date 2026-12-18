@@ -12,14 +12,14 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Field, PrefijoPesos } from "@/components/shared/field"
 import { EstadoBadge } from "@/components/shared/estado-badge"
-import { usePanel } from "@/components/layout/panel-context"
+import { usePanel, useAmbito } from "@/components/layout/panel-context"
 import { SocioPicker } from "@/features/socios/socio-picker"
 import { useSocioInicial } from "@/features/socios/use-buscar-socios"
 import { Skeleton } from "@/components/ui/skeleton"
 import { MedioPagoSelector } from "@/features/caja/medio-pago-selector"
 import { calcularNuevoVencimiento } from "@/lib/domain/cuota"
 import { descuentoAplica, precioConDescuento, textoDescuento } from "@/lib/domain/descuentos"
-import { registrarCobro } from "@/lib/actions"
+import { cobrar } from "@/lib/offline/caja"
 import { cobroSchema } from "@/lib/schemas"
 import { dni, fecha, pesos } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
@@ -71,7 +71,8 @@ function Contenido({ inicial }: { inicial: SocioIndice | null }) {
 }
 
 function FormCobro({ socio, volver }: { socio: SocioIndice; volver: () => void }) {
-  const { planes, descuentos, gym, cerrar, cajaAbierta } = usePanel()
+  const { planes, descuentos, gym, cerrar, cajaAbierta, cajaId } = usePanel()
+  const ambito = useAmbito()
   const activos = planes.filter((p) => p.activo)
   const planInicial = activos.find((p) => p.id === socio.planId) ?? activos[0]
   const [hoy] = useState(() => format(new Date(), "yyyy-MM-dd"))
@@ -115,13 +116,23 @@ function FormCobro({ socio, volver }: { socio: SocioIndice; volver: () => void }
     }
     setErrores({})
     start(async () => {
-      const res = await registrarCobro(datos)
+      const res = await cobrar(
+        { ambito, cajaId },
+        { ...datos, medio: r.data.medio },
+        {
+          socio: `${socio.nombre} ${socio.apellido}`,
+          efecto: { socioId: socio.id, planId, vencimiento: vence ? format(vence, "yyyy-MM-dd") : null, clases: plan.cantidadClases ?? null },
+        },
+      )
       if (!res.ok) return void toast.error(res.error)
       sonar("cobro", { especial: true })
-      toast.success(`Cobro registrado: ${pesos(r.data.monto)} en ${MEDIOS_PAGO[r.data.medio]}`, {
-        description: res.data?.vencimientoHasta
-          ? `${socio.nombre} queda al día hasta el ${fecha(res.data.vencimientoHasta)}.`
-          : "Se sumó a tu caja.",
+      const hasta = res.sinConexion ? vence : res.datos?.vencimientoHasta
+      toast.success(`${res.sinConexion ? "Cobro guardado" : "Cobro registrado"}: ${pesos(r.data.monto)} en ${MEDIOS_PAGO[r.data.medio]}`, {
+        description: res.sinConexion
+          ? "Sin conexión: se envía solo cuando vuelva internet y se suma a tu caja."
+          : hasta
+            ? `${socio.nombre} queda al día hasta el ${fecha(hasta)}.`
+            : "Se sumó a tu caja.",
       })
       cerrar()
     })

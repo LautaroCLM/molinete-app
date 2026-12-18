@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { anotarLlegada, armarSocios, buscarEnSocios } from "./socios-local"
+import { anotarCobro, anotarLlegada, armarSocios, buscarEnSocios } from "./socios-local"
 import type { IndiceOffline, SocioOffline } from "@/lib/data"
 
 const AHORA = new Date(2026, 11, 18, 10, 0)
@@ -108,4 +108,20 @@ test("anotarLlegada actualiza solo a ese socio y la hora más nueva gana", () =>
   const nueva = anotarLlegada(datos, { socioId: "a", fecha: AHORA.toISOString() })
   assert.equal(nueva.socios[0].ultimaAsistencia, AHORA.toISOString())
   assert.equal(nueva.socios[1], datos.socios[1])
+})
+
+test("anotarCobro deja al socio al día con el plan cobrado", () => {
+  const datos = indice([socio("a", { vencimiento: "2026-12-01", activo: false }), socio("b")])
+  const cobrado = anotarCobro(datos, { socioId: "a", planId: "mensual", vencimiento: "2027-01-18", clases: null })
+  const [a] = armarSocios(cobrado, [], AHORA)
+  assert.equal(a.estado, "al_dia")
+  assert.equal(a.vencimiento, "2027-01-18")
+  assert.equal(cobrado.socios[1], datos.socios[1])
+})
+
+test("anotarCobro de un paquete suma clases y no deja vencimiento", () => {
+  const datos = indice([socio("p", { planId: "pack", vencimiento: null, clasesRestantes: 1 })])
+  const cobrado = anotarCobro(datos, { socioId: "p", planId: "pack", vencimiento: "2027-01-18", clases: 8 })
+  assert.equal(cobrado.socios[0].clasesRestantes, 9)
+  assert.equal(cobrado.socios[0].vencimiento, null)
 })

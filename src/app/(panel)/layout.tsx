@@ -37,6 +37,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       descuentos={descuentos}
       productos={productos}
       cajaAbierta={!!caja}
+      cajaId={caja?.caja.id ?? null}
       sedes={sedes}
     >
       <OrdenMenuProvider inicial={ordenMenu}>

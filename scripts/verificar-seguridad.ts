@@ -1340,6 +1340,89 @@ async function main() {
     }
   }
 
+  console.log("\nCobros, ventas y movimientos hechos sin conexión")
+  {
+    const cajaSofia = (await admin.from("cajas").select("id, sede_id").eq("usuario_id", sofiaId).is("cierre", null).single()).data!
+    const cerradaSofia = (await admin.from("cajas").select("id").eq("usuario_id", sofiaId).not("cierre", "is", null).limit(1).single()).data!
+    const belen = (await admin.from("socios").select("id, plan_id, vencimiento, activo, clases_restantes").eq("dni", "44431737").single()).data!
+    const plan = (await admin.from("planes").select("id, tipo, duracion_dias, precio").eq("id", belen.plan_id!).single()).data!
+    const g = (await admin.from("gyms").select("venc_tipo, venc_dias, venc_dia, zona_horaria").eq("id", gymId).single()).data!
+    const prodV = (await admin.from("stock_sedes").select("producto_id, stock").eq("sede_id", cajaSofia.sede_id).gte("stock", 2).limit(1).single()).data!
+    const hace3h = new Date(Date.now() - 3 * 3600_000)
+    const claves: string[] = []
+    const clave = () => {
+      const c = crypto.randomUUID()
+      claves.push(c)
+      return c
+    }
+    const movsDe = async (c: string) => (await admin.from("movimientos").select("id, fecha, caja_id").eq("cliente_id", c)).data ?? []
+    try {
+      // Cobro con la hora real: el vencimiento se calcula desde ese día, en la caja de ese momento.
+      const kCobro = clave()
+      const cobro = { p_socio: belen.id, p_plan: plan.id, p_monto: plan.precio, p_medio: "efectivo", p_fecha: hace3h.toISOString(), p_caja: cajaSofia.id, p_cliente_id: kCobro }
+      const c1 = await sofia.rpc("cobrar", cobro)
+      const diaPago = new Intl.DateTimeFormat("en-CA", { timeZone: g.zona_horaria }).format(hace3h)
+      const esperado = (await admin.rpc("calcular_vencimiento", { p_tipo: plan.tipo, p_duracion: plan.duracion_dias!, p_venc_tipo: g.venc_tipo, p_venc_dias: g.venc_dias!, p_venc_dia: g.venc_dia!, p_actual: belen.vencimiento!, p_hoy: diaPago })).data
+      const m1 = await movsDe(kCobro)
+      const pago1 = (await admin.from("pagos").select("fecha").eq("movimiento_id", m1[0]?.id ?? "").single()).data
+      chequeo(
+        "un cobro hecho sin conexión queda con su hora real, en su caja y con el vencimiento desde ese día",
+        !c1.error && m1.length === 1 && m1[0].caja_id === cajaSofia.id && Math.abs(Date.parse(m1[0].fecha) - hace3h.getTime()) < 1000 &&
+          !!pago1 && Math.abs(Date.parse(pago1.fecha) - hace3h.getTime()) < 1000 && (c1.data as { vencimiento_hasta: string }).vencimiento_hasta === esperado,
+        c1.error?.message ?? JSON.stringify(c1.data),
+      )
+      const vencTras1 = (await admin.from("socios").select("vencimiento").eq("id", belen.id).single()).data!.vencimiento
+      const c2 = await sofia.rpc("cobrar", cobro)
+      const pagos = ((await admin.from("pagos").select("id").in("movimiento_id", (await movsDe(kCobro)).map((m) => m.id))).data ?? []).length
+      const vencTras2 = (await admin.from("socios").select("vencimiento").eq("id", belen.id).single()).data!.vencimiento
+      chequeo(
+        "reenviar el mismo cobro no cobra dos veces ni extiende la cuota",
+        !c2.error && (c2.data as { repetido: boolean }).repetido && (await movsDe(kCobro)).length === 1 && pagos === 1 && vencTras2 === vencTras1,
+        c2.error?.message,
+      )
+      const ajena = await sofia.rpc("cobrar", { ...cobro, p_caja: lucasCaja.id, p_cliente_id: clave() })
+      chequeo("no se puede cobrar en la caja de otro usuario", !!ajena.error && ajena.error.message.includes("SIN_CAJA"), ajena.error?.message)
+      const cerrada = await sofia.rpc("cobrar", { ...cobro, p_caja: cerradaSofia.id, p_cliente_id: clave() })
+      chequeo("ni en una caja que ya se cerró", !!cerrada.error && cerrada.error.message.includes("CAJA_CERRADA"), cerrada.error?.message)
+      const vieja = await sofia.rpc("cobrar", { ...cobro, p_fecha: new Date(Date.now() - 40 * 86400_000).toISOString(), p_cliente_id: clave() })
+      chequeo("ni con fecha de hace más de 30 días", !!vieja.error && vieja.error.message.includes("FECHA_INVALIDA"), vieja.error?.message)
+
+      // Venta: el stock baja una sola vez aunque se reenvíe.
+      const stockDe = async () => (await admin.from("stock_sedes").select("stock").eq("producto_id", prodV.producto_id).eq("sede_id", cajaSofia.sede_id).single()).data!.stock
+      const kVenta = clave()
+      const venta = { p_items: [{ productoId: prodV.producto_id, cantidad: 2 }], p_medio: "efectivo", p_fecha: hace3h.toISOString(), p_caja: cajaSofia.id, p_cliente_id: kVenta }
+      const v1 = await sofia.rpc("vender", venta)
+      const v2 = await sofia.rpc("vender", venta)
+      chequeo(
+        "una venta reenviada se registra y descuenta stock una sola vez",
+        !v1.error && !v2.error && v1.data === v2.data && (await movsDe(kVenta)).length === 1 && (await stockDe()) === prodV.stock - 2,
+        v1.error?.message ?? v2.error?.message,
+      )
+
+      // Movimiento a mano.
+      const kMov = clave()
+      const mov = { p_tipo: "egreso", p_categoria: "gastos_varios", p_monto: 1234, p_medio: "efectivo", p_descripcion: "Prueba sin conexión E2E", p_fecha: hace3h.toISOString(), p_caja: cajaSofia.id, p_cliente_id: kMov }
+      const mv1 = await sofia.rpc("registrar_movimiento", mov)
+      const mv2 = await sofia.rpc("registrar_movimiento", mov)
+      chequeo("un gasto reenviado se registra una sola vez", !mv1.error && !mv2.error && (await movsDe(kMov)).length === 1, mv1.error?.message ?? mv2.error?.message)
+
+      const anonCobro = await anon.rpc("cobrar", { ...cobro, p_cliente_id: clave() })
+      chequeo("sin sesión no se puede cobrar", !!anonCobro.error && /permission denied/i.test(anonCobro.error.message), anonCobro.error?.message)
+      const otroCobro = await otro.rpc("cobrar", { ...cobro, p_cliente_id: kCobro })
+      chequeo("otro gimnasio no ve ni reusa el cobro con la misma clave", !!otroCobro.error && !otroCobro.data, otroCobro.error?.message)
+    } finally {
+      const movs = (await admin.from("movimientos").select("id").in("cliente_id", claves)).data ?? []
+      const ids = movs.map((m) => m.id)
+      if (ids.length) {
+        await admin.from("pagos").delete().in("movimiento_id", ids)
+        await admin.from("movimientos_stock").delete().in("movimiento_id", ids)
+        await admin.from("movimientos").delete().in("id", ids)
+      }
+      await admin.from("stock_sedes").update({ stock: prodV.stock }).eq("producto_id", prodV.producto_id).eq("sede_id", cajaSofia.sede_id)
+      await admin.from("socios").update({ plan_id: belen.plan_id, vencimiento: belen.vencimiento, activo: belen.activo, clases_restantes: belen.clases_restantes }).eq("id", belen.id)
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

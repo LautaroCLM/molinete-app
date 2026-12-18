@@ -6,21 +6,21 @@
  *   mientras hay conexión (`actualizarCopiaSocios`, la llama EstadoConexion). Se borra al cerrar sesión.
  * - Sin conexión, la búsqueda y la ficha de llegada usan esa copia, con las llegadas sin enviar ya sumadas.
  * - `registrarLlegada`: con conexión la envía en el momento; sin conexión (o si se corta en el medio) la deja
- *   en la cola con la misma clave, así el servidor nunca la anota dos veces.
+ *   en la cola con la misma clave, así el servidor nunca la anota dos veces (ver ejecutarOEncolar).
  */
 import { useEffect, useState } from "react"
-import { enviarAsistenciaDiferida, indiceSociosOffline } from "@/lib/actions"
+import { enviarLlegada, indiceSociosOffline } from "@/lib/actions"
 import type { IndiceOffline, SocioIndice } from "@/lib/data"
 import { borrarCopias, guardarCopia, hayIndexedDB, leerCopia } from "./almacen-idb"
-import { encolar, hayConexion, listarPendientes, registrarManejador, verificarConexion } from "./index"
-import { anotarLlegada, armarSocios, buscarEnSocios, type LlegadaLocal } from "./socios-local"
+import { ejecutarOEncolar, hayConexion, listarPendientes, registrarManejador, type ResultadoOperacion } from "./index"
+import { anotarCobro, anotarLlegada, armarSocios, buscarEnSocios, type EfectoCobro, type LlegadaLocal } from "./socios-local"
 
 const TIPO_LLEGADA = "asistencia"
 const CLAVE_COPIA = "socios"
 /** Cada cuánto se renueva la copia mientras hay conexión. */
 const FRESCURA_MS = 10 * 60_000
 
-registrarManejador(TIPO_LLEGADA, (datos, id) => enviarAsistenciaDiferida({ ...(datos as LlegadaLocal), clienteId: id }))
+registrarManejador(TIPO_LLEGADA, (datos, id) => enviarLlegada({ ...(datos as LlegadaLocal), clienteId: id }))
 
 // ---------- Copia de socios ----------
 const oyentes = new Set<() => void>()
@@ -103,35 +103,27 @@ export function useHoraCopiaSocios(): Date | null {
 }
 
 // ---------- Llegadas ----------
-export type ResultadoLlegada = { ok: true; sinConexion: boolean } | { ok: false; error: string }
-
 /**
- * Registra la llegada de un socio en la sede elegida. Con conexión responde el servidor (y si la rechaza
- * se informa); sin conexión, o si la conexión se corta en el envío, queda guardada para enviarse sola.
+ * Registra la llegada de un socio en la sede elegida: en el momento o, sin conexión, guardada para enviarse sola.
+ * `nombre`: para mostrarla en la lista de pendientes.
  */
-export async function registrarLlegada(ambito: string, socioId: string, sedeId: string | null): Promise<ResultadoLlegada> {
+export async function registrarLlegada(ambito: string, socio: { id: string; nombre: string; apellido: string }, sedeId: string | null): Promise<ResultadoOperacion> {
   if (!sedeId) return { ok: false, error: "Elegí una sede arriba (no “Todas”) para registrar esto." }
-  const id = crypto.randomUUID()
-  const llegada: LlegadaLocal = { socioId, fecha: new Date().toISOString(), sedeId }
+  const llegada: LlegadaLocal = { socioId: socio.id, fecha: new Date().toISOString(), sedeId }
+  const r = await ejecutarOEncolar(ambito, TIPO_LLEGADA, llegada, `Llegada · ${socio.nombre} ${socio.apellido}`)
+  if (r.ok && !r.sinConexion) await anotarEnCopia(llegada)
+  return r
+}
 
-  if (hayConexion()) {
-    try {
-      const r = await enviarAsistenciaDiferida({ ...llegada, clienteId: id })
-      if (!r.ok) return { ok: false, error: r.error }
-      await anotarEnCopia(llegada)
-      return { ok: true, sinConexion: false }
-    } catch {
-      // No se sabe si llegó: se guarda con la misma clave y el servidor descarta el repetido.
-      void verificarConexion()
-    }
-  }
-  await encolar(ambito, TIPO_LLEGADA, llegada, id)
-  return { ok: true, sinConexion: true }
+/** Cambia la copia guardada, si hay. */
+async function modificarCopia(cambio: (copia: IndiceOffline) => IndiceOffline) {
+  const copia = await leer()
+  if (!copia) return
+  await guardarCopia(CLAVE_COPIA, cambio(copia)).catch(() => {})
 }
 
 /** Refleja en la copia una llegada ya registrada, para que "ya vino hoy" se vea aunque se corte después. */
-async function anotarEnCopia(llegada: LlegadaLocal) {
-  const copia = await leer()
-  if (!copia) return
-  await guardarCopia(CLAVE_COPIA, anotarLlegada(copia, llegada)).catch(() => {})
-}
+const anotarEnCopia = (llegada: LlegadaLocal) => modificarCopia((c) => anotarLlegada(c, llegada))
+
+/** Refleja en la copia un cobro (enviado o guardado sin conexión): la recepción lo ve al día enseguida. */
+export const anotarCobroEnCopia = (efecto: EfectoCobro) => modificarCopia((c) => anotarCobro(c, efecto))

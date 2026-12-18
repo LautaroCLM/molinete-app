@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { buscarSocios, socioParaAccion } from "@/lib/actions"
 import type { SocioIndice } from "@/lib/data"
-import { useAmbito } from "@/components/layout/estado-conexion"
+import { useAmbito } from "@/components/layout/panel-context"
 import { useConexion, verificarConexion } from "@/lib/offline"
 import { buscarSociosLocal, socioLocal } from "@/lib/offline/recepcion"
 

@@ -7,6 +7,22 @@ import { CAMPOS_MEDICION, leerNumero, type CampoMedicion } from "@/lib/domain/me
 
 export type ResultadoAccion<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
+/**
+ * Respuesta de una operación que puede hacerse sin conexión y enviarse después (cola de pendientes).
+ * `reintentar`: el problema es pasajero (sesión vencida, servidor caído): se vuelve a intentar sola.
+ */
+export type ResultadoDiferido<T = undefined> = { ok: true; datos?: T } | { ok: false; reintentar: boolean; error: string }
+
+/**
+ * Lo que la computadora agrega a una operación que puede guardarse sin conexión: su clave anti-duplicado,
+ * la hora real en que se hizo y la caja abierta en ese momento.
+ */
+const operacion = {
+  clienteId: z.uuid(),
+  fecha: z.iso.datetime({ offset: true }),
+  cajaId: z.uuid().nullable(),
+}
+
 const medio = z.enum(["efectivo", "transferencia", "mercado_pago", "tarjeta"], {
   error: "Elegí el medio de pago.",
 })
@@ -159,12 +175,22 @@ export const cobroSchema = z.object({
   descuentoId: z.string().uuid().nullable().optional().default(null),
 })
 export type CobroInput = z.input<typeof cobroSchema>
+export const cobroDiferidoSchema = cobroSchema.extend(operacion)
 
 export const ventaSchema = z.object({
   items: z
     .array(z.object({ productoId: z.string(), cantidad: z.number().int().positive() }))
     .min(1, "Agregá al menos un producto."),
   medio,
+})
+
+export const ventaDiferidaSchema = ventaSchema.extend(operacion)
+
+export const llegadaDiferidaSchema = z.object({
+  socioId: z.uuid(),
+  sedeId: z.uuid(),
+  clienteId: operacion.clienteId,
+  fecha: operacion.fecha,
 })
 
 export const aperturaCajaSchema = z.object({
@@ -186,6 +212,8 @@ export const movimientoSchema = z.object({
   descripcion: z.string().trim().min(3, "Escribí una descripción corta."),
   sinCaja: z.boolean().optional().default(false),
 })
+
+export const movimientoDiferidoSchema = movimientoSchema.extend(operacion)
 
 export const anulacionSchema = z.object({
   movimientoId: z.string(),

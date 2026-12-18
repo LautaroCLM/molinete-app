@@ -20,6 +20,8 @@ export interface Pendiente<D = unknown> {
   /** Qué operación es (p. ej. "asistencia"); define qué manejador la envía. */
   tipo: string
   datos: D
+  /** Qué fue, en palabras, para mostrarlo en la lista de pendientes (p. ej. "Cobro · Juan Pérez · $ 30.000"). */
+  resumen?: string
   /** Gimnasio y usuario que la hicieron ("gymId:usuarioId"). */
   ambito: string
   /** Momento en que se hizo (ms), no cuando se envió. */
@@ -37,8 +39,11 @@ export interface Almacen {
   quitar(id: string): Promise<void>
 }
 
-/** Resultado de enviar un pendiente. `reintentar`: el problema es pasajero (servidor caído), se vuelve a intentar. */
-export type ResultadoEnvio = { ok: true } | { ok: false; reintentar: boolean; error: string }
+/**
+ * Resultado de enviar un pendiente. `reintentar`: el problema es pasajero (servidor caído), se vuelve a intentar.
+ * `datos`: lo que devolvió el servidor (p. ej. hasta cuándo quedó paga la cuota).
+ */
+export type ResultadoEnvio = { ok: true; datos?: unknown } | { ok: false; reintentar: boolean; error: string }
 
 /** Envía un pendiente al servidor. Si tira una excepción se toma como falta de conexión. */
 export type Manejador = (datos: unknown, id: string) => Promise<ResultadoEnvio>
@@ -69,8 +74,8 @@ export function crearCola(almacen: Almacen, opciones: { ahora?: () => number; nu
   return {
     /** Agrega una operación hecha ahora. Devuelve el pendiente (su id sirve como clave anti-duplicado). */
     /** `id`: opcional, para reusar la clave de un envío que ya se intentó (así nunca se aplica dos veces). */
-    async agregar<D>(ambito: string, tipo: string, datos: D, id: string = nuevoId()): Promise<Pendiente<D>> {
-      const p: Pendiente<D> = { id, tipo, datos, ambito, creado: ahora(), intentos: 0, estado: "pendiente" }
+    async agregar<D>(ambito: string, tipo: string, datos: D, { id = nuevoId(), resumen }: { id?: string; resumen?: string } = {}): Promise<Pendiente<D>> {
+      const p: Pendiente<D> = { id, tipo, resumen, datos, ambito, creado: ahora(), intentos: 0, estado: "pendiente" }
       await almacen.guardar(p)
       return p
     },

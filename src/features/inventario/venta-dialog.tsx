@@ -7,9 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/shared/field"
-import { usePanel } from "@/components/layout/panel-context"
+import { usePanel, useAmbito } from "@/components/layout/panel-context"
 import { MedioPagoSelector } from "@/features/caja/medio-pago-selector"
-import { registrarVenta } from "@/lib/actions"
+import { vender } from "@/lib/offline/caja"
 import { normalizar, pesos } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
@@ -33,7 +33,8 @@ export function VentaDialog() {
 }
 
 export function FormVenta({ onListo }: { onListo?: () => void }) {
-  const { productos, cerrar } = usePanel()
+  const { productos, cerrar, cajaId } = usePanel()
+  const ambito = useAmbito()
   const [q, setQ] = useState("")
   const [carrito, setCarrito] = useState<Record<string, number>>({})
   const [medio, setMedio] = useState<MedioPago | undefined>("efectivo")
@@ -61,10 +62,16 @@ export function FormVenta({ onListo }: { onListo?: () => void }) {
   function cobrar() {
     if (!medio) return void toast.error("Elegí el medio de pago.")
     start(async () => {
-      const r = await registrarVenta({ items: items.map((i) => ({ productoId: i.producto.id, cantidad: i.cantidad })), medio })
+      const r = await vender(
+        { ambito, cajaId },
+        { items: items.map((i) => ({ productoId: i.producto.id, cantidad: i.cantidad })), medio },
+        { detalle: items.map((i) => (i.cantidad > 1 ? `${i.cantidad} × ${i.producto.nombre}` : i.producto.nombre)).join(", "), total },
+      )
       if (!r.ok) return void toast.error(r.error)
       sonar("cobro", { especial: true })
-      toast.success(`Venta registrada: ${pesos(total)} en ${MEDIOS_PAGO[medio]}`)
+      if (r.sinConexion)
+        toast.success(`Venta guardada: ${pesos(total)} en ${MEDIOS_PAGO[medio]}`, { description: "Sin conexión: se envía sola cuando vuelva internet y descuenta el stock." })
+      else toast.success(`Venta registrada: ${pesos(total)} en ${MEDIOS_PAGO[medio]}`)
       setCarrito({})
       if (onListo) onListo()
       else cerrar()

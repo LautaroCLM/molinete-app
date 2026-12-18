@@ -18,6 +18,8 @@ interface PanelData {
   descuentos: Descuento[]
   productos: Producto[]
   cajaAbierta: boolean
+  /** Id de la caja abierta del usuario: las operaciones hechas sin conexión se anotan en esa caja. */
+  cajaId: string | null
   sedes: SedesSesion
 }
 
@@ -37,7 +39,7 @@ export function PanelProvider({ children, ...data }: PanelData & { children: Rea
   const value = useMemo<PanelContextValue>(
     () => ({ ...data, puede: (p) => puede(data.usuario.rol, p), accion, abrir, cerrar }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.usuario, data.gym, data.planes, data.descuentos, data.productos, data.cajaAbierta, data.sedes, accion, abrir, cerrar],
+    [data.usuario, data.gym, data.planes, data.descuentos, data.productos, data.cajaAbierta, data.cajaId, data.sedes, accion, abrir, cerrar],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -46,4 +48,10 @@ export function usePanel() {
   const v = useContext(Ctx)
   if (!v) throw new Error("usePanel debe usarse dentro de <PanelProvider>")
   return v
+}
+
+/** Ámbito de la cola de pendientes sin conexión: lo que hace este usuario en este gimnasio. */
+export function useAmbito() {
+  const { usuario, gym } = usePanel()
+  return `${gym.id}:${usuario.id}`
 }

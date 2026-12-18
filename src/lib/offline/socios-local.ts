@@ -75,3 +75,32 @@ export function anotarLlegada(indice: IndiceOffline, llegada: LlegadaLocal): Ind
     }),
   }
 }
+
+/** Lo que cambia en el socio al cobrarle (mismas reglas que la función cobrar de la base). */
+export interface EfectoCobro {
+  socioId: string
+  planId: string
+  /** Hasta cuándo queda paga la cuota (planes con vencimiento); null en paquetes y clases sueltas. */
+  vencimiento: string | null
+  /** Clases que suma un paquete. */
+  clases: number | null
+}
+
+/** Refleja un cobro en la copia, para que la recepción lo vea al día aunque no haya conexión. */
+export function anotarCobro(indice: IndiceOffline, efecto: EfectoCobro): IndiceOffline {
+  const tipo = indice.planes.find((p) => p.id === efecto.planId)?.tipo
+  return {
+    ...indice,
+    socios: indice.socios.map((s) =>
+      s.id !== efecto.socioId
+        ? s
+        : {
+            ...s,
+            planId: efecto.planId,
+            activo: true,
+            vencimiento: tipo === "por_clase" || tipo === "paquete" ? null : efecto.vencimiento,
+            clasesRestantes: tipo === "paquete" ? (s.clasesRestantes ?? 0) + (efecto.clases ?? 0) : null,
+          },
+    ),
+  }
+}

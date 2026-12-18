@@ -465,14 +465,14 @@ isOneToOne: false
                   ]
                 },"movimientos": {
                   Row: {
-                    "anulado_at": string | null,"anulado_por": string | null,"caja_id": string | null,"categoria": string,"descripcion": string,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"motivo_anulacion": string | null,"sede_id": string | null,"tipo": string,"usuario_id": string
+                    "anulado_at": string | null,"anulado_por": string | null,"caja_id": string | null,"categoria": string,"cliente_id": string | null,"descripcion": string,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"motivo_anulacion": string | null,"sede_id": string | null,"tipo": string,"usuario_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria": string,"descripcion": string,"fecha"?: string,"gym_id": string,"id"?: string,"medio": string,"monto": number,"motivo_anulacion"?: string | null,"sede_id"?: string | null,"tipo": string,"usuario_id": string
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria": string,"cliente_id"?: string | null,"descripcion": string,"fecha"?: string,"gym_id": string,"id"?: string,"medio": string,"monto": number,"motivo_anulacion"?: string | null,"sede_id"?: string | null,"tipo": string,"usuario_id": string
                   }
                   Update: {
-                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria"?: string,"descripcion"?: string,"fecha"?: string,"gym_id"?: string,"id"?: string,"medio"?: string,"monto"?: number,"motivo_anulacion"?: string | null,"sede_id"?: string | null,"tipo"?: string,"usuario_id"?: string
+                    "anulado_at"?: string | null,"anulado_por"?: string | null,"caja_id"?: string | null,"categoria"?: string,"cliente_id"?: string | null,"descripcion"?: string,"fecha"?: string,"gym_id"?: string,"id"?: string,"medio"?: string,"monto"?: number,"motivo_anulacion"?: string | null,"sede_id"?: string | null,"tipo"?: string,"usuario_id"?: string
                   }
                   Relationships: [
                     {
@@ -1216,6 +1216,12 @@ isOneToOne: false
 "_caja_abierta":
 { Args: { "p_usuario": string }; Returns: string
                            },
+"_caja_operacion":
+{ Args: { "p_caja": string,"p_usuario": string }; Returns: string
+                           },
+"_fecha_operacion":
+{ Args: { "p_fecha": string }; Returns: string
+                           },
 "_hoy_gym":
 { Args: { "p_gym": string }; Returns: string
                            },
@@ -1371,7 +1377,7 @@ isOneToOne: false
 { Args: { "p_caja": string,"p_monto_contado": number,"p_observaciones"?: string }; Returns: number
                            },
 "cobrar":
-{ Args: { "p_descuento"?: string,"p_medio": string,"p_monto": number,"p_plan": string,"p_socio": string }; Returns: Json
+{ Args: { "p_caja"?: string,"p_cliente_id"?: string,"p_descuento"?: string,"p_fecha"?: string,"p_medio": string,"p_monto": number,"p_plan": string,"p_socio": string }; Returns: Json
                            },
 "congelar_cuota":
 { Args: { "p_desde": string,"p_dias": number,"p_motivo": string,"p_socio": string }; Returns: undefined
@@ -1574,7 +1580,7 @@ isOneToOne: false
 { Args: { "p_digest"?: string,"p_mensaje": string,"p_navegador"?: string,"p_origen": string,"p_ruta"?: string,"p_tipo"?: string }; Returns: undefined
                            },
 "registrar_movimiento":
-{ Args: { "p_categoria": string,"p_descripcion": string,"p_medio": string,"p_monto": number,"p_sin_caja"?: boolean,"p_tipo": string }; Returns: string
+{ Args: { "p_caja"?: string,"p_categoria": string,"p_cliente_id"?: string,"p_descripcion": string,"p_fecha"?: string,"p_medio": string,"p_monto": number,"p_sin_caja"?: boolean,"p_tipo": string }; Returns: string
                            },
 "reservar_clase":
 { Args: { "p_fecha": string,"p_horario": string,"p_socio": string }; Returns: undefined
@@ -1600,7 +1606,7 @@ isOneToOne: false
 { Args: { "p_socio": string }; Returns: undefined
                            },
 "vender":
-{ Args: { "p_items": Json,"p_medio": string }; Returns: string
+{ Args: { "p_caja"?: string,"p_cliente_id"?: string,"p_fecha"?: string,"p_items": Json,"p_medio": string }; Returns: string
                            },
 "ventas_por_producto":
 { Args: { "p_desde": string }; Returns: {

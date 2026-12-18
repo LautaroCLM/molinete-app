@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import type { z } from "zod"
 import { getSesion } from "@/lib/data"
 import { puede, type Permiso } from "@/lib/permissions"
-import type { ResultadoAccion } from "@/lib/schemas"
+import type { ResultadoAccion, ResultadoDiferido } from "@/lib/schemas"
 
 // ---------- Utilidades ----------
 export const ERRORES: Record<string, string> = {
@@ -35,6 +35,8 @@ export const ERRORES: Record<string, string> = {
   SIN_PERMISO: "No tenés permiso para hacer esto.",
   SIN_STOCK: "No hay stock suficiente",
   SOCIO_INEXISTENTE: "No encontramos al socio.",
+  CAJA_CERRADA: "La caja en la que se hizo ya estaba cerrada. Registralo de nuevo en tu caja actual.",
+  OPERACION_EN_CURSO: "Se está registrando en este momento. Probá de nuevo en unos segundos.",
   FECHA_INVALIDA: "La fecha de la operación no es válida (tiene que ser de los últimos 30 días).",
   PLAN_INEXISTENTE: "El plan no existe o está desactivado.",
   PRODUCTO_INEXISTENTE: "El producto no existe o está desactivado.",
@@ -70,6 +72,20 @@ export function traducir(error: { message?: string; code?: string; details?: str
   const clave = Object.keys(ERRORES).find((k) => msg.includes(k))
   if (clave === "SIN_STOCK" && error.details) return `${ERRORES.SIN_STOCK} de ${error.details}.`
   return clave ? ERRORES[clave] : "Algo salió mal. Probá de nuevo."
+}
+
+/** Rechazo de una operación que puede venir de la cola: pasajero (se reintenta sola) o definitivo (queda para revisar). */
+export function rechazoDiferido(error: { message?: string; code?: string; details?: string | null }): ResultadoDiferido<never> {
+  const msg = error.message ?? ""
+  // Sin código: no llegó a la base (falla de red o del servidor). 08: conexión; 53: recursos; 57: base reiniciándose.
+  const pasajero =
+    msg.includes("SIN_SESION") || msg.includes("OPERACION_EN_CURSO") || !error.code || /^(08|53|57)/.test(error.code)
+  return { ok: false, reintentar: pasajero, error: traducir(error) }
+}
+
+/** Datos inválidos de una operación de la cola: no se arregla reintentando. */
+export function datosInvalidos(error: z.ZodError): ResultadoDiferido<never> {
+  return { ok: false, reintentar: false, error: error.issues[0]?.message ?? "Revisá los datos ingresados." }
 }
 
 export function invalido<T extends z.ZodType>(r: z.ZodSafeParseResult<z.output<T>>): ResultadoAccion<never> | null {

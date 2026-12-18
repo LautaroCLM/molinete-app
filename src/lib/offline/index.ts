@@ -11,7 +11,7 @@
  * Varias pestañas abiertas: el envío se hace de a una (Web Locks) y todas se enteran de los cambios (BroadcastChannel).
  */
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { almacenEnMemoria, crearCola, type Manejador, type ResumenEnvio } from "./cola"
+import { almacenEnMemoria, crearCola, type Manejador, type Pendiente, type ResumenEnvio } from "./cola"
 import { almacenIndexedDB, hayIndexedDB } from "./almacen-idb"
 
 export type { Pendiente, ResultadoEnvio, ResumenEnvio, Manejador } from "./cola"
@@ -112,10 +112,34 @@ function avisarCambio() {
  * Guarda una operación para enviar cuando haya conexión. Devuelve su id (clave anti-duplicado).
  * `id`: el de un envío que ya se intentó y no se sabe si llegó; el servidor lo reconoce y no lo repite.
  */
-export async function encolar<D>(ambito: string, tipo: string, datos: D, id?: string) {
-  const p = await cola().agregar(ambito, tipo, datos, id)
+export async function encolar<D>(ambito: string, tipo: string, datos: D, opciones?: { id?: string; resumen?: string }) {
+  const p = await cola().agregar(ambito, tipo, datos, opciones)
   avisarCambio()
   return p.id
+}
+
+export type ResultadoOperacion<R = unknown> = { ok: true; sinConexion: false; datos?: R } | { ok: true; sinConexion: true } | { ok: false; error: string }
+
+/**
+ * Hace una operación que puede guardarse sin conexión (cobro, venta, llegada...), con el mismo manejador que la cola:
+ * - Con conexión se envía en el momento; si el servidor la rechaza se informa y no se guarda.
+ * - Sin conexión, o si la conexión se corta en el envío (no se sabe si llegó), se guarda con la misma clave:
+ *   el servidor la reconoce y nunca la aplica dos veces.
+ */
+export async function ejecutarOEncolar<R = unknown>(ambito: string, tipo: string, datos: unknown, resumen: string): Promise<ResultadoOperacion<R>> {
+  const manejador = manejadores[tipo]
+  if (!manejador) throw new Error(`No hay manejador para "${tipo}"`)
+  const id = crypto.randomUUID()
+  if (conectado) {
+    try {
+      const r = await manejador(datos, id)
+      return r.ok ? { ok: true, sinConexion: false, datos: r.datos as R } : { ok: false, error: r.error }
+    } catch {
+      void verificarConexion()
+    }
+  }
+  await encolar(ambito, tipo, datos, { id, resumen })
+  return { ok: true, sinConexion: true }
 }
 
 export async function descartarPendiente(id: string) {
@@ -149,23 +173,36 @@ export async function enviarPendientes(ambito: string): Promise<ResumenEnvio> {
   return enviar()
 }
 
-/** Cantidad de pendientes del ámbito, actualizada cuando cambia la cola (en esta pestaña o en otra). */
-export function useCola(ambito: string) {
-  const [cuenta, setCuenta] = useState({ pendientes: 0, conProblema: 0 })
+/** Lee algo de la cola y lo vuelve a leer cada vez que cambia (en esta pestaña o en otra). */
+function useLecturaCola<T>(leer: () => Promise<T>, inicial: T, clave: string): T {
+  const [valor, setValor] = useState(inicial)
   useEffect(() => {
     let vivo = true
-    const leer = () => {
-      cola()
-        .contar(ambito)
-        .then((c) => vivo && setCuenta(c))
+    const actualizar = () => {
+      leer()
+        .then((v) => vivo && setValor(v))
         .catch(() => {})
     }
-    leer()
-    oyentes.add(leer)
+    actualizar()
+    oyentes.add(actualizar)
     return () => {
       vivo = false
-      oyentes.delete(leer)
+      oyentes.delete(actualizar)
     }
-  }, [ambito])
-  return cuenta
+    // `leer` depende solo de `clave` (el ámbito).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave])
+  return valor
+}
+
+const SIN_PENDIENTES = { pendientes: 0, conProblema: 0 }
+
+/** Cantidad de pendientes del ámbito, actualizada cuando cambia la cola. */
+export function useCola(ambito: string) {
+  return useLecturaCola(() => cola().contar(ambito), SIN_PENDIENTES, ambito)
+}
+
+/** Los pendientes del ámbito en el orden en que se hicieron, actualizados cuando cambia la cola. */
+export function usePendientes(ambito: string): Pendiente[] {
+  return useLecturaCola(() => cola().listar(ambito), [] as Pendiente[], ambito)
 }

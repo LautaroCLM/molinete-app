@@ -13,17 +13,14 @@ import { CloudUpload, TriangleAlert, Wifi, WifiOff } from "lucide-react"
 import { toast } from "sonner"
 import { enviarPendientes, useCola, useConexion, verificarConexion } from "@/lib/offline"
 import { horaDeCopia, precargarPaginas } from "@/lib/offline/paginas"
-// Además de la copia de socios, registra cómo se envían las llegadas guardadas sin conexión.
+// Además de la copia de socios, registran cómo se envían las operaciones guardadas sin conexión.
 import { actualizarCopiaSocios } from "@/lib/offline/recepcion"
+import "@/lib/offline/caja"
 import { fechaHora, hora } from "@/lib/format"
-import { usePanel } from "./panel-context"
+import { useAmbito } from "./panel-context"
 import { useOrdenMenu } from "./orden-menu"
+import { PendientesDialog } from "./pendientes-dialog"
 
-/** Ámbito de la cola de pendientes: lo que hace este usuario en este gimnasio. */
-export function useAmbito() {
-  const { usuario, gym } = usePanel()
-  return `${gym.id}:${usuario.id}`
-}
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const REINTENTO_MS = 30_000
@@ -42,6 +39,7 @@ export function EstadoConexion() {
   const { items } = useOrdenMenu()
   const [copia, setCopia] = useState<Date | null>(null)
   const [recuperada, setRecuperada] = useState(false)
+  const [verLista, setVerLista] = useState(false)
   const estabaConectado = useRef(conectado)
 
   // Sin conexión: de qué hora es la copia de esta página.
@@ -130,39 +128,53 @@ export function EstadoConexion() {
     return () => window.removeEventListener("unhandledrejection", alFallar)
   }, [])
 
+  // La lista queda montada (cerrada) para poder abrirla desde cualquiera de las dos barras.
+  const lista = <PendientesDialog abierto={verLista} onOpenChange={setVerLista} />
+
   if (!conectado) {
     return (
-      <div role="status" aria-live="polite" className="enter flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warn/30 bg-warn-soft px-4 py-2 text-sm text-warn sm:px-6 lg:px-8">
-        <span className="inline-flex items-center gap-2 font-semibold">
-          <WifiOff className="size-4 shrink-0" aria-hidden /> Sin conexión
-        </span>
-        <span className="text-foreground/80">
-          {copia ? `Estás viendo los datos guardados ${isToday(copia) ? `a las ${hora(copia)}` : `el ${fechaHora(copia)}`}.` : "Podés seguir consultando lo que ya se cargó."}
-        </span>
-        {(pendientes > 0 || conProblema > 0) && (
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <CloudUpload className="size-4" aria-hidden /> {plural(pendientes, "pendiente por enviar", "pendientes por enviar")}
+      <>
+        <div role="status" aria-live="polite" className="enter flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warn/30 bg-warn-soft px-4 py-2 text-sm text-warn sm:px-6 lg:px-8">
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <WifiOff className="size-4 shrink-0" aria-hidden /> Sin conexión
           </span>
-        )}
-      </div>
+          <span className="text-foreground/80">
+            {copia ? `Estás viendo los datos guardados ${isToday(copia) ? `a las ${hora(copia)}` : `el ${fechaHora(copia)}`}.` : "Podés seguir consultando lo que ya se cargó."}
+          </span>
+          {pendientes + conProblema > 0 && (
+            <button type="button" onClick={() => setVerLista(true)} className="inline-flex items-center gap-1.5 font-medium underline-offset-2 hover:underline">
+              <CloudUpload className="size-4" aria-hidden /> {plural(pendientes + conProblema, "pendiente por enviar", "pendientes por enviar")}
+            </button>
+          )}
+        </div>
+        {lista}
+      </>
     )
   }
 
   if (recuperada || conProblema > 0) {
     return (
-      <div role="status" aria-live="polite" className={recuperada ? "enter flex items-center gap-2 border-b border-ok/30 bg-ok-soft px-4 py-2 text-sm font-medium text-ok sm:px-6 lg:px-8" : "flex items-center gap-2 border-b border-bad/30 bg-bad-soft px-4 py-2 text-sm font-medium text-bad sm:px-6 lg:px-8"}>
-        {recuperada ? (
-          <>
-            <Wifi className="size-4" aria-hidden /> Conexión recuperada{pendientes > 0 ? ` · enviando ${plural(pendientes, "pendiente", "pendientes")}…` : ""}
-          </>
-        ) : (
-          <>
-            <TriangleAlert className="size-4" aria-hidden /> {plural(conProblema, "operación hecha sin conexión no se pudo aplicar", "operaciones hechas sin conexión no se pudieron aplicar")}.
-          </>
-        )}
-      </div>
+      <>
+        <div role="status" aria-live="polite" className={recuperada ? "enter flex items-center gap-2 border-b border-ok/30 bg-ok-soft px-4 py-2 text-sm font-medium text-ok sm:px-6 lg:px-8" : "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-bad/30 bg-bad-soft px-4 py-2 text-sm font-medium text-bad sm:px-6 lg:px-8"}>
+          {recuperada ? (
+            <>
+              <Wifi className="size-4" aria-hidden /> Conexión recuperada{pendientes > 0 ? ` · enviando ${plural(pendientes, "pendiente", "pendientes")}…` : ""}
+            </>
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-2">
+                <TriangleAlert className="size-4 shrink-0" aria-hidden /> {plural(conProblema, "operación hecha sin conexión no se pudo aplicar", "operaciones hechas sin conexión no se pudieron aplicar")}.
+              </span>
+              <button type="button" onClick={() => setVerLista(true)} className="font-semibold underline underline-offset-2">
+                Revisar
+              </button>
+            </>
+          )}
+        </div>
+        {lista}
+      </>
     )
   }
 
-  return null
+  return lista
 }

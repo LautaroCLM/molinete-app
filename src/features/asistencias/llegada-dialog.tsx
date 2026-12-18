@@ -8,8 +8,7 @@ import { ArrowLeft, Check, Banknote, CircleAlert, CloudUpload } from "lucide-rea
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { ESTILO_ESTADO, Disco } from "@/components/shared/estado-badge"
-import { usePanel } from "@/components/layout/panel-context"
-import { useAmbito } from "@/components/layout/estado-conexion"
+import { usePanel, useAmbito } from "@/components/layout/panel-context"
 import { SocioPicker } from "@/features/socios/socio-picker"
 import { useSocioInicial } from "@/features/socios/use-buscar-socios"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -114,7 +113,7 @@ function Ficha({
 
   function confirmar() {
     start(async () => {
-      const r = await registrarLlegada(ambito, socio.id, sedes.actual)
+      const r = await registrarLlegada(ambito, socio, sedes.actual)
       if (!r.ok) return void toast.error(r.error)
       if (r.sinConexion) toast.success(`Llegada guardada: ${socio.nombre} ${socio.apellido}`, { description: "Sin conexión: se envía sola cuando vuelva internet." })
       else toast.success(`Llegada registrada: ${socio.nombre} ${socio.apellido}`)
