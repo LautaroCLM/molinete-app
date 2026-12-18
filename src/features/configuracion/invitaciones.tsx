@@ -10,15 +10,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Field } from "@/components/shared/field"
 import { Panel } from "@/components/shared/page-header"
 import { cancelarInvitacion, crearInvitacion } from "@/lib/actions"
-import type { Invitacion } from "@/lib/data"
+import type { Invitacion, RolGimnasio } from "@/lib/data"
 import { invitacionSchema } from "@/lib/schemas"
-import { ROLES } from "@/lib/labels"
+import { resumenPermisos } from "@/lib/labels"
 import { fecha } from "@/lib/format"
 
 const conGuion = (c: string) => `${c.slice(0, 4)}-${c.slice(4)}`
 
 /** El dueño invita a alguien con un código; la persona se une sola en /unirse. */
-export function Invitaciones({ invitaciones, gym }: { invitaciones: Invitacion[]; gym: string }) {
+export function Invitaciones({ invitaciones, gym, roles }: { invitaciones: Invitacion[]; gym: string; roles: RolGimnasio[] }) {
   const [abierto, setAbierto] = useState(false)
   const [pendiente, start] = useTransition()
 
@@ -41,7 +41,7 @@ export function Invitaciones({ invitaciones, gym }: { invitaciones: Invitacion[]
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{i.email}</p>
                 <p className="text-xs text-muted-foreground">
-                  {ROLES[i.rol].label} · {i.bloqueada ? <span className="font-semibold text-bad">bloqueada por códigos equivocados</span> : `vence el ${fecha(i.vence)}`}
+                  {i.rolNombre} · {i.bloqueada ? <span className="font-semibold text-bad">bloqueada por códigos equivocados</span> : `vence el ${fecha(i.vence)}`}
                 </p>
               </div>
               <Button
@@ -64,14 +64,15 @@ export function Invitaciones({ invitaciones, gym }: { invitaciones: Invitacion[]
         </ul>
       )}
       <Dialog open={abierto} onOpenChange={setAbierto}>
-        <DialogContent className="sm:max-w-md">{abierto && <Invitar gym={gym} cerrar={() => setAbierto(false)} />}</DialogContent>
+        <DialogContent className="sm:max-w-md">{abierto && <Invitar gym={gym} roles={roles} cerrar={() => setAbierto(false)} />}</DialogContent>
       </Dialog>
     </Panel>
   )
 }
 
-function Invitar({ gym, cerrar }: { gym: string; cerrar: () => void }) {
-  const [d, setD] = useState({ email: "", rol: "recepcionista" as "recepcionista" | "profesor" })
+function Invitar({ gym, roles, cerrar }: { gym: string; roles: RolGimnasio[]; cerrar: () => void }) {
+  const [d, setD] = useState({ email: "", rol: roles.find((r) => r.clave === "recepcionista")?.id ?? roles[0]?.id ?? "" })
+  const elegido = roles.find((r) => r.id === d.rol)
   const [error, setError] = useState<string>()
   const [listo, setListo] = useState<{ codigo: string; email: string } | null>(null)
   const [pendiente, start] = useTransition()
@@ -130,14 +131,17 @@ function Invitar({ gym, cerrar }: { gym: string; cerrar: () => void }) {
       <Field label="Email" htmlFor="inv-email" error={error}>
         <Input id="inv-email" type="email" autoComplete="off" value={d.email} onChange={(e) => setD((x) => ({ ...x, email: e.target.value }))} placeholder="nombre@gmail.com" autoFocus />
       </Field>
-      <Field label="Rol" htmlFor="inv-rol" hint={ROLES[d.rol].descripcion}>
-        <Select value={d.rol} onValueChange={(v) => setD((x) => ({ ...x, rol: v as typeof d.rol }))}>
+      <Field label="Rol" htmlFor="inv-rol" hint={elegido && resumenPermisos(elegido.permisos)}>
+        <Select value={d.rol} onValueChange={(v) => setD((x) => ({ ...x, rol: v }))}>
           <SelectTrigger id="inv-rol" className="w-full">
-            <SelectValue />
+            <SelectValue>{elegido?.nombre}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="recepcionista">{ROLES.recepcionista.label}</SelectItem>
-            <SelectItem value="profesor">{ROLES.profesor.label}</SelectItem>
+            {roles.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {r.nombre}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </Field>

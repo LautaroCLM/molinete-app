@@ -445,14 +445,14 @@ isOneToOne: true
                   ]
                 },"invitaciones": {
                   Row: {
-                    "cancelada_en": string | null,"codigo_hash": string,"creada_por": string | null,"created_at": string,"email": string,"gym_id": string,"id": string,"intentos": number,"rol": string,"usada_en": string | null,"usuario_id": string | null,"vence_en": string
+                    "cancelada_en": string | null,"codigo_hash": string,"creada_por": string | null,"created_at": string,"email": string,"gym_id": string,"id": string,"intentos": number,"rol": string,"rol_id": string | null,"usada_en": string | null,"usuario_id": string | null,"vence_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelada_en"?: string | null,"codigo_hash": string,"creada_por"?: string | null,"created_at"?: string,"email": string,"gym_id": string,"id"?: string,"intentos"?: number,"rol": string,"usada_en"?: string | null,"usuario_id"?: string | null,"vence_en"?: string
+                    "cancelada_en"?: string | null,"codigo_hash": string,"creada_por"?: string | null,"created_at"?: string,"email": string,"gym_id": string,"id"?: string,"intentos"?: number,"rol": string,"rol_id"?: string | null,"usada_en"?: string | null,"usuario_id"?: string | null,"vence_en"?: string
                   }
                   Update: {
-                    "cancelada_en"?: string | null,"codigo_hash"?: string,"creada_por"?: string | null,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"intentos"?: number,"rol"?: string,"usada_en"?: string | null,"usuario_id"?: string | null,"vence_en"?: string
+                    "cancelada_en"?: string | null,"codigo_hash"?: string,"creada_por"?: string | null,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"intentos"?: number,"rol"?: string,"rol_id"?: string | null,"usada_en"?: string | null,"usuario_id"?: string | null,"vence_en"?: string
                   }
                   Relationships: [
                     {
@@ -466,6 +466,12 @@ isOneToOne: false
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitaciones_rol_id_fkey"
+      columns: ["rol_id"]
+isOneToOne: false
+      referencedRelation: "roles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "invitaciones_usuario_id_fkey"
@@ -1412,6 +1418,21 @@ isOneToOne: false
 "_reservar_clase":
 { Args: { "p_fecha": string,"p_horario": string,"p_origen": string,"p_socio": string,"p_usuario": string }; Returns: undefined
                            },
+"_rol_del_gimnasio":
+{ Args: { "p_gym": string,"p_rol": string }; Returns: {
+              "clave": string | null,
+"created_at": string,
+"gym_id": string,
+"id": string,
+"nombre": string,
+"permisos": NonNullable<Json>
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "roles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "_sede_para":
 { Args: { "p_gym": string }; Returns: string
                            },
@@ -1483,6 +1504,9 @@ isOneToOne: false
 { Args: { "p_desde": string }; Returns: {
               "cantidad": number,"dow": number,"hora": number
             }[]
+                           },
+"borrar_rol":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "buscar_socios":
 { Args: { "p_limite"?: number,"p_q": string }; Returns: {
@@ -1584,6 +1608,9 @@ isOneToOne: false
                            },
 "guardar_link_pago_online":
 { Args: { "p_id": string,"p_link": string,"p_preference": string }; Returns: undefined
+                           },
+"guardar_rol":
+{ Args: { "p_id": string,"p_nombre": string,"p_permisos": Json }; Returns: string
                            },
 "guardar_rutina":
 { Args: { "p_rutina": Json }; Returns: string

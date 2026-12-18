@@ -218,9 +218,9 @@ export async function cambiarEstadoUsuario(usuarioId: string, activo: boolean): 
   return { ok: true }
 }
 
-/** Pasa a alguien del equipo entre recepción y profesor (la base no deja tocar dueños ni a uno mismo). */
-export async function cambiarRolUsuario(usuarioId: string, rol: "recepcionista" | "profesor"): Promise<ResultadoAccion> {
-  if (rol !== "recepcionista" && rol !== "profesor") return { ok: false, error: "Ese rol no existe." }
+/** Cambia el rol de alguien del equipo (id del rol; la base no deja tocar dueños ni a uno mismo). */
+export async function cambiarRolUsuario(usuarioId: string, rol: string): Promise<ResultadoAccion> {
+  if (!rol || rol.length > 40) return { ok: false, error: "Ese rol no existe." }
   try {
     await exigir("usuarios.gestionar")
     const sb = await supabaseServer()

@@ -47,7 +47,7 @@ Solo lo ve el administrador de la plataforma (vos). Desde ahí:
 - **Lista de gimnasios:** socios, usuarios y último ingreso de cada uno.
 - **Detalle de un gimnasio:** agregar usuarios (empleados u otro dueño), restablecer contraseñas y desactivar o reactivar usuarios.
 
-No hay registro público de gimnasios. Para sumar empleados, el dueño **los invita con un código** (Configuración → Usuarios → Invitar: email y rol recepción o profesor); la persona entra a `/unirse` con su email, el código y su contraseña. El código vale 7 días, una sola vez y solo para ese email. Vos también podés seguir creándolos desde `/admin`. El dueño además ve a su equipo, lo pasa entre recepción y profesor y lo desactiva o reactiva.
+No hay registro público de gimnasios. Para sumar empleados, el dueño **los invita con un código** (Configuración → Usuarios → Invitar: email y rol); la persona entra a `/unirse` con su email, el código y su contraseña. El código vale 7 días, una sola vez y solo para ese email. Vos también podés seguir creándolos desde `/admin`. El dueño además ve a su equipo, le cambia el rol y lo desactiva o reactiva, y en "Roles y permisos" crea roles propios y elige, módulo por módulo, qué ve y qué puede cambiar cada uno.
 
 **Cómo se hace administrador un usuario** (una sola vez, con tu propio email):
 1. En Supabase → Authentication → Users → Add user: tu email y contraseña, con **Auto Confirm User**.

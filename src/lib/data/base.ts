@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { supabaseServer } from "@/lib/supabase/server"
 import { mapGym, mapUsuario } from "./mappers"
 import type { Sesion, Usuario } from "@/types/domain"
-import { pantallaInicial, puede, type Permiso } from "@/lib/permissions"
+import { normalizarPermisos, pantallaInicial, puede, type Permiso, type Permisos } from "@/lib/permissions"
 
 export const db = cache(supabaseServer)
 
@@ -63,10 +63,39 @@ export const getUsuarios = cache(async (): Promise<Usuario[]> => {
   return chequear(await sb.from("perfiles").select("*, rol_def:roles(nombre, permisos)").order("created_at")).map(mapUsuario)
 })
 
+// ---------- Roles ----------
+export interface RolGimnasio {
+  id: string
+  nombre: string
+  /** Roles de fábrica: "recepcionista" o "profesor" (no se borran y se pueden restablecer). */
+  clave: "recepcionista" | "profesor" | null
+  permisos: Permisos
+  /** Personas con este rol (activas o no). */
+  usuarios: number
+}
+
+/** Roles del gimnasio: primero los de fábrica, después los propios por nombre. */
+export const getRoles = cache(async (): Promise<RolGimnasio[]> => {
+  const sb = await db()
+  const [roles, perfiles] = await Promise.all([
+    sb.from("roles").select("id, nombre, clave, permisos").order("nombre").then(chequear),
+    sb.from("perfiles").select("rol_id").then(chequear),
+  ])
+  return roles
+    .map((r) => ({
+      id: r.id,
+      nombre: r.nombre,
+      clave: r.clave as RolGimnasio["clave"],
+      permisos: normalizarPermisos(r.permisos),
+      usuarios: perfiles.filter((p) => p.rol_id === r.id).length,
+    }))
+    .sort((a, b) => Number(!a.clave) - Number(!b.clave))
+})
+
 export interface Invitacion {
   id: string
   email: string
-  rol: "recepcionista" | "profesor"
+  rolNombre: string
   creada: string
   vence: string
   /** 5 códigos equivocados: ya no sirve. */
@@ -79,13 +108,13 @@ export async function getInvitaciones(): Promise<Invitacion[]> {
   const filas = chequear(
     await sb
       .from("invitaciones")
-      .select("id, email, rol, created_at, vence_en, intentos")
+      .select("id, email, rol, created_at, vence_en, intentos, rol_def:roles(nombre)")
       .is("usada_en", null)
       .is("cancelada_en", null)
       .gt("vence_en", new Date().toISOString())
       .order("created_at", { ascending: false }),
   )
-  return filas.map((f) => ({ id: f.id, email: f.email, rol: f.rol as Invitacion["rol"], creada: f.created_at, vence: f.vence_en, bloqueada: f.intentos >= 5 }))
+  return filas.map((f) => ({ id: f.id, email: f.email, rolNombre: f.rol_def?.nombre ?? "Sin rol", creada: f.created_at, vence: f.vence_en, bloqueada: f.intentos >= 5 }))
 }
 
 export async function usuariosPorId() {

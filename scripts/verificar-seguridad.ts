@@ -1594,7 +1594,7 @@ async function main() {
       chequeo("con otro email el código no vale", ((await admin.rpc("validar_invitacion", { p_email: "otro@ejemplo.com", p_codigo: codigo })).data ?? []).length === 0)
       const val = await admin.rpc("validar_invitacion", { p_email: emailInv.toUpperCase(), p_codigo: `${codigo.slice(0, 4).toLowerCase()}-${codigo.slice(4)}` })
       const fila = val.data?.[0]
-      chequeo("email y código correctos (sin importar mayúsculas ni guion)", !!fila && fila.rol === "profesor" && fila.gym_id === gymDemo.id, val.error?.message)
+      chequeo("email y código correctos (sin importar mayúsculas ni guion)", !!fila && fila.rol === "Profesor" && fila.gym_id === gymDemo.id, val.error?.message)
 
       // Alta como la hace /unirse: crear el usuario y sumarlo al gimnasio.
       const u = await admin.auth.admin.createUser({ email: emailInv, password: "Invitado2026!", email_confirm: true })
@@ -1742,6 +1742,85 @@ async function main() {
       const borrado = await admin.auth.admin.deleteUser(encId)
       if (borrado.error) await admin.from("perfiles").update({ activo: false }).eq("id", encId)
       await admin.from("roles").delete().eq("id", rolPropio.id)
+    }
+  }
+
+  console.log("\nEditor de roles")
+  {
+    const sinPermiso = (r: { error: { message: string } | null }) => !!r.error && r.error.message.includes("SIN_PERMISO")
+    const codigoDe = (r: { error: { message: string } | null }, c: string) => !!r.error && r.error.message.includes(c)
+    const nombre = `Encargado editor ${Date.now()}`
+    const permisos = { socios: "editar", caja: "ver", clases: "ver" }
+    const roles: string[] = []
+    const usuarios: string[] = []
+    try {
+      chequeo("recepción no crea roles", sinPermiso(await sofia.rpc("guardar_rol", { p_id: null as never, p_nombre: "Atajo", p_permisos: permisos })))
+      const creado = await dueno.rpc("guardar_rol", { p_id: null as never, p_nombre: nombre, p_permisos: permisos })
+      if (creado.data) roles.push(creado.data as string)
+      chequeo("el dueño crea un rol", !creado.error, creado.error?.message)
+      const rolId = creado.data as string
+      chequeo("no se repite el nombre (sin importar mayúsculas)", codigoDe(await dueno.rpc("guardar_rol", { p_id: null as never, p_nombre: nombre.toUpperCase(), p_permisos: {} }), "ROL_REPETIDO"))
+      chequeo("ni con un nombre vacío", codigoDe(await dueno.rpc("guardar_rol", { p_id: null as never, p_nombre: " ", p_permisos: {} }), "ROL_NOMBRE_INVALIDO"))
+      chequeo("ni con permisos inventados", codigoDe(await dueno.rpc("guardar_rol", { p_id: null as never, p_nombre: `${nombre} 2`, p_permisos: { configuracion: "editar" } }), "PERMISOS_INVALIDOS"))
+      const edita = await dueno.rpc("guardar_rol", { p_id: rolId, p_nombre: nombre, p_permisos: { ...permisos, rutinas: "ver" } })
+      const guardado = (await admin.from("roles").select("permisos").eq("id", rolId).single()).data
+      chequeo("el dueño le cambia los permisos", !edita.error && (guardado?.permisos as Record<string, string>)?.rutinas === "ver", edita.error?.message)
+      chequeo("recepción no los cambia", sinPermiso(await sofia.rpc("guardar_rol", { p_id: rolId, p_nombre: nombre, p_permisos: { reportes: "ver" } })))
+
+      // Asignar el rol propio a una persona
+      const email = `editor.${Date.now()}@ejemplo.com`
+      const creadoU = await admin.auth.admin.createUser({ email, password: "Editor2026!", email_confirm: true })
+      const uid = creadoU.data.user!.id
+      usuarios.push(uid)
+      await admin.from("perfiles").insert({ id: uid, gym_id: gymDemo.id, nombre: "Edi", apellido: "Tor", email, rol: "recepcionista" })
+      const asigna = await dueno.rpc("cambiar_rol_usuario", { p_usuario: uid, p_rol: rolId })
+      const perfil = (await admin.from("perfiles").select("rol, rol_id").eq("id", uid).single()).data
+      chequeo("el dueño le asigna el rol propio", !asigna.error && perfil?.rol_id === rolId && perfil.rol === "personal", asigna.error?.message)
+      chequeo("no se asigna un rol de otro gimnasio o inventado", codigoDe(await dueno.rpc("cambiar_rol_usuario", { p_usuario: uid, p_rol: crypto.randomUUID() }), "ROL_INVALIDO"))
+      chequeo("un rol con personas no se borra", codigoDe(await dueno.rpc("borrar_rol", { p_id: rolId }), "ROL_EN_USO"))
+      const fabrica = (await admin.from("roles").select("id").eq("gym_id", gymDemo.id).eq("clave", "recepcionista").single()).data!
+      chequeo("los de fábrica no se borran", codigoDe(await dueno.rpc("borrar_rol", { p_id: fabrica.id }), "ROL_DE_FABRICA"))
+      const vuelve = await dueno.rpc("cambiar_rol_usuario", { p_usuario: uid, p_rol: fabrica.id })
+      chequeo("se lo pasa a Recepción por id", !vuelve.error && (await admin.from("perfiles").select("rol").eq("id", uid).single()).data?.rol === "recepcionista", vuelve.error?.message)
+
+      // Invitar con el rol propio
+      const emailInv = `invitado.rol.${Date.now()}@ejemplo.com`
+      const cod = await dueno.rpc("crear_invitacion", { p_email: emailInv, p_rol: rolId })
+      chequeo("se invita con un rol propio", !cod.error, cod.error?.message)
+      const val = await admin.rpc("validar_invitacion", { p_email: emailInv, p_codigo: cod.data as string })
+      const fila = (val.data ?? [])[0]
+      chequeo("la invitación muestra el nombre del rol", fila?.rol === nombre, val.error?.message)
+      const nuevo = await admin.auth.admin.createUser({ email: emailInv, password: "Invitado2026!", email_confirm: true })
+      usuarios.push(nuevo.data.user!.id)
+      const uso = await admin.rpc("usar_invitacion", { p_invitacion: fila!.id, p_usuario: nuevo.data.user!.id, p_nombre: "Invi", p_apellido: "Tado" })
+      const p2 = (await admin.from("perfiles").select("rol_id").eq("id", nuevo.data.user!.id).single()).data
+      chequeo("quien se une queda con ese rol", !uso.error && p2?.rol_id === rolId, uso.error?.message)
+
+      // Borrar: primero sin personas
+      await admin.from("perfiles").update({ rol_id: fabrica.id } as never).eq("id", nuevo.data.user!.id)
+      const emailPend = `pendiente.rol.${Date.now()}@ejemplo.com`
+      await dueno.rpc("crear_invitacion", { p_email: emailPend, p_rol: rolId })
+      chequeo("recepción no borra roles", sinPermiso(await sofia.rpc("borrar_rol", { p_id: rolId })))
+      const borra = await dueno.rpc("borrar_rol", { p_id: rolId })
+      chequeo("sin personas, el dueño lo borra", !borra.error, borra.error?.message)
+      if (!borra.error) roles.splice(roles.indexOf(rolId), 1)
+      chequeo("y sus invitaciones pendientes dejan de servir", ((await admin.from("invitaciones").select("id").eq("email", emailPend).is("usada_en", null)).data ?? []).length === 0)
+    } finally {
+      for (const u of usuarios) {
+        await admin.from("auditoria").delete().eq("usuario_id", u)
+        await admin.from("invitaciones").delete().eq("usuario_id", u)
+        const b = await admin.auth.admin.deleteUser(u)
+        if (b.error) await admin.from("perfiles").update({ activo: false }).eq("id", u)
+      }
+      await admin.from("invitaciones").delete().like("email", "%.rol.%@ejemplo.com")
+      for (const r of roles) {
+        await admin.from("perfiles").update({ rol: "recepcionista" }).eq("rol_id", r)
+        await admin.from("invitaciones").delete().eq("rol_id", r)
+        await admin.from("roles").delete().eq("id", r)
+      }
+      await admin.from("auditoria").delete().eq("accion", "Roles").like("detalle", "%Encargado editor%")
+      await admin.from("auditoria").delete().eq("accion", "Cambio de rol").like("detalle", "Edi Tor%")
+      await admin.from("auditoria").delete().eq("accion", "Invitación").like("detalle", "%.rol.%")
     }
   }
 

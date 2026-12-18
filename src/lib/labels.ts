@@ -1,3 +1,4 @@
+import type { Modulo, Nivel, Permisos } from "@/lib/permissions"
 import type {
   CategoriaMovimiento,
   CategoriaProducto,
@@ -78,4 +79,25 @@ export const ROLES: Record<Rol, { label: string; descripcion: string }> = {
     label: "Rol propio",
     descripcion: "Un rol armado por el dueño, con los permisos que él elige.",
   },
+}
+
+/** Módulos que se configuran por rol: qué habilita ver y qué habilita editar. */
+export const MODULOS_ROL: Record<Modulo, { label: string; ver: string; editar: string | null }> = {
+  socios: { label: "Socios", ver: "Lista y fichas", editar: "Alta, edición, congelar, PIN y avisos de cuota" },
+  asistencias: { label: "Asistencias", ver: "Historial de llegadas", editar: "Registrar llegadas" },
+  caja: { label: "Caja y cobros", ver: "Su caja y los pagos de cada socio", editar: "Abrir y cerrar caja, cobrar, vender, ingresos y egresos" },
+  clases: { label: "Clases", ver: "Clases del día y quién vino", editar: "Anotar y sacar socios, marcar asistencia" },
+  inventario: { label: "Inventario", ver: "Productos y stock", editar: "Entradas y ajustes de stock" },
+  rutinas: { label: "Rutinas", ver: "Rutinas, las de cada socio y mediciones", editar: "Crear, asignar, biblioteca y mediciones" },
+  mensajes: { label: "Mensajes", ver: "Mensajes enviados", editar: "Mandar y borrar mensajes" },
+  reportes: { label: "Reportes", ver: "Reportes, totales de plata y cajas de todo el equipo", editar: null },
+}
+
+/** "Edita Clases y Rutinas · Ve Socios": resumen de los permisos de un rol. */
+export function resumenPermisos(p: Permisos): string {
+  const nombres = (n: Nivel) => (Object.keys(MODULOS_ROL) as Modulo[]).filter((m) => p[m] === n).map((m) => MODULOS_ROL[m].label)
+  const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : xs[0])
+  const [edita, ve] = [nombres("editar"), nombres("ver")]
+  const partes = [edita.length && `Edita ${lista(edita)}`, ve.length && `Ve ${lista(ve)}`].filter(Boolean)
+  return partes.length ? partes.join(" · ") : "Sin acceso a ningún módulo"
 }

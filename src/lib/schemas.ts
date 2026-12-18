@@ -1,3 +1,4 @@
+import { MODULOS } from "@/lib/permissions"
 /**
  * Validaciones compartidas entre formularios (cliente) y acciones del servidor.
  */
@@ -313,9 +314,18 @@ export const unirseSchema = z.object({
   password,
 })
 
+/** El rol: id de un rol del gimnasio (o la clave de uno de fábrica); la base verifica que exista. */
+const rolElegido = z.string().trim().min(1, "Elegí un rol.").max(40)
+
 export const invitacionSchema = z.object({
   email: z.email("Ingresá un email válido."),
-  rol: z.enum(["recepcionista", "profesor"]),
+  rol: rolElegido,
+})
+
+export const rolSchema = z.object({
+  id: z.uuid().nullable(),
+  nombre: z.string().trim().min(2, "Poné un nombre de al menos 2 letras.").max(40, "Máximo 40 caracteres."),
+  permisos: z.record(z.enum(MODULOS), z.enum(["ninguno", "ver", "editar"])),
 })
 
 export const usuarioAdminSchema = z.object({ ...credenciales, rol: z.enum(["dueno", "recepcionista", "profesor"]).default("recepcionista") })

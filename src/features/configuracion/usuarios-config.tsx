@@ -9,18 +9,29 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Panel } from "@/components/shared/page-header"
 import { asignarSedeUsuario, cambiarEstadoUsuario, cambiarRolUsuario } from "@/lib/actions"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ROLES } from "@/lib/labels"
 import { hace, iniciales } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { Rol, Usuario } from "@/types/domain"
-import type { Invitacion } from "@/lib/data"
-
-/** Roles que el dueño puede asignar a su equipo. */
-const ROLES_EQUIPO = ["recepcionista", "profesor"] as const
+import type { Usuario } from "@/types/domain"
+import type { Invitacion, RolGimnasio } from "@/lib/data"
 import { Invitaciones } from "./invitaciones"
+import { RolesConfig } from "./roles-config"
 
 /** El dueño ve a su equipo, lo invita con un código, cambia su rol y lo desactiva o reactiva. */
-export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usuarios: Usuario[]; yo: string; sedes: { id: string; nombre: string }[]; invitaciones: Invitacion[]; gym: string }) {
+export function UsuariosConfig({
+  usuarios,
+  yo,
+  sedes,
+  invitaciones,
+  gym,
+  roles,
+}: {
+  usuarios: Usuario[]
+  yo: string
+  sedes: { id: string; nombre: string }[]
+  invitaciones: Invitacion[]
+  gym: string
+  roles: RolGimnasio[]
+}) {
   const variasSedes = sedes.length > 1
   const avisar = (r: { ok: boolean; error?: string }, ok: string) => (r.ok ? toast.success(ok) : toast.error(r.error))
 
@@ -61,24 +72,24 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
                 </TableCell>
                 <TableCell>
                   {/* El dueño (y uno mismo) no cambian de rol; el resto se cambia acá mismo. */}
-                  {u.rol === "dueno" || u.rol === "personal" || u.id === yo ? (
+                  {u.rol === "dueno" || u.id === yo ? (
                     u.rolNombre
                   ) : (
                     <Select
-                      value={u.rol}
+                      value={u.rolId ?? undefined}
                       onValueChange={async (v) => {
-                        const nuevo = v as "recepcionista" | "profesor"
-                        avisar(await cambiarRolUsuario(u.id, nuevo), `${u.nombre} ahora es ${ROLES[nuevo].label.toLowerCase()}.`)
+                        const nuevo = roles.find((r) => r.id === v)
+                        avisar(await cambiarRolUsuario(u.id, v), `${u.nombre} ahora tiene el rol ${nuevo?.nombre ?? ""}.`)
                       }}
                     >
-                      <SelectTrigger className="h-8 w-36" aria-label={`Rol de ${u.nombre}`}>
+                      <SelectTrigger className="h-8 w-40" aria-label={`Rol de ${u.nombre}`}>
                         {/* El texto explícito evita que el selector aparezca vacío antes de abrirlo. */}
                         <SelectValue>{u.rolNombre}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {ROLES_EQUIPO.map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {ROLES[r].label}
+                        {roles.map((r) => (
+                          <SelectItem key={r.id} value={r.id}>
+                            {r.nombre}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -138,18 +149,9 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
         </Table>
       </Panel>
 
-      <Invitaciones invitaciones={invitaciones} gym={gym} />
+      <Invitaciones invitaciones={invitaciones} gym={gym} roles={roles} />
 
-      <Panel titulo="Qué puede hacer cada rol">
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(Object.keys(ROLES) as Rol[]).filter((r) => r !== "personal").map((r) => (
-            <div key={r} className="rounded-lg bg-muted/60 p-4">
-              <dt className="font-semibold">{ROLES[r].label}</dt>
-              <dd className="mt-1 text-sm text-muted-foreground">{ROLES[r].descripcion}</dd>
-            </div>
-          ))}
-        </dl>
-      </Panel>
+      <RolesConfig roles={roles} />
     </div>
   )
 }
