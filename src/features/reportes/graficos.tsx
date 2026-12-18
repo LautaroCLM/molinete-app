@@ -1,6 +1,6 @@
 "use client"
 
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { pesos, pesosCorto } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -42,6 +42,42 @@ export function GraficoIngresosPeriodo({ datos }: { datos: { fecha: string; ingr
         />
         <Area dataKey="ingresos" type="monotone" stroke="var(--color-ingresos)" strokeWidth={2} fill="url(#relleno-ingresos)" activeDot={{ r: 4 }} />
       </AreaChart>
+    </ChartContainer>
+  )
+}
+
+const configMeses = {
+  ingresos: { label: "Ingresos", color: "var(--chart-1)" },
+  egresos: { label: "Egresos", color: "var(--chart-5)" },
+} satisfies ChartConfig
+
+/** Ingresos y egresos de cada mes, uno al lado del otro. `etiqueta` es el mes ya escrito ("dic"). */
+export function GraficoMeses({ datos }: { datos: { etiqueta: string; ingresos: number; egresos: number }[] }) {
+  return (
+    <ChartContainer config={configMeses} className="aspect-auto h-64 w-full">
+      <BarChart data={datos} margin={{ left: 4, right: 8, top: 8 }} barGap={4}>
+        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <XAxis dataKey="etiqueta" tickLine={false} axisLine={false} tickMargin={8} />
+        <YAxis tickLine={false} axisLine={false} width={56} tickFormatter={pesosCorto} />
+        <ChartTooltip
+          cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+          content={
+            <ChartTooltipContent
+              formatter={(v, nombre) => (
+                <span className="flex w-full items-center justify-between gap-6">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <span aria-hidden className="size-2 rounded-[2px]" style={{ background: `var(--color-${nombre})` }} />
+                    {configMeses[nombre as keyof typeof configMeses]?.label ?? nombre}
+                  </span>
+                  <span className="font-semibold tabular-nums">{pesos(Number(v))}</span>
+                </span>
+              )}
+            />
+          }
+        />
+        <Bar dataKey="ingresos" fill="var(--color-ingresos)" radius={[4, 4, 0, 0]} maxBarSize={36} />
+        <Bar dataKey="egresos" fill="var(--color-egresos)" radius={[4, 4, 0, 0]} maxBarSize={36} />
+      </BarChart>
     </ChartContainer>
   )
 }

@@ -197,9 +197,11 @@ export const AYUDA: SeccionAyuda[] = [
     ruta: "/reportes",
     soloDueno: true,
     titulo: "Reportes",
-    resumen: "Ingresos, socios y horarios con más y menos gente.",
+    resumen: "Ingresos, gastos, resultado mes a mes, cobros esperados, socios y horarios con más y menos gente.",
     temas: [
       { pregunta: "¿De dónde salen los números?", respuesta: "De los cobros y ventas no anulados y de las asistencias registradas, en el período y la sede que elijas." },
+      { pregunta: "¿Qué es \"Renovaron\" en Mes a mes?", respuesta: "De las cuotas que vencían ese mes, cuántas se volvieron a pagar. Las que todavía están dentro de los días de gracia figuran \"a tiempo\" y no cuentan." },
+      { pregunta: "¿Cómo se calculan los cobros esperados?", respuesta: "Con las cuotas mensuales y semanales que vencen en los próximos 30 días, al precio de lista del plan. \"Por recuperar\" son los que vencieron en los últimos 30 días y no renovaron." },
       { pregunta: "¿Puedo descargar los datos?", respuesta: "Sí: socios, caja, inventario y asistencias se exportan a Excel desde cada pantalla." },
     ],
   },

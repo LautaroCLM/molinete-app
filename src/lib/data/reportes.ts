@@ -1,8 +1,9 @@
 import "server-only"
 /** Datos: inicio (dashboard) y reportes. */
-import { differenceInCalendarDays, format, getDay, parseISO, startOfDay, startOfMonth, subDays } from "date-fns"
+import { addMonths, differenceInCalendarDays, format, getDay, parseISO, startOfDay, startOfMonth, subDays, subMonths } from "date-fns"
+import { cobrosEsperados, renovacionPorMes } from "@/lib/domain/finanzas"
 import { db, todas, chequear, getSesion } from "./base"
-import { sedeFiltro } from "./config"
+import { getPlanes, getSedes, sedeFiltro } from "./config"
 import { getSociosBase } from "./socios"
 import { contarAsistencias } from "./asistencias"
 import { type ResumenCaja, medioCero, getCajasAbiertas, type Totales, getTotales, getProductos } from "./caja"
@@ -129,4 +130,90 @@ export async function getReportes(dias = 30) {
     .sort((a, b) => b.ganancia - a.ganancia)
 
   return { dias, actual, anterior, porDia, calor, dejaronDeVenir, ganancias, totalAsistencias }
+}
+
+// ---------- Finanzas (Reportes) ----------
+const MESES_FINANZAS = 6
+
+/**
+ * Finanzas del gimnasio: resultado de los últimos 6 meses (con altas y renovación de cuotas),
+ * cobros esperados de los próximos 30 días e ingresos por plan del período elegido.
+ * Los movimientos respetan la sede elegida; las cuotas (pagos y socios) son de todo el gimnasio.
+ */
+export async function getFinanzas(dias = 30) {
+  const sb = await db()
+  const { gym } = await getSesion()
+  const ahora = new Date()
+  const hoy = format(ahora, "yyyy-MM-dd")
+  const meses = Array.from({ length: MESES_FINANZAS }, (_, i) => startOfMonth(subMonths(ahora, MESES_FINANZAS - 1 - i)))
+  const desdePeriodo = startOfDay(subDays(ahora, dias - 1))
+  // Cuotas que vencían en estos meses, más los pagos posteriores (que dicen si renovaron).
+  const desdePagos = subMonths(meses[0], 2)
+
+  const [totales, socios, planes, pagosR, sedes] = await Promise.all([
+    Promise.all(meses.map((m, i) => getTotales(m, i === meses.length - 1 ? ahora : new Date(addMonths(m, 1).getTime() - 1)))),
+    getSociosBase(),
+    getPlanes(),
+    todas((d, h) =>
+      sb
+        .from("pagos")
+        .select("id, socio_id, plan_id, monto, monto_lista, fecha, vencimiento_hasta, movimiento:movimientos(anulado_at)")
+        .or(`vencimiento_hasta.gte.${format(meses[0], "yyyy-MM-dd")},fecha.gte."${desdePagos.toISOString()}"`)
+        .order("fecha")
+        .order("id")
+        .range(d, h),
+    ),
+    getSedes(),
+  ])
+
+  const pagos = pagosR
+    .filter((p) => !p.movimiento?.anulado_at)
+    .map((p) => ({
+      socioId: p.socio_id,
+      planId: p.plan_id,
+      monto: Number(p.monto),
+      lista: p.monto_lista === null ? null : Number(p.monto_lista),
+      fecha: p.fecha,
+      vencimientoHasta: p.vencimiento_hasta,
+    }))
+
+  const claves = meses.map((m) => format(m, "yyyy-MM"))
+  const renovacion = renovacionPorMes(pagos, socios, claves, hoy, gym.config.diasGracia)
+  const altas = new Map<string, number>()
+  for (const s of socios) altas.set(s.fechaAlta.slice(0, 7), (altas.get(s.fechaAlta.slice(0, 7)) ?? 0) + 1)
+
+  const porMes = claves.map((mes, i) => ({
+    mes,
+    enCurso: i === claves.length - 1,
+    ingresos: totales[i].ingresos,
+    egresos: totales[i].egresos,
+    resultado: totales[i].ingresos - totales[i].egresos,
+    altas: altas.get(mes) ?? 0,
+    renovacion: renovacion[i],
+  }))
+
+  // Ingresos por plan en el período (cuotas cobradas, con el descuento que se hizo).
+  const nombrePlan = new Map(planes.map((p) => [p.id, p.nombre]))
+  const porPlanMap = new Map<string, { planId: string; nombre: string; cantidad: number; total: number; descuentos: number }>()
+  for (const p of pagos) {
+    if (parseISO(p.fecha) < desdePeriodo) continue
+    const fila = porPlanMap.get(p.planId) ?? { planId: p.planId, nombre: nombrePlan.get(p.planId) ?? "Plan borrado", cantidad: 0, total: 0, descuentos: 0 }
+    fila.cantidad++
+    fila.total += p.monto
+    if (p.lista !== null && p.lista > p.monto) fila.descuentos += p.lista - p.monto
+    porPlanMap.set(p.planId, fila)
+  }
+  const porPlan = [...porPlanMap.values()].sort((a, b) => b.total - a.total)
+
+  return {
+    porMes,
+    cobros: cobrosEsperados(
+      socios.map((s) => ({ ...s, plan: s.plan ?? null })),
+      gym.config,
+      hoy,
+      30,
+    ),
+    porPlan,
+    variasSedes: sedes.sedes.length > 1,
+  }
 }
