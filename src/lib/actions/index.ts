@@ -13,3 +13,5 @@ export { guardarGimnasio, subirLogo, quitarLogo, elegirSede, guardarSede, archiv
 export type { PantallaQR } from "./config"
 export { guardarHorarioClase, archivarHorarioClase, reservarClase, cancelarReserva, quitarDeEspera } from "./clases"
 export { guardarRutina, archivarRutina, duplicarRutina, asignarRutina, quitarRutina, guardarEjercicioBiblioteca, eliminarEjercicioBiblioteca } from "./rutinas"
+export { enviarMensaje, borrarMensaje } from "./mensajes"
+export type { EnvioMensaje } from "./mensajes"

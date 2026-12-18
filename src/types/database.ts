@@ -463,6 +463,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mensajes": {
+                  Row: {
+                    "cuerpo": string,"destinatarios": number,"enviados_email": number,"enviados_push": number,"fecha": string,"gym_id": string,"id": string,"plan_id": string | null,"por_email": boolean,"por_push": boolean,"publico": string,"titulo": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cuerpo": string,"destinatarios"?: number,"enviados_email"?: number,"enviados_push"?: number,"fecha"?: string,"gym_id": string,"id"?: string,"plan_id"?: string | null,"por_email"?: boolean,"por_push"?: boolean,"publico": string,"titulo": string,"usuario_id": string
+                  }
+                  Update: {
+                    "cuerpo"?: string,"destinatarios"?: number,"enviados_email"?: number,"enviados_push"?: number,"fecha"?: string,"gym_id"?: string,"id"?: string,"plan_id"?: string | null,"por_email"?: boolean,"por_push"?: boolean,"publico"?: string,"titulo"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mensajes_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mensajes_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "planes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mensajes_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mensajes_destinatarios": {
+                  Row: {
+                    "email_enviado_en": string | null,"email_pendiente": boolean,"gym_id": string,"mensaje_id": string,"socio_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email_enviado_en"?: string | null,"email_pendiente"?: boolean,"gym_id": string,"mensaje_id": string,"socio_id": string
+                  }
+                  Update: {
+                    "email_enviado_en"?: string | null,"email_pendiente"?: boolean,"gym_id"?: string,"mensaje_id"?: string,"socio_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mensajes_destinatarios_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mensajes_destinatarios_mensaje_id_fkey"
+      columns: ["mensaje_id"]
+isOneToOne: false
+      referencedRelation: "mensajes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mensajes_destinatarios_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"movimientos": {
                   Row: {
                     "anulado_at": string | null,"anulado_por": string | null,"caja_id": string | null,"categoria": string,"cliente_id": string | null,"descripcion": string,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"motivo_anulacion": string | null,"sede_id": string | null,"tipo": string,"usuario_id": string
@@ -1397,6 +1461,9 @@ isOneToOne: false
 "eliminar_ejercicio_biblioteca":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"enviar_mensaje":
+{ Args: { "p_cuerpo": string,"p_email": boolean,"p_plan": string,"p_publico": string,"p_push": boolean,"p_socios": (string)[],"p_titulo": string }; Returns: Json
+                           },
 "es_dueno":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1499,6 +1566,9 @@ isOneToOne: false
 { Args: { "p_datos": Json,"p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_mediciones":
+{ Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
+                           },
+"qr_mensajes":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
                            },
 "qr_mi_progreso":

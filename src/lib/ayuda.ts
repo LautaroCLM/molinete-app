@@ -194,6 +194,17 @@ export const AYUDA: SeccionAyuda[] = [
     ],
   },
   {
+    ruta: "/mensajes",
+    soloDueno: true,
+    titulo: "Mensajes",
+    resumen: "Avisos para tus socios: feriados, clases nuevas, cambios de horario.",
+    temas: [
+      { pregunta: "¿Dónde lo ven los socios?", respuesta: "Siempre en su app, en Novedades (arriba del inicio). Además, si lo elegís, les llega como notificación a quienes la activaron y por email a quienes tienen email y no se dieron de baja de los avisos." },
+      { pregunta: "¿Hay un límite?", respuesta: "Hasta 5 mensajes por día y 300 emails por mensaje. El resto de los socios lo ve igual en la app." },
+      { pregunta: "¿Puedo borrar un mensaje?", respuesta: "Sí: deja de verse en la app. Las notificaciones y los emails que ya salieron no se pueden borrar." },
+    ],
+  },
+  {
     ruta: "/reportes",
     soloDueno: true,
     titulo: "Reportes",

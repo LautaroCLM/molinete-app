@@ -17,6 +17,7 @@ import { RutinaPropiaEditor } from "./rutina-propia-editor"
 import { DetalleEjercicioProvider } from "./detalle-ejercicio"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
 import { AvisosPush } from "./avisos-push"
+import { NovedadesSocio } from "./novedades-socio"
 import { RegistroSocio } from "./registro-socio"
 import { MenuSocio } from "./menu-socio"
 import { EstadoConexionSocio } from "./estado-conexion-socio"
@@ -46,6 +47,7 @@ import {
   cargarMiProgreso,
   cargarProgresoMensual,
   cargarMediciones,
+  cargarNovedades,
   guardarMedicionSocio,
   borrarMedicionSocio,
   cargarMusculos,
@@ -505,6 +507,7 @@ export function IngresoQR({
                   onDesactivar={(endpoint) => conConexion(() => desactivarPush(token, vista.dispositivo, vista.pin, endpoint))}
                 />
               }
+              novedades={<NovedadesSocio socioId={vista.perfil.socioId} onCargar={() => conCopia(gymId, "novedades", () => cargarNovedades(token, vista.dispositivo, vista.pin))} />}
               isla={<IslaEntrenamiento gymId={gymId} socioId={vista.perfil.socioId} rutinas={vista.perfil.rutinas} onAbrir={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)} />}
               pendiente={pendiente}
             />

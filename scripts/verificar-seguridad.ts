@@ -520,6 +520,39 @@ async function main() {
     await admin.from("tareas").delete().eq("gym_id", gymDemo.id)
   }
 
+  console.log("\nMensajes a socios")
+  {
+    const activo = (await dueno.from("socios").select("id").eq("activo", true).is("anonimizado_en", null).limit(1).single()).data!
+    const socioAjeno = (await otro.from("socios").select("id").limit(1).maybeSingle()).data
+    const args = (socios: string[], extra: Record<string, unknown> = {}) => ({
+      p_titulo: "Prueba",
+      p_cuerpo: "Texto de prueba",
+      p_publico: "activos",
+      p_plan: null as unknown as string,
+      p_push: false,
+      p_email: true,
+      p_socios: socios,
+      ...extra,
+    })
+    chequeo("recepción no manda mensajes", !!(await sofia.rpc("enviar_mensaje", args([activo.id]))).error)
+    chequeo("sin sesión no se mandan", !!(await anon.rpc("enviar_mensaje", args([activo.id]))).error)
+    chequeo("un público inconsistente se rechaza", !!(await dueno.rpc("enviar_mensaje", args([activo.id], { p_publico: "plan" }))).error)
+    const m = await dueno.rpc("enviar_mensaje", args(socioAjeno ? [activo.id, socioAjeno.id] : [activo.id]))
+    const res = m.data as { id: string; destinatarios: number } | null
+    chequeo("el dueño lo manda y los socios de otro gimnasio quedan afuera", !m.error && res?.destinatarios === 1, m.error?.message)
+    if (res) {
+      chequeo("no se escriben mensajes sin la función", !!(await dueno.from("mensajes").insert({ gym_id: gymDemo.id, titulo: "X", cuerpo: "X", publico: "activos", usuario_id: (await dueno.auth.getUser()).data.user!.id })).error)
+      chequeo("ni se cambian sus contadores", ((await dueno.from("mensajes").update({ enviados_email: 999 }).eq("id", res.id).select("id")).data ?? []).length === 0)
+      chequeo("ni se agregan destinatarios a mano", !!(await dueno.from("mensajes_destinatarios").insert({ mensaje_id: res.id, socio_id: activo.id, gym_id: gymDemo.id })).error)
+      chequeo("otro gimnasio no lo ve", ((await otro.from("mensajes").select("id").eq("id", res.id)).data ?? []).length === 0)
+      chequeo("sin sesión no se ve el mensaje ni sus destinatarios", ((await anon.from("mensajes").select("id")).data ?? []).length === 0 && ((await anon.from("mensajes_destinatarios").select("socio_id")).data ?? []).length === 0)
+      const qr = await anon.rpc("qr_mensajes", { p_token: "token-falso", p_dispositivo: crypto.randomUUID(), p_pin: "0000" })
+      chequeo("la app del socio no los lee sin un celular vinculado", (qr.data as { ok?: boolean } | null)?.ok !== true)
+      chequeo("recepción no lo borra", ((await sofia.from("mensajes").delete().eq("id", res.id).select("id")).data ?? []).length === 0)
+      chequeo("el dueño lo borra", ((await dueno.from("mensajes").delete().eq("id", res.id).select("id")).data ?? []).length === 1)
+    }
+  }
+
   console.log("\nVideos de técnica y biblioteca de ejercicios")
   const conVideo = (video: string) => ({ nombre: "Rutina con video", descripcion: "", dias: [{ nombre: "Día A", ejercicios: [{ nombre: "Sentadilla", series: "4", repeticiones: "8", descanso: "90 s", nota: "", video }] }] })
   const malos = ["http://www.youtube.com/watch?v=abc123", "https://evil.com/watch?v=abc", "javascript:alert(1)", "https://youtube.com.evil.com/watch?v=1", "https://www.youtube.com/watch?v=a b", "https://www.instagram.com/p/abc/"]

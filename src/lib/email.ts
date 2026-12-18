@@ -18,7 +18,8 @@ function getTransporte(): Transporter {
   if (transporte) return transporte
   transporte =
     process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
-      ? nodemailer.createTransport({ service: "gmail", auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } })
+      ? // Conexiones reutilizadas (pool): los envíos en tanda no abren una conexión por email.
+        nodemailer.createTransport({ service: "gmail", pool: true, maxConnections: 3, auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } })
       : nodemailer.createTransport({ host: "127.0.0.1", port: 55425, secure: false })
   return transporte
 }

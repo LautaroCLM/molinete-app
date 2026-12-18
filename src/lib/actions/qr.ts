@@ -809,6 +809,27 @@ export async function cargarProgresoMensual(token: string, dispositivo: string, 
   }
 }
 
+// ---------- Novedades (mensajes del gimnasio) ----------
+export interface Novedad {
+  id: string
+  titulo: string
+  cuerpo: string
+  fecha: string
+}
+export type ResultadoNovedades = { ok: true; mensajes: Novedad[] } | { ok: false; codigo: string; mensaje: string }
+
+export async function cargarNovedades(token: string, dispositivo: string, pin: string): Promise<ResultadoNovedades> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_mensajes", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as (CrudoPerfil & { mensajes?: Record<string, unknown>[] }) | null
+  if (error || !r || !r.ok) return falloGeneral(error ? null : r)
+  return {
+    ok: true,
+    mensajes: (r.mensajes ?? []).map((m) => ({ id: String(m.id), titulo: String(m.titulo), cuerpo: String(m.cuerpo), fecha: String(m.fecha) })),
+  }
+}
+
 // ---------- Mediciones corporales ----------
 export type ResultadoMediciones = { ok: true; mediciones: Medicion[] } | { ok: false; codigo: string; mensaje: string }
 

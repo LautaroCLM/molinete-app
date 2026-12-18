@@ -145,6 +145,19 @@ export const tareaSchema = z.object({
 })
 export type TareaInput = z.input<typeof tareaSchema>
 
+/** Mensaje del gimnasio a sus socios (Mensajes). */
+export const mensajeSchema = z
+  .object({
+    titulo: z.string().trim().min(1, "Escribí un título.").max(80, "El título es muy largo (máximo 80 letras)."),
+    cuerpo: z.string().trim().min(1, "Escribí el mensaje.").max(1000, "El mensaje es muy largo (máximo 1000 letras)."),
+    publico: z.enum(["activos", "al_dia", "vencidos", "plan"]),
+    planId: z.string().uuid().nullable(),
+    push: z.boolean(),
+    email: z.boolean(),
+  })
+  .refine((m) => (m.publico === "plan") === !!m.planId, { message: "Elegí el plan.", path: ["planId"] })
+export type MensajeInput = z.input<typeof mensajeSchema>
+
 /** Medición corporal: todos los campos opcionales (al menos uno), con los mismos rangos que la base. */
 export const medicionSchema = z
   .object({

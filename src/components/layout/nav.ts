@@ -8,6 +8,7 @@ import {
   Dumbbell,
   ChartColumnBig,
   Settings,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react"
 import type { Permiso } from "@/lib/permissions"
@@ -27,6 +28,7 @@ export const NAV: ItemNav[] = [
   { href: "/caja", label: "Caja", icono: Wallet },
   { href: "/inventario", label: "Inventario", icono: Package },
   { href: "/rutinas", label: "Rutinas", icono: Dumbbell },
+  { href: "/mensajes", label: "Mensajes", icono: Megaphone, permiso: "mensajes.enviar" },
   { href: "/reportes", label: "Reportes", icono: ChartColumnBig, permiso: "reportes.ver" },
   { href: "/configuracion", label: "Configuración", icono: Settings, permiso: "configuracion.ver" },
 ]

@@ -16,6 +16,7 @@ export const PERMISOS = {
   "socios.importar": ["dueno"],
   "productos.editar": ["dueno"],
   "productos.ver_costos": ["dueno"],
+  "mensajes.enviar": ["dueno"],
 } as const satisfies Record<string, readonly Rol[]>
 
 export type Permiso = keyof typeof PERMISOS

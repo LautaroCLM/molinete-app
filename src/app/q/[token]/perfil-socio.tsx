@@ -212,6 +212,7 @@ export function PerfilVista({
   onEditarRutina,
   onEliminarRutina,
   avisos,
+  novedades,
   isla,
   pendiente = false,
 }: {
@@ -235,6 +236,8 @@ export function PerfilVista({
   onEliminarRutina?: (rutina: RutinaPerfil) => Promise<void>
   /** Tarjeta para activar las notificaciones push en este celular. */
   avisos?: React.ReactNode
+  /** Mensajes del gimnasio (Novedades), arriba en el inicio. */
+  novedades?: React.ReactNode
   /** Isla flotante del entrenamiento minimizado, arriba de la barra de pestañas. */
   isla?: React.ReactNode
   pendiente?: boolean
@@ -303,6 +306,8 @@ export function PerfilVista({
               )}
             </div>
           </div>
+
+          {novedades}
 
           {perfil.cumpleHoy && (
             <p className="flex items-center gap-3 rounded-2xl bg-ok-soft px-4 py-3 font-semibold text-ok">
