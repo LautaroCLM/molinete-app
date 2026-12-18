@@ -11,6 +11,7 @@ import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
 import { fecha, fechaLarga, haceDias, num } from "@/lib/format"
 import type { PerfilSocio, ProgresoEjercicio, ResultadoMiProgreso, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
+import { BotonFigura } from "@/components/shared/figura-preferida"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
 import { GraficoProgreso } from "./grafico-progreso"
 import { NombreEjercicio } from "./detalle-ejercicio"
@@ -842,9 +843,12 @@ function SeccionMusculos({ onMusculos, propios }: { onMusculos: (dias: 7 | 30 | 
 
   return (
     <div className="mt-4 border-t pt-4">
-      <h3 className="flex items-center gap-2 font-semibold">
-        <PersonStanding className="size-4 text-primary" /> Músculos que trabajaste
-      </h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <PersonStanding className="size-4 text-primary" /> Músculos que trabajaste
+        </h3>
+        <BotonFigura className="-my-1.5" />
+      </div>
       <div className="mt-3 flex gap-2" role="group" aria-label="Período">
         {PERIODOS_MUSCULOS.map((p) => (
           <button

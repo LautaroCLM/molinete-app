@@ -81,3 +81,61 @@ export const CUERPO_ESPALDA: PoligonoCuerpo[] = [
   { m: ["pantorrillas"], p: "28.5106383 195.744681 30.212766 195.744681 33.6170213 201.702128 30.6382979 220 28.5106383 213.617021 26.8085106 198.297872" },
   { m: ["pantorrillas"], p: "69.787234 195.744681 71.9148936 195.744681 73.6170213 198.297872 71.9148936 213.191489 70.212766 219.574468 67.2340426 202.12766" },
 ]
+
+/**
+ * Versión femenina: la misma figura con hombros y cintura más angostos y cadera más ancha.
+ * El torso y las piernas se angostan o ensanchan según la altura; los brazos se corren enteros
+ * hacia adentro (sin deformarse). Conserva cada polígono, así los músculos se pintan igual.
+ * Puntos de control [y, escala horizontal respecto del centro].
+ */
+const SILUETA_MUJER: [number, number][] = [
+  [0, 0.9],
+  [24, 0.9],
+  [34, 0.84],
+  [44, 0.8],
+  [58, 0.82],
+  [72, 0.74],
+  [86, 0.8],
+  [98, 1.04],
+  [110, 1.2],
+  [126, 1.13],
+  [148, 1.02],
+  [200, 0.97],
+]
+function escalaEn(y: number) {
+  for (let i = 1; i < SILUETA_MUJER.length; i++) {
+    const [y1, k1] = SILUETA_MUJER[i]
+    if (y <= y1) {
+      const [y0, k0] = SILUETA_MUJER[i - 1]
+      return k0 + ((k1 - k0) * (y - y0)) / (y1 - y0)
+    }
+  }
+  return SILUETA_MUJER[SILUETA_MUJER.length - 1][1]
+}
+
+/** Distancia al centro donde nace el brazo, y cuánto se corre hacia adentro con los hombros angostos. */
+const HOMBRO = 25
+const CORRIMIENTO_BRAZO = HOMBRO * (1 - escalaEn(44))
+
+function feminizar(poligonos: PoligonoCuerpo[]): PoligonoCuerpo[] {
+  return poligonos.map((poli) => {
+    const n = poli.p.trim().split(/\s+/).map(Number)
+    const xs = n.filter((_, i) => i % 2 === 0)
+    const ys = n.filter((_, i) => i % 2 === 1)
+    const cx = xs.reduce((a, b) => a + b, 0) / xs.length
+    const cy = ys.reduce((a, b) => a + b, 0) / ys.length
+    // Brazo: por encima de la cadera y por fuera del torso.
+    const brazo = cy < 100 && Math.abs(cx - 50) > 21
+    const lado = Math.sign(cx - 50)
+    const puntos: string[] = []
+    for (let i = 0; i + 1 < n.length; i += 2) {
+      const [x, y] = [n[i], n[i + 1]]
+      const nx = brazo ? x - lado * CORRIMIENTO_BRAZO : 50 + (x - 50) * escalaEn(y)
+      puntos.push(`${nx.toFixed(2)} ${y.toFixed(2)}`)
+    }
+    return { m: poli.m, p: puntos.join(" ") }
+  })
+}
+
+export const CUERPO_FRENTE_MUJER = feminizar(CUERPO_FRENTE)
+export const CUERPO_ESPALDA_MUJER = feminizar(CUERPO_ESPALDA)

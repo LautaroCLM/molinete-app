@@ -1,5 +1,8 @@
+"use client"
+
 import { MUSCULOS } from "@/lib/catalogo-ejercicios"
-import { CUERPO_ESPALDA, CUERPO_FRENTE, type PoligonoCuerpo } from "@/lib/figura-cuerpo"
+import { CUERPO_ESPALDA, CUERPO_ESPALDA_MUJER, CUERPO_FRENTE, CUERPO_FRENTE_MUJER, type PoligonoCuerpo } from "@/lib/figura-cuerpo"
+import { useFigura } from "./figura-preferida"
 import type { SeriesPorMusculo } from "@/lib/musculos"
 
 const formato = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","))
@@ -27,10 +30,11 @@ function Silueta({ poligonos, valores, max, titulo }: { poligonos: PoligonoCuerp
 /** Las dos siluetas chiquitas, sin lista: para la barra del entrenamiento. */
 export function FiguraMini({ valores }: { valores: SeriesPorMusculo }) {
   const max = Math.max(0, ...Object.values(valores).map((v) => v ?? 0))
+  const mujer = useFigura() === "mujer"
   return (
     <span className="grid grid-cols-2 gap-0.5" aria-hidden>
-      <Silueta poligonos={CUERPO_FRENTE} valores={valores} max={max} titulo="" />
-      <Silueta poligonos={CUERPO_ESPALDA} valores={valores} max={max} titulo="" />
+      <Silueta poligonos={mujer ? CUERPO_FRENTE_MUJER : CUERPO_FRENTE} valores={valores} max={max} titulo="" />
+      <Silueta poligonos={mujer ? CUERPO_ESPALDA_MUJER : CUERPO_ESPALDA} valores={valores} max={max} titulo="" />
     </span>
   )
 }
@@ -41,12 +45,13 @@ export function FiguraMusculos({ valores, sinMusculo = 0 }: { valores: SeriesPor
     .filter((f) => f.v > 0)
     .sort((a, b) => b.v - a.v)
   const max = filas[0]?.v ?? 0
+  const mujer = useFigura() === "mujer"
 
   return (
     <div>
       <div className="mx-auto grid max-w-xs grid-cols-2 gap-3">
-        <Silueta poligonos={CUERPO_FRENTE} valores={valores} max={max} titulo="Músculos trabajados, de frente" />
-        <Silueta poligonos={CUERPO_ESPALDA} valores={valores} max={max} titulo="Músculos trabajados, de espalda" />
+        <Silueta poligonos={mujer ? CUERPO_FRENTE_MUJER : CUERPO_FRENTE} valores={valores} max={max} titulo="Músculos trabajados, de frente" />
+        <Silueta poligonos={mujer ? CUERPO_ESPALDA_MUJER : CUERPO_ESPALDA} valores={valores} max={max} titulo="Músculos trabajados, de espalda" />
       </div>
 
       {filas.length > 0 ? (

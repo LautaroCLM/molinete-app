@@ -6,6 +6,7 @@ import { BotonVideo } from "@/components/shared/video-tecnica"
 import { useEffect, useRef, useState, useTransition } from "react"
 import { AlarmClock, ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardList, Dumbbell, MapPin, EllipsisVertical, Minus, NotebookPen, Plus, Timer, Trophy } from "lucide-react"
 import { FiguraMini, FiguraMusculos } from "@/components/shared/figura-musculos"
+import { BotonFigura } from "@/components/shared/figura-preferida"
 import { Miniatura } from "@/components/shared/selector-ejercicio"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ejercicioPorNombre } from "@/lib/catalogo-ejercicios"
@@ -460,7 +461,10 @@ export function EntrenamientoVista({
         </div>
         {verMusculos && (
           <section id="musculos-entrenamiento" className="mb-3 rounded-2xl border bg-card p-4" aria-label="Músculos de este entrenamiento">
-            <h2 className="mb-3 text-sm font-semibold">Músculos de este entrenamiento</h2>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold">Músculos de este entrenamiento</h2>
+              <BotonFigura className="-my-1.5" />
+            </div>
             <FiguraMusculos valores={musculosHechos.valores} sinMusculo={musculosHechos.sinMusculo} />
           </section>
         )}
