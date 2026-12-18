@@ -274,6 +274,8 @@ export interface PerfilSocio {
   dni: string | null
   telefono: string | null
   email: string | null
+  /** Contacto de emergencia (nombre y vínculo, teléfono); null si no lo dejó. */
+  emergencia: { nombre: string; telefono: string } | null
 }
 
 export type ResultadoPerfil =
@@ -302,6 +304,8 @@ interface CrudoPerfil extends Crudo {
   dni?: string | null
   telefono?: string | null
   email?: string | null
+  emergencia_nombre?: string | null
+  emergencia_telefono?: string | null
   restantes?: number
   bloqueado_hasta?: string
   tiene_pin?: boolean
@@ -351,6 +355,7 @@ function aPerfil(r: CrudoPerfil | null): ResultadoPerfil {
       dni: r.dni ?? null,
       telefono: r.telefono ?? null,
       email: r.email ?? null,
+      emergencia: r.emergencia_telefono ? { nombre: r.emergencia_nombre ?? "", telefono: r.emergencia_telefono } : null,
     },
   }
 }

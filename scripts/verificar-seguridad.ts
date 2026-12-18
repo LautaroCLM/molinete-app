@@ -246,9 +246,8 @@ async function main() {
   chequeo("el perfil no trae montos ni precios", !/monto|precio/i.test(perfilJson))
   const datosJuan = (await admin.from("socios").select("dni, telefono, email").eq("id", juan.id).single()).data!
   chequeo(
-    "DNI, teléfono y email salen enmascarados",
-    typeof crea.dni === "string" && !crea.dni.includes(datosJuan.dni) && String(crea.dni).endsWith(datosJuan.dni.slice(-3)) &&
-      (!crea.telefono || String(crea.telefono).includes("•")) && (!crea.email || String(crea.email).includes("•")),
+    "con su PIN ve sus propios DNI, teléfono y email completos",
+    crea.dni === datosJuan.dni && (crea.telefono ?? null) === (datosJuan.telefono?.trim() || null) && (crea.email ?? null) === (datosJuan.email?.trim() || null),
   )
   chequeo("el código se usa una sola vez", ((await admin.from("socio_codigos_alta").select("socio_id").eq("socio_id", juan.id)).data ?? []).length === 0)
   chequeo("no se puede pisar un PIN ya elegido", (await llamar("qr_pin_crear", { p_pin: "9999", p_codigo: "000000" })).error === "YA_TIENE_PIN")

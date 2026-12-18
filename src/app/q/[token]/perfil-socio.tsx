@@ -4,7 +4,7 @@ import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, Megaphone, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, Megaphone, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Siren, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -250,6 +250,11 @@ export function PerfilVista({
     { icono: <IdCard className="size-4" />, etiqueta: "DNI", valor: perfil.dni },
     { icono: <Phone className="size-4" />, etiqueta: "Teléfono", valor: perfil.telefono },
     { icono: <Mail className="size-4" />, etiqueta: "Email", valor: perfil.email },
+    {
+      icono: <Siren className="size-4" />,
+      etiqueta: "Emergencia",
+      valor: perfil.emergencia ? [perfil.emergencia.nombre, perfil.emergencia.telefono].filter(Boolean).join(" · ") : null,
+    },
   ].filter((d) => d.valor)
 
   if (verProductos && onProductos) return <ProductosSocio onCargar={onProductos} onVolver={() => setVerProductos(false)} />
@@ -492,16 +497,16 @@ export function PerfilVista({
               <dl className="mt-3 flex flex-col gap-2.5 text-sm">
                 {datos.map((d) => (
                   <div key={d.etiqueta} className="flex items-center gap-3">
-                    <dt className="flex w-28 shrink-0 items-center gap-3 text-muted-foreground">
+                    <dt className="flex w-32 shrink-0 items-center gap-3 text-muted-foreground">
                       {d.icono}
                       {d.etiqueta}
                     </dt>
-                    <dd className="font-medium tabular-nums">{d.valor}</dd>
+                    <dd className="min-w-0 font-medium break-words tabular-nums">{d.valor}</dd>
                   </div>
                 ))}
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">
-                Por tu seguridad se muestran ocultos en parte. Para corregirlos o pedir que se borren, hablá con recepción.{" "}
+                Para corregirlos o pedir que se borren, hablá con recepción.{" "}
                 <a href="/privacidad" target="_blank" className="underline underline-offset-4">
                   Política de privacidad
                 </a>
