@@ -1,6 +1,7 @@
 import { cookies } from "next/headers"
 import { AvisoActualizacion } from "@/components/layout/aviso-actualizacion"
 import { Sidebar } from "@/components/layout/sidebar"
+import { SonidosPanel } from "@/components/layout/sonidos-panel"
 import { Header } from "@/components/layout/header"
 import { PanelProvider } from "@/components/layout/panel-context"
 import { BusquedaProvider } from "@/components/layout/command-search"
@@ -39,6 +40,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         {tamano !== "normal" && <style>{`html{font-size:${escalaDe(tamano)}%}`}</style>}
         <div className="flex min-h-svh">
           <Sidebar compactoInicial={menuCompacto} />
+          <SonidosPanel />
           <div className="flex min-w-0 flex-1 flex-col">
             <Header />
             <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>

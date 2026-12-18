@@ -25,6 +25,7 @@ import { dni, fecha, pesos } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
 import type { SocioIndice } from "@/lib/data"
 import type { MedioPago } from "@/types/domain"
+import { sonar } from "@/lib/sonidos"
 
 export function CobroDialog() {
   const { accion, cerrar } = usePanel()
@@ -116,6 +117,7 @@ function FormCobro({ socio, volver }: { socio: SocioIndice; volver: () => void }
     start(async () => {
       const res = await registrarCobro(datos)
       if (!res.ok) return void toast.error(res.error)
+      sonar("cobro", { especial: true })
       toast.success(`Cobro registrado: ${pesos(r.data.monto)} en ${MEDIOS_PAGO[r.data.medio]}`, {
         description: res.data?.vencimientoHasta
           ? `${socio.nombre} queda al día hasta el ${fecha(res.data.vencimientoHasta)}.`

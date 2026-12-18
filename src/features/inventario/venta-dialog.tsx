@@ -14,6 +14,7 @@ import { normalizar, pesos } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import type { MedioPago } from "@/types/domain"
+import { sonar } from "@/lib/sonidos"
 
 export function VentaDialog() {
   const { accion, cerrar } = usePanel()
@@ -62,6 +63,7 @@ export function FormVenta({ onListo }: { onListo?: () => void }) {
     start(async () => {
       const r = await registrarVenta({ items: items.map((i) => ({ productoId: i.producto.id, cantidad: i.cantidad })), medio })
       if (!r.ok) return void toast.error(r.error)
+      sonar("cobro", { especial: true })
       toast.success(`Venta registrada: ${pesos(total)} en ${MEDIOS_PAGO[medio]}`)
       setCarrito({})
       if (onListo) onListo()
