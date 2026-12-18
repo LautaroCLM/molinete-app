@@ -25,6 +25,10 @@ import { usePanel } from "./panel-context"
 import { Logo } from "./logo"
 import { SidebarNav, SidebarUsuario } from "./sidebar"
 import { cerrarSesion } from "@/lib/actions"
+import { contarPendientes } from "@/lib/offline"
+import { borrarPaginasGuardadas } from "@/lib/offline/paginas"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useAmbito } from "./estado-conexion"
 import { useBusqueda } from "./command-search"
 import { SelectorSede } from "./selector-sede"
 import { Ayuda } from "./ayuda"
@@ -138,6 +142,18 @@ function MenuUsuario() {
   const { usuario } = usePanel()
   const { theme, setTheme } = useTheme()
   const [preferencias, setPreferencias] = useState(false)
+  const [avisoPendientes, setAvisoPendientes] = useState<number | null>(null)
+  const ambito = useAmbito()
+
+  /** Cierra sesión borrando las copias de páginas guardadas; si quedan pendientes sin enviar, avisa primero. */
+  async function salir(confirmado = false) {
+    if (!confirmado) {
+      const { pendientes, conProblema } = await contarPendientes(ambito)
+      if (pendientes + conProblema > 0) return setAvisoPendientes(pendientes + conProblema)
+    }
+    await borrarPaginasGuardadas()
+    await cerrarSesion()
+  }
 
   return (
     <>
@@ -184,12 +200,29 @@ function MenuUsuario() {
         <DropdownMenuItem disabled>
           <UserRound /> Mi perfil
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void cerrarSesion()}>
+        <DropdownMenuItem onSelect={() => void salir()}>
           <LogOut /> Cerrar sesión
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
     <PreferenciasDialog open={preferencias} onOpenChange={setPreferencias} />
+    <Dialog open={avisoPendientes !== null} onOpenChange={(a) => !a && setAvisoPendientes(null)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Hay operaciones sin enviar</DialogTitle>
+          <DialogDescription>
+            {avisoPendientes === 1 ? "Queda 1 operación hecha sin conexión" : `Quedan ${avisoPendientes} operaciones hechas sin conexión`} en esta computadora. No se pierden: se
+            envían solas cuando vuelvas a entrar con tu usuario y haya internet.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setAvisoPendientes(null)}>
+            Quedarme
+          </Button>
+          <Button onClick={() => void salir(true)}>Cerrar sesión igual</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     </>
   )
 }

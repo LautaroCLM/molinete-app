@@ -3,6 +3,7 @@ import { AvisoActualizacion } from "@/components/layout/aviso-actualizacion"
 import { Sidebar } from "@/components/layout/sidebar"
 import { SonidosPanel } from "@/components/layout/sonidos-panel"
 import { Header } from "@/components/layout/header"
+import { EstadoConexion } from "@/components/layout/estado-conexion"
 import { PanelProvider } from "@/components/layout/panel-context"
 import { BusquedaProvider } from "@/components/layout/command-search"
 import { LlegadaDialog } from "@/features/asistencias/llegada-dialog"
@@ -48,6 +49,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <SonidosPanel />
           <div className="flex min-w-0 flex-1 flex-col">
             <Header />
+            <EstadoConexion />
             <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
           </div>
         </div>
