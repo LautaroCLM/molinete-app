@@ -267,7 +267,9 @@ export function IngresoQR({
 
   return (
     <main
-      className="flex min-h-svh flex-col bg-background"
+      // overflow-x-clip: el contenido entra deslizándose 28 px al cambiar de pestaña; sin recortar, la página
+      // se ensancha un instante y en el celular la barra de abajo salta. clip (no hidden) no rompe lo sticky.
+      className="flex min-h-svh flex-col overflow-x-clip bg-background"
       data-app-socio=""
       data-paleta={paleta === "gimnasio" ? undefined : paleta}
       style={paleta === "gimnasio" ? (estiloAcento(marca.color) as CSSProperties) : undefined}
