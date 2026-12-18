@@ -19,3 +19,14 @@ export function tamanoValido(valor: string | undefined): Tamano {
 export function escalaDe(tamano: Tamano): number {
   return TAMANOS.find((t) => t.valor === tamano)!.escala
 }
+
+/** Orden de los módulos del menú lateral: ids separados por coma (ver `idNav`). */
+export const COOKIE_ORDEN_MENU = "orden-menu"
+
+export function ordenMenuValido(valor: string | undefined): string[] {
+  if (!valor) return []
+  return decodeURIComponent(valor)
+    .split(",")
+    .filter((id) => /^[a-z-]{1,30}$/.test(id))
+    .slice(0, 30)
+}

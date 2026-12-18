@@ -18,7 +18,7 @@ import {
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { useBuscarSocios } from "@/features/socios/use-buscar-socios"
 import { dni } from "@/lib/format"
-import { NAV } from "./nav"
+import { useOrdenMenu } from "./orden-menu"
 import { usePanel } from "./panel-context"
 
 const BusquedaCtx = createContext<{ abrirBusqueda: () => void }>({ abrirBusqueda: () => {} })
@@ -72,6 +72,7 @@ export function BusquedaProvider({ children }: { children: React.ReactNode }) {
 function Paleta({ cerrar }: { cerrar: () => void }) {
   const [q, setQ] = useState("")
   const { abrir, puede } = usePanel()
+  const { items: modulos } = useOrdenMenu()
   const router = useRouter()
   const { resultados, buscando } = useBuscarSocios(q, 7)
 
@@ -137,7 +138,7 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="Ir a">
-              {NAV.filter((i) => !i.permiso || puede(i.permiso)).map((i) => (
+              {modulos.filter((i) => !i.permiso || puede(i.permiso)).map((i) => (
                 <CommandItem key={i.href} value={`ir ${i.label}`} onSelect={() => ir(i.href)}>
                   <i.icono /> {i.label}
                 </CommandItem>

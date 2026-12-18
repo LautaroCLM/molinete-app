@@ -1,12 +1,15 @@
 "use client"
 
 import { useState } from "react"
-import { Volume2, VolumeX } from "lucide-react"
+import { ChevronDown, ChevronUp, RotateCcw, Volume2, VolumeX } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { COOKIE_TAMANO, TAMANOS, escalaDe, tamanoValido, type Tamano } from "@/lib/preferencias"
 import { guardarSonidos, sonar, sonidosActivos, volumenSonidos } from "@/lib/sonidos"
+import { idNav, NAV } from "./nav"
+import { useOrdenMenu } from "./orden-menu"
+import { usePanel } from "./panel-context"
 
 function tamanoActual(): Tamano {
   const crudo = document.cookie.split("; ").find((c) => c.startsWith(`${COOKIE_TAMANO}=`))
@@ -39,7 +42,7 @@ export function PreferenciasDialog({ open, onOpenChange }: { open: boolean; onOp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Preferencias</DialogTitle>
           <DialogDescription>Se guardan en este navegador.</DialogDescription>
@@ -78,6 +81,8 @@ export function PreferenciasDialog({ open, onOpenChange }: { open: boolean; onOp
           </div>
         </section>
 
+        <OrdenModulos />
+
         <section className="flex flex-col gap-3 border-t pt-4">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -108,5 +113,83 @@ export function PreferenciasDialog({ open, onOpenChange }: { open: boolean; onOp
         </section>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Orden del menú lateral: subir y bajar cada módulo. Solo muestra los que el rol puede ver. */
+function OrdenModulos() {
+  const { items, cambiar, restablecer } = useOrdenMenu()
+  const { puede } = usePanel()
+  const visibles = items.filter((i) => !i.permiso || puede(i.permiso))
+  const personalizado = items.some((item, i) => item !== NAV[i])
+
+  function mover(desde: number, hacia: number) {
+    const a = items.indexOf(visibles[desde])
+    const b = items.indexOf(visibles[hacia])
+    const nuevos = [...items]
+    ;[nuevos[a], nuevos[b]] = [nuevos[b], nuevos[a]]
+    cambiar(nuevos)
+    sonar("tic")
+    // Si el módulo llegó a un extremo, su botón queda deshabilitado: pasar el foco al otro para seguir con el teclado.
+    const label = visibles[desde].label
+    requestAnimationFrame(() => {
+      const mismo = document.querySelector<HTMLButtonElement>(`[aria-label="${hacia < desde ? "Subir" : "Bajar"} ${label}"]`)
+      const otro = document.querySelector<HTMLButtonElement>(`[aria-label="${hacia < desde ? "Bajar" : "Subir"} ${label}"]`)
+      if (mismo?.disabled) otro?.focus()
+    })
+  }
+
+  return (
+    <section className="flex flex-col gap-2.5 border-t pt-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 id="pref-menu" className="text-sm font-semibold">
+            Orden del menú
+          </h3>
+          <p className="text-xs text-muted-foreground">Subí o bajá los módulos para ordenarlos a tu gusto.</p>
+        </div>
+        {personalizado && (
+          <button
+            type="button"
+            onClick={restablecer}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <RotateCcw className="size-3.5" /> Restablecer
+          </button>
+        )}
+      </div>
+      <ol aria-labelledby="pref-menu" className="flex flex-col gap-1 rounded-lg bg-muted p-1">
+        {visibles.map((item, i) => {
+          const Icono = item.icono
+          return (
+            <li key={idNav(item)} className="flex h-9 items-center gap-2.5 rounded-md bg-background pr-1 pl-2.5 text-sm shadow-xs">
+              <span aria-hidden className="w-4 text-center text-xs text-muted-foreground tabular-nums">
+                {i + 1}
+              </span>
+              <Icono aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span className="flex-1 font-medium">{item.label}</span>
+              <button
+                type="button"
+                onClick={() => mover(i, i - 1)}
+                disabled={i === 0}
+                aria-label={`Subir ${item.label}`}
+                className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+              >
+                <ChevronUp className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => mover(i, i + 1)}
+                disabled={i === visibles.length - 1}
+                aria-label={`Bajar ${item.label}`}
+                className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+              >
+                <ChevronDown className="size-4" />
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }

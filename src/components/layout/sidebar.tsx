@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ChevronsLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { NAV } from "./nav"
+import { useOrdenMenu } from "./orden-menu"
 import { GymAvatar } from "@/components/layout/gym-avatar"
 import { Logo } from "./logo"
 import { usePanel } from "./panel-context"
@@ -31,10 +31,11 @@ function ConTooltip({ activo, texto, children }: { activo: boolean; texto: strin
 export function SidebarNav({ onNavigate, compacto = false }: { onNavigate?: () => void; compacto?: boolean }) {
   const pathname = usePathname()
   const { puede } = usePanel()
+  const { items } = useOrdenMenu()
 
   return (
     <nav aria-label="Secciones" className="flex flex-col gap-0.5">
-      {NAV.filter((i) => !i.permiso || puede(i.permiso)).map((item) => {
+      {items.filter((i) => !i.permiso || puede(i.permiso)).map((item) => {
         const activo = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
         const Icono = item.icono
         return (

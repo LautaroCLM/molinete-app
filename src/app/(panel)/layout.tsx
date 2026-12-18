@@ -8,7 +8,8 @@ import { BusquedaProvider } from "@/components/layout/command-search"
 import { LlegadaDialog } from "@/features/asistencias/llegada-dialog"
 import { CobroDialog } from "@/features/cobros/cobro-dialog"
 import { VentaDialog } from "@/features/inventario/venta-dialog"
-import { COOKIE_TAMANO, escalaDe, tamanoValido } from "@/lib/preferencias"
+import { COOKIE_ORDEN_MENU, COOKIE_TAMANO, escalaDe, ordenMenuValido, tamanoValido } from "@/lib/preferencias"
+import { OrdenMenuProvider } from "@/components/layout/orden-menu"
 import { getCajaAbierta, getDescuentos, getPlanes, getProductos, getSedes, getSesion, ponerPreciosAlDia } from "@/lib/data"
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const galletas = await cookies()
   const menuCompacto = galletas.get("menu-compacto")?.value === "1" // ver Sidebar
   const tamano = tamanoValido(galletas.get(COOKIE_TAMANO)?.value)
+  const ordenMenu = ordenMenuValido(galletas.get(COOKIE_ORDEN_MENU)?.value)
   await ponerPreciosAlDia() // aumentos programados para hoy, antes de leer planes y productos
   const [planes, productos, caja, sedes, descuentos] = await Promise.all([
     getPlanes(),
@@ -35,6 +37,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       cajaAbierta={!!caja}
       sedes={sedes}
     >
+      <OrdenMenuProvider inicial={ordenMenu}>
       <BusquedaProvider>
         {/* Tamaño de interfaz (Preferencias): escala los rem de todo el panel desde el primer render */}
         {tamano !== "normal" && <style>{`html{font-size:${escalaDe(tamano)}%}`}</style>}
@@ -51,6 +54,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <CobroDialog />
         <VentaDialog />
       </BusquedaProvider>
+      </OrdenMenuProvider>
     </PanelProvider>
   )
 }
