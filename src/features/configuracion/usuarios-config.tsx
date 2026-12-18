@@ -5,7 +5,7 @@ import { MoreHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Panel } from "@/components/shared/page-header"
 import { asignarSedeUsuario, cambiarEstadoUsuario, cambiarRolUsuario } from "@/lib/actions"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -14,6 +14,9 @@ import { hace, iniciales } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Rol, Usuario } from "@/types/domain"
 import type { Invitacion } from "@/lib/data"
+
+/** Roles que el dueño puede asignar a su equipo. */
+const ROLES_EQUIPO = ["recepcionista", "profesor"] as const
 import { Invitaciones } from "./invitaciones"
 
 /** El dueño ve a su equipo, lo invita con un código, cambia su rol y lo desactiva o reactiva. */
@@ -25,7 +28,7 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
     <div className="flex flex-col gap-6">
       <Panel
         titulo="Usuarios"
-        descripcion="Cada persona entra con su propio email y contraseña. Así queda registrado quién hizo cada cosa. Para sumar a alguien nuevo, invitalo con un código (abajo). Desde el menú de cada persona la pasás entre recepción y profesor."
+        descripcion="Cada persona entra con su propio email y contraseña. Así queda registrado quién hizo cada cosa. Para sumar a alguien nuevo, invitalo con un código (abajo). El rol de cada persona lo cambiás en la columna Rol."
         contenidoClassName="px-0 pb-0"
       >
         <Table>
@@ -56,7 +59,31 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>{ROLES[u.rol].label}</TableCell>
+                <TableCell>
+                  {/* El dueño (y uno mismo) no cambian de rol; el resto se cambia acá mismo. */}
+                  {u.rol === "dueno" || u.id === yo ? (
+                    ROLES[u.rol].label
+                  ) : (
+                    <Select
+                      value={u.rol}
+                      onValueChange={async (v) => {
+                        const nuevo = v as "recepcionista" | "profesor"
+                        avisar(await cambiarRolUsuario(u.id, nuevo), `${u.nombre} ahora es ${ROLES[nuevo].label.toLowerCase()}.`)
+                      }}
+                    >
+                      <SelectTrigger className="h-8 w-36" aria-label={`Rol de ${u.nombre}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ROLES_EQUIPO.map((r) => (
+                          <SelectItem key={r} value={r}>
+                            {ROLES[r].label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </TableCell>
                 {variasSedes && (
                   <TableCell>
                     <Select
@@ -93,19 +120,6 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        {u.rol !== "dueno" && (
-                          <>
-                            <DropdownMenuItem
-                              onSelect={async () => {
-                                const nuevo = u.rol === "profesor" ? "recepcionista" : "profesor"
-                                avisar(await cambiarRolUsuario(u.id, nuevo), `${u.nombre} ahora es ${ROLES[nuevo].label.toLowerCase()}.`)
-                              }}
-                            >
-                              Pasar a {u.rol === "profesor" ? "recepción" : "profesor"}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                          </>
-                        )}
                         {u.activo ? (
                           <DropdownMenuItem variant="destructive" onSelect={async () => avisar(await cambiarEstadoUsuario(u.id, false), `${u.nombre} ya no puede ingresar.`)}>
                             Desactivar
