@@ -229,7 +229,7 @@
   from { opacity: 0; transform: scaleY(0.3); }
   to { opacity: 1; transform: none; }
 }
-@keyframes shimmer {
+@keyframes carga-brillo {
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
@@ -309,10 +309,17 @@
   .stagger > :nth-child(10) { animation-delay: 405ms; }
   .stagger > :nth-child(11) { animation-delay: 450ms; }
   .stagger > :nth-child(12) { animation-delay: 495ms; }
-  .shimmer {
-    background-image: linear-gradient(100deg, var(--muted) 30%, var(--secondary) 50%, var(--muted) 70%);
+  /* Esqueletos de carga. No usar "shimmer": shadcn/tailwind.css tiene una utilidad con ese nombre (brillo de texto) que la pisa. */
+  .carga-brillo {
+    /* Con el color del texto en transparencia: se distingue igual sobre el fondo y sobre tarjetas, en claro y oscuro. */
+    background-image: linear-gradient(
+      100deg,
+      color-mix(in oklab, var(--foreground) 8%, transparent) 30%,
+      color-mix(in oklab, var(--foreground) 14%, transparent) 50%,
+      color-mix(in oklab, var(--foreground) 8%, transparent) 70%
+    );
     background-size: 200% 100%;
-    animation: shimmer 1.8s linear infinite;
+    animation: carga-brillo 1.8s linear infinite;
   }
 }
 

@@ -40,10 +40,10 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
   if (t === null)
     return (
       <section className="rounded-2xl border bg-card p-5" aria-busy="true" aria-label="Cargando tu progreso">
-        <div className="shimmer h-5 w-32 rounded" />
+        <div className="carga-brillo h-5 w-32 rounded" />
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="shimmer h-16 rounded-xl" />
-          <div className="shimmer h-16 rounded-xl" />
+          <div className="carga-brillo h-16 rounded-xl" />
+          <div className="carga-brillo h-16 rounded-xl" />
         </div>
       </section>
     )

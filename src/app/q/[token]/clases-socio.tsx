@@ -90,8 +90,8 @@ export function ClasesSocio({
 
       {estado.tipo === "cargando" && (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label="Cargando clases">
-          <div className="shimmer h-20 rounded-2xl" />
-          <div className="shimmer h-20 rounded-2xl" />
+          <div className="carga-brillo h-20 rounded-2xl" />
+          <div className="carga-brillo h-20 rounded-2xl" />
         </div>
       )}
       {estado.tipo === "error" && <p role="alert" className="flex items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium">

@@ -72,7 +72,7 @@ export function PantallaQRVista({ gymNombre, logoUrl }: { gymNombre: string; log
         {qr ? (
           <div key={qr.svg} className="enter-fade [&_svg]:h-auto [&_svg]:w-full" role="img" aria-label="Código QR de ingreso" dangerouslySetInnerHTML={{ __html: qr.svg }} />
         ) : (
-          <div className="shimmer aspect-square w-full rounded-xl" />
+          <div className="carga-brillo aspect-square w-full rounded-xl" />
         )}
         <div className="absolute inset-x-5 bottom-2 h-1.5 overflow-hidden rounded-full bg-black/10" aria-hidden>
           <div className="h-full rounded-full bg-primary transition-[width] duration-1000 ease-linear" style={{ width: `${(restan / 30) * 100}%` }} />

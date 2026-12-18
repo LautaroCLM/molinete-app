@@ -40,7 +40,7 @@ export function MedicionesApp({ acciones }: { acciones: AccionesMediciones }) {
       <p className="mt-0.5 text-sm text-muted-foreground">Tu peso y tu altura: los que cargues vos y los que te tome el gimnasio.</p>
       <div className="mt-4">
         {lista === null ? (
-          <div className="shimmer h-24 rounded-xl" />
+          <div className="carga-brillo h-24 rounded-xl" />
         ) : (
           <Mediciones
             paraSocio

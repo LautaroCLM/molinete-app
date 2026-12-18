@@ -121,8 +121,8 @@ function DetalleDialogo({ nombre, datos, historial, onCerrar }: { nombre: string
 
             {datos === "cargando" || datos === null ? (
               <div aria-busy="true" aria-label="Cargando tu progreso" className="flex flex-col gap-3">
-                <div className="shimmer h-40 rounded-xl" />
-                <div className="shimmer h-24 rounded-xl" />
+                <div className="carga-brillo h-40 rounded-xl" />
+                <div className="carga-brillo h-24 rounded-xl" />
               </div>
             ) : datos === "error" ? (
               <p role="alert" className="text-sm text-bad">

@@ -339,7 +339,7 @@ export function CompartirEntrenamiento({ datos }: { datos: DatosTarjetas }) {
   if (generadas === null)
     return (
       <div className="w-full" aria-busy="true" aria-label="Preparando las tarjetas para compartir">
-        <div className="shimmer mx-auto aspect-[1080/1000] w-[85%] rounded-3xl" />
+        <div className="carga-brillo mx-auto aspect-[1080/1000] w-[85%] rounded-3xl" />
       </div>
     )
   if (generadas.length === 0) return null
