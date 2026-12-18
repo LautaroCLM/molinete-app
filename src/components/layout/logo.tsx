@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils"
 
-const ARCOS = "M148.32 46.5A84 84 0 0 1 210.16 145.46M188.42 186.35A84 84 0 0 1 71.79 190.42M47.25 151.15A84 84 0 0 1 102.04 48.11"
+/** Trazo del símbolo (también lo usa el QR, en `src/lib/qr.ts`). */
+export const ARCOS = "M148.32 46.5A84 84 0 0 1 210.16 145.46M188.42 186.35A84 84 0 0 1 71.79 190.42M47.25 151.15A84 84 0 0 1 102.04 48.11"
 
 /** Símbolo de Molinete: disco de pesas en tres arcos que giran. Color: `--logo-color` (por defecto el primario); en fondos oscuros usar #2fd68f. */
 export function LogoMarca({ className }: { className?: string }) {
