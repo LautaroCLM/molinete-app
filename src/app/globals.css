@@ -277,6 +277,63 @@
   --sidebar-border: color-mix(in oklab, var(--tinte) 7%, #141416);
 }
 
+/* App del socio en modo claro: el tono elegido en su menú (el panel no cambia en claro). */
+:root:not(.dark):has([data-app-socio][data-paleta="naranja"]) {
+  --primary: #ea580c;
+  --primary-foreground: #ffffff;
+  --ring: #ea580c;
+  --brand-from: #f97316;
+  --brand-to: #c2410c;
+  --brand-glow: rgba(234, 88, 12, 0.35);
+  --chart-1: #ea580c;
+  --accent: #ffedd5;
+  --accent-foreground: #9a3412;
+}
+:root:not(.dark):has([data-app-socio][data-paleta="azul"]) {
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --ring: #1d4ed8;
+  --brand-from: #3b82f6;
+  --brand-to: #1e40af;
+  --brand-glow: rgba(29, 78, 216, 0.35);
+  --chart-1: #1d4ed8;
+  --accent: #dbeafe;
+  --accent-foreground: #1e40af;
+}
+:root:not(.dark):has([data-app-socio][data-paleta="violeta"]) {
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --ring: #7c3aed;
+  --brand-from: #8b5cf6;
+  --brand-to: #6d28d9;
+  --brand-glow: rgba(124, 58, 237, 0.35);
+  --chart-1: #7c3aed;
+  --accent: #ede9fe;
+  --accent-foreground: #5b21b6;
+}
+:root:not(.dark):has([data-app-socio][data-paleta="amarillo"]) {
+  --primary: #b45309;
+  --primary-foreground: #ffffff;
+  --ring: #b45309;
+  --brand-from: #d97706;
+  --brand-to: #92400e;
+  --brand-glow: rgba(180, 83, 9, 0.35);
+  --chart-1: #b45309;
+  --accent: #fef3c7;
+  --accent-foreground: #92400e;
+}
+:root:not(.dark):has([data-app-socio][data-paleta="rojo"]) {
+  --primary: #be123c;
+  --primary-foreground: #ffffff;
+  --ring: #be123c;
+  --brand-from: #e11d48;
+  --brand-to: #9f1239;
+  --brand-glow: rgba(190, 18, 60, 0.35);
+  --chart-1: #be123c;
+  --accent: #ffe4e6;
+  --accent-foreground: #9f1239;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

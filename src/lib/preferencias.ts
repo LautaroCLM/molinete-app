@@ -48,3 +48,12 @@ export type Paleta = (typeof PALETAS)[number]["valor"]
 export function paletaValida(valor: string | undefined): Paleta {
   return PALETAS.find((p) => p.valor === valor)?.valor ?? "verde"
 }
+
+/** Paleta que elige el socio en su app (menú ☰). "gimnasio" = el color que configuró el gimnasio. */
+export const COOKIE_PALETA_SOCIO = "paleta-socio"
+
+export type PaletaSocio = Paleta | "gimnasio"
+
+export function paletaSocioValida(valor: string | undefined): PaletaSocio {
+  return valor === "gimnasio" || !valor ? "gimnasio" : paletaValida(valor)
+}

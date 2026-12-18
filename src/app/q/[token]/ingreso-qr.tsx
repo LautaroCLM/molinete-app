@@ -18,6 +18,8 @@ import { DetalleEjercicioProvider } from "./detalle-ejercicio"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
 import { AvisosPush } from "./avisos-push"
 import { RegistroSocio } from "./registro-socio"
+import { MenuSocio } from "./menu-socio"
+import type { PaletaSocio } from "@/lib/preferencias"
 import {
   abrirPerfil,
   crearPin,
@@ -106,6 +108,7 @@ export function IngresoQR({
   codigo,
   mpConectado,
   marca,
+  paletaInicial,
 }: {
   token: string
   gymId: string
@@ -116,8 +119,11 @@ export function IngresoQR({
   /** El gimnasio cobra con Mercado Pago: el perfil muestra "Pagar mi cuota". */
   mpConectado: boolean
   marca: MarcaGym
+  /** Color elegido por el socio en su menú (cookie); "gimnasio" usa el del gimnasio. */
+  paletaInicial: PaletaSocio
 }) {
   const [vista, setVista] = useState<Vista>({ tipo: "cargando" })
+  const [paleta, setPaleta] = useState<PaletaSocio>(paletaInicial)
   const [pendiente, start] = useTransition()
 
   function mostrar(r: ResultadoQR) {
@@ -260,7 +266,12 @@ export function IngresoQR({
   }, [enPerfil])
 
   return (
-    <main className="flex min-h-svh flex-col bg-background" style={estiloAcento(marca.color) as CSSProperties}>
+    <main
+      className="flex min-h-svh flex-col bg-background"
+      data-app-socio=""
+      data-paleta={paleta === "gimnasio" ? undefined : paleta}
+      style={paleta === "gimnasio" ? (estiloAcento(marca.color) as CSSProperties) : undefined}
+    >
       <header className="flex items-center gap-3 border-b border-sidebar-border bg-sidebar px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 text-white [--logo-hole:var(--sidebar)]">
         {marca.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -271,11 +282,7 @@ export function IngresoQR({
           </span>
         )}
         <span className="truncate font-display text-lg font-semibold tracking-wide uppercase">{gymNombre}</span>
-        {modoApp && (
-          <Link href="/q/inicio?elegir=1" className="ml-auto shrink-0 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/70 transition-colors duration-150 hover:text-white focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-            Cambiar de gimnasio
-          </Link>
-        )}
+        <MenuSocio modoApp={modoApp} paleta={paleta} onPaleta={setPaleta} colorGimnasio={marca.color} />
       </header>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">

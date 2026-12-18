@@ -1,4 +1,6 @@
 import { cache } from "react"
+import { cookies } from "next/headers"
+import { COOKIE_PALETA_SOCIO, paletaSocioValida } from "@/lib/preferencias"
 import type { Metadata, Viewport } from "next"
 import { supabaseServer } from "@/lib/supabase/server"
 import Link from "next/link"
@@ -74,6 +76,7 @@ export default async function IngresoQRPage({
         codigo={typeof c === "string" ? c : null}
         mpConectado={mpConectado}
         marca={{ logoUrl: gym.logo_url, color: gym.color_acento, bienvenida: gym.msg_bienvenida }}
+        paletaInicial={paletaSocioValida((await cookies()).get(COOKIE_PALETA_SOCIO)?.value)}
       />
     </>
   )
