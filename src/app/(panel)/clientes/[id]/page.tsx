@@ -6,6 +6,7 @@ import { PinSocio } from "@/features/socios/pin-socio"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { ContactoEmergencia } from "@/features/socios/contacto-emergencia"
 import { ArrowLeft, Banknote, DoorOpen, Pencil, Phone, Mail, CalendarDays, IdCard, StickyNote, Cake } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -116,6 +117,8 @@ export default async function SocioPage({
               <CongelarCuota socioId={socio.id} nombre={socio.nombre} vencimiento={socio.vencimiento} actual={congelada} historial={congelamientos} />
             )}
           </section>
+
+          {!borrado && <ContactoEmergencia socioId={socio.id} nombre={socio.emergenciaNombre ?? ""} telefono={socio.emergenciaTelefono ?? ""} />}
 
           <Panel titulo="Datos">
             <dl className="flex flex-col gap-3 text-sm">

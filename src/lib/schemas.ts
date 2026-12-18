@@ -12,6 +12,21 @@ const medio = z.enum(["efectivo", "transferencia", "mercado_pago", "tarjeta"], {
 })
 const monto = z.coerce.number({ error: "Ingresá un monto." }).positive("El monto tiene que ser mayor a cero.")
 
+/** Contacto de emergencia: opcional, pero si se carga, completo (nombre y teléfono). */
+const contactoEmergencia = {
+  emergenciaNombre: z.string().trim().max(60, "Hasta 60 caracteres.").optional().default(""),
+  emergenciaTelefono: z
+    .string()
+    .transform((v) => v.replace(/[^\d+]/g, ""))
+    .refine((v) => !v || (v.replace(/\D/g, "").length >= 8 && v.replace(/\D/g, "").length <= 15), "Revisá el teléfono: con código de área, sin el 0 ni el 15.")
+    .optional()
+    .default(""),
+}
+function emergenciaCompleta(d: { emergenciaNombre: string; emergenciaTelefono: string }, ctx: z.RefinementCtx) {
+  if (d.emergenciaTelefono && d.emergenciaNombre.length < 2) ctx.addIssue({ code: "custom", path: ["emergenciaNombre"], message: "Escribí a quién llamar (por ejemplo, Laura, madre)." })
+  if (d.emergenciaNombre && !d.emergenciaTelefono) ctx.addIssue({ code: "custom", path: ["emergenciaTelefono"], message: "Falta el teléfono de emergencia." })
+}
+
 export const socioSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresá el nombre."),
   apellido: z.string().trim().min(2, "Ingresá el apellido."),
@@ -30,7 +45,9 @@ export const socioSchema = z.object({
     .optional()
     .default("")
     .refine((v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= "1900-01-01" && v <= new Date().toISOString().slice(0, 10)), "Revisá la fecha de nacimiento."),
+  ...contactoEmergencia,
 })
+  .superRefine(emergenciaCompleta)
 export type SocioInput = z.input<typeof socioSchema>
 
 /** Horario semanal de una clase con cupo. */
@@ -72,6 +89,8 @@ export const importacionSchema = z
       fechaAlta: fechaIso,
       vencimiento: fechaIso,
       fechaNacimiento: fechaIso.optional().default(null),
+      emergenciaNombre: z.string().max(60).optional().default(""),
+      emergenciaTelefono: z.string().max(20).optional().default(""),
       planId: z.string().uuid().nullable(),
     }),
   )

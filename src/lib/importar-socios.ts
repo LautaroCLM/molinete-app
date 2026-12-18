@@ -14,6 +14,8 @@ const ENCABEZADOS = {
   fechaAlta: ["alta", "fecha de alta", "ingreso", "fecha de ingreso", "inscripcion", "fecha de inscripcion"],
   fechaNacimiento: ["fecha de nacimiento", "nacimiento", "fecha nacimiento", "fecha nac", "f nac", "f de nac", "cumpleanos", "cumple"],
   observaciones: ["observaciones", "obs", "notas", "nota", "comentarios"],
+  emergenciaNombre: ["contacto de emergencia", "contacto emergencia", "emergencia", "en caso de emergencia", "nombre de emergencia", "persona de contacto"],
+  emergenciaTelefono: ["telefono de emergencia", "telefono emergencia", "tel emergencia", "tel de emergencia", "celular de emergencia", "cel emergencia"],
 } as const
 export type Campo = keyof typeof ENCABEZADOS
 
@@ -33,6 +35,8 @@ export interface FilaImportada {
   fechaAlta: string | null
   vencimiento: string | null
   fechaNacimiento: string | null
+  emergenciaNombre: string
+  emergenciaTelefono: string
   planTexto: string
   planId: string | null
   estado: "ok" | "existe" | "repetido" | "error"
@@ -251,6 +255,8 @@ export async function analizarArchivo(
       fechaAlta: alta === "invalida" ? null : alta,
       vencimiento: venc === "invalida" ? null : venc,
       fechaNacimiento: nac === "invalida" ? null : nac,
+      emergenciaNombre: txt(col(f, "emergenciaNombre")).replace(/\s+/g, " ").slice(0, 60),
+      emergenciaTelefono: txt(col(f, "emergenciaTelefono")).replace(/[^\d+]/g, "").slice(0, 20),
       planTexto,
       planId,
     }

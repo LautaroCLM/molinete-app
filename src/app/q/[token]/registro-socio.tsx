@@ -14,6 +14,8 @@ export interface DatosRegistro {
   email: string
   pin: string
   aceptaPrivacidad: boolean
+  emergenciaNombre: string
+  emergenciaTelefono: string
 }
 
 /** Socio nuevo: se registra desde el QR con sus datos y elige su PIN. Queda sin plan hasta que pase por recepción. */
@@ -47,9 +49,24 @@ export function RegistroSocio({
         const pin = valor("pin")
         if (!/^\d{4}$/.test(pin)) return setErrorLocal("El PIN son 4 números.")
         if (pin !== valor("pin2")) return setErrorLocal("Los dos PIN no coinciden.")
+        const emNombre = valor("emergenciaNombre").trim()
+        const emTel = valor("emergenciaTelefono").trim()
+        const emDigitos = emTel.replace(/\D/g, "").length
+        if ((emNombre || emTel) && emNombre.length < 2) return setErrorLocal("Contacto de emergencia: escribí a quién llamar (por ejemplo, Laura, madre).")
+        if ((emNombre || emTel) && (emDigitos < 8 || emDigitos > 15)) return setErrorLocal("Contacto de emergencia: revisá el celular (con código de área, sin 0 ni 15).")
         if (!acepta) return setErrorLocal("Para registrarte tenés que aceptar la política de privacidad.")
         setErrorLocal(null)
-        onEnviar({ nombre: valor("nombre"), apellido: valor("apellido"), dni: valor("dni"), telefono: valor("telefono"), email: valor("email"), pin, aceptaPrivacidad: acepta })
+        onEnviar({
+          nombre: valor("nombre"),
+          apellido: valor("apellido"),
+          dni: valor("dni"),
+          telefono: valor("telefono"),
+          email: valor("email"),
+          pin,
+          aceptaPrivacidad: acepta,
+          emergenciaNombre: emNombre,
+          emergenciaTelefono: emTel,
+        })
       }}
     >
       <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight">Registrate</h1>
@@ -72,7 +89,18 @@ export function RegistroSocio({
       <Campo id="email" etiqueta="Email" className="mt-3">
         <Input id="email" name="email" type="email" autoComplete="email" required maxLength={120} className="h-12" />
       </Campo>
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <fieldset className="mt-5 rounded-xl border p-3.5">
+        <legend className="px-1 text-sm font-semibold">Contacto de emergencia</legend>
+        <p className="-mt-0.5 text-xs text-muted-foreground">Recomendado: a quién llamamos si te pasa algo entrenando.</p>
+        <Campo id="emergenciaNombre" etiqueta="Nombre y vínculo" className="mt-3">
+          <Input id="emergenciaNombre" name="emergenciaNombre" autoComplete="off" placeholder="Laura, madre" maxLength={60} className="h-12" />
+        </Campo>
+        <Campo id="emergenciaTelefono" etiqueta="Su celular" ayuda="Con código de área, sin 0 ni 15." className="mt-3">
+          <Input id="emergenciaTelefono" name="emergenciaTelefono" type="tel" inputMode="tel" autoComplete="off" placeholder="1123456789" maxLength={20} aria-describedby="emergenciaTelefono-ayuda" className="h-12 tabular-nums" />
+        </Campo>
+      </fieldset>
+
+      <div className="mt-5 grid grid-cols-2 gap-3">
         <Campo id="pin" etiqueta="Elegí un PIN" ayuda="4 números, para abrir tu perfil.">
           <Input id="pin" name="pin" aria-describedby="pin-ayuda" type="password" inputMode="numeric" autoComplete="new-password" required pattern="\d{4}" maxLength={4} className="h-12 text-center text-xl tracking-[0.5em] tabular-nums" />
         </Campo>

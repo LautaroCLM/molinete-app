@@ -43,6 +43,8 @@ export async function guardarSocio(datos: unknown, id?: string): Promise<Resulta
     observaciones: r.data.observaciones,
     descuento_id: r.data.descuentoId,
     fecha_nacimiento: r.data.fechaNacimiento || null,
+    emergencia_nombre: r.data.emergenciaNombre,
+    emergencia_telefono: r.data.emergenciaTelefono,
   }
   const res = id
     ? await sb.from("socios").update(fila).eq("id", id).select("id").single()
@@ -100,6 +102,8 @@ export async function confirmarImportacion(datos: unknown, planPorDefecto: strin
       fecha_alta: f.fechaAlta,
       vencimiento: f.vencimiento,
       fecha_nacimiento: f.fechaNacimiento,
+      emergencia_nombre: f.emergenciaNombre,
+      emergencia_telefono: f.emergenciaTelefono,
       plan_id: f.planId ?? planPorDefecto,
     }))
     const { data, error } = await sb.rpc("importar_socios", { p_filas: filas })

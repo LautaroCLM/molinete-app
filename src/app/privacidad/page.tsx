@@ -30,6 +30,10 @@ export default function PrivacidadPage() {
       <Seccion titulo="Qué datos guardamos">
         <ul className="list-disc pl-5">
           <li>Datos de identificación y contacto: nombre, apellido, DNI, teléfono y email (los que cargue el gimnasio).</li>
+          <li>
+            Contacto de emergencia (opcional): nombre, vínculo y teléfono de la persona que nos indiques, para llamarla solo si te pasa algo en el gimnasio. Antes
+            de cargarlo, avisale a esa persona. Se borra junto con tus datos.
+          </li>
           <li>Datos de la membresía: plan, pagos (fecha, monto y medio) y vencimientos.</li>
           <li>Asistencias: fecha y hora en que registrás tu ingreso.</li>
           <li>Si usás la app del socio: los entrenamientos y rutinas que cargues, y un código que identifica a tu celular. Tu PIN se guarda cifrado.</li>

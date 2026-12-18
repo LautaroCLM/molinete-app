@@ -43,6 +43,7 @@ const MENSAJES: Record<string, string> = {
   NO_ENCONTRADO: "No encontramos ese DNI. Revisalo o, si es tu primera vez, registrate.",
   YA_REGISTRADO: "Ese DNI ya está registrado en el gimnasio. Volvé e ingresá con tu DNI.",
   DATOS_INVALIDOS: "Completá tu nombre y tu apellido.",
+  EMERGENCIA_INVALIDA: "Revisá el contacto de emergencia: nombre y celular con código de área (o dejalo vacío).",
   TELEFONO_INVALIDO: "Revisá el celular: con código de área, sin el 0 ni el 15 (por ejemplo 1123456789).",
   EMAIL_INVALIDO: "El email no parece válido.",
   DEMASIADAS_ALTAS: "Ya se hicieron varios registros desde este celular. Pedí ayuda en recepción.",
@@ -165,7 +166,17 @@ export async function ingresarConDni(token: string, dni: string, codigo?: string
 /** Socio nuevo: se registra desde el QR (queda sin plan hasta que recepción le cobre) y registra su ingreso. */
 export async function registrarSocioQR(
   token: string,
-  datos: { nombre: string; apellido: string; dni: string; telefono: string; email: string; pin: string; aceptaPrivacidad: boolean },
+  datos: {
+    nombre: string
+    apellido: string
+    dni: string
+    telefono: string
+    email: string
+    pin: string
+    aceptaPrivacidad: boolean
+    emergenciaNombre?: string
+    emergenciaTelefono?: string
+  },
   codigo?: string | null,
 ): Promise<ResultadoQR> {
   const dni = datos.dni.replace(/\D/g, "")
@@ -183,6 +194,8 @@ export async function registrarSocioQR(
     p_pin: datos.pin,
     p_codigo: codigoQR(codigo),
     p_origen: await origenDelPedido(),
+    p_emergencia_nombre: datos.emergenciaNombre ?? "",
+    p_emergencia_telefono: datos.emergenciaTelefono ?? "",
   })
   if (error) return traducir(null)
   revalidatePath("/", "layout")

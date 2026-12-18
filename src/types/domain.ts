@@ -96,6 +96,9 @@ export interface Socio {
   fechaNacimiento?: string | null
   /** Se registró solo desde el QR (todavía puede no tener plan). */
   altaQr?: boolean
+  /** Contacto de emergencia (opcional): nombre y vínculo, y teléfono. Vacíos si no lo dejó. */
+  emergenciaNombre?: string
+  emergenciaTelefono?: string
 }
 
 /** Descuento o promoción que define el dueño y recepción aplica al cobrar. */

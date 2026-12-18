@@ -35,6 +35,8 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
     observaciones: socio?.observaciones ?? "",
     descuentoId: socio?.descuentoId ?? null,
     fechaNacimiento: socio?.fechaNacimiento ?? "",
+    emergenciaNombre: socio?.emergenciaNombre ?? "",
+    emergenciaTelefono: socio?.emergenciaTelefono ?? "",
   })
   const set = (k: keyof SocioInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDatos((d) => ({ ...d, [k]: e.target.value }))
@@ -90,6 +92,16 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
             </Field>
             <Field label="Observaciones" htmlFor="obs" className="sm:col-span-2" hint="Lesiones, apto médico, preferencias. Lo ve todo el equipo.">
               <Textarea id="obs" rows={3} value={datos.observaciones} onChange={set("observaciones")} />
+            </Field>
+          </div>
+        </Panel>
+        <Panel titulo="Contacto de emergencia" descripcion="Opcional. A quién llamar si le pasa algo en el gimnasio.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Nombre y vínculo" htmlFor="emergenciaNombre" error={errores.emergenciaNombre}>
+              <Input id="emergenciaNombre" value={datos.emergenciaNombre} onChange={set("emergenciaNombre")} placeholder="Laura, madre" maxLength={60} autoComplete="off" />
+            </Field>
+            <Field label="Teléfono" htmlFor="emergenciaTelefono" error={errores.emergenciaTelefono} hint="Con código de área.">
+              <Input id="emergenciaTelefono" type="tel" value={datos.emergenciaTelefono} onChange={set("emergenciaTelefono")} placeholder="11 5555-1234" autoComplete="off" />
             </Field>
           </div>
         </Panel>
