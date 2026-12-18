@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { ChevronUp, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { RutinaPerfil } from "@/lib/actions/qr"
-import { descartarEntreno, duracionCorta, entrenoEnCurso } from "./entrenamiento"
+import { descartarEntreno, duracionCorta, entrenoEnCurso, RUTINA_LIBRE_ID, rutinaLibre } from "./entrenamiento"
 
 /**
  * Isla flotante con el entrenamiento minimizado: tiempo, ejercicio en curso, retomarlo o descartarlo.
@@ -31,7 +31,7 @@ export function IslaEntrenamiento({
     return () => clearInterval(id)
   }, [enCurso])
 
-  const rutina = enCurso ? rutinas.find((r) => r.id === enCurso.rutinaId) : undefined
+  const rutina = enCurso ? (enCurso.rutinaId === RUTINA_LIBRE_ID ? rutinaLibre() : rutinas.find((r) => r.id === enCurso.rutinaId)) : undefined
   const diaIdx = rutina && enCurso ? rutina.dias.findIndex((d) => d.nombre === enCurso.diaNombre) : -1
   if (!enCurso || !rutina || diaIdx < 0) return null
 

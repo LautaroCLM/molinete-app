@@ -19,6 +19,7 @@ import { MiProgreso } from "./mi-progreso"
 import { MedicionesApp, type AccionesMediciones } from "./mediciones-app"
 import { ProductosSocio } from "./productos-socio"
 import { ClasesSocio } from "./clases-socio"
+import { rutinaLibre } from "./entrenamiento"
 import { cn } from "@/lib/utils"
 import { ejercicioPorNombre } from "@/lib/catalogo-ejercicios"
 import { Miniatura } from "@/components/shared/selector-ejercicio"
@@ -577,6 +578,11 @@ function SeccionRutinas({
 
   return (
     <section aria-labelledby="titulo-rutinas" className="flex flex-col gap-4">
+      {onEmpezar && (
+        <Button type="button" size="lg" className="h-14 w-full rounded-2xl text-base" onClick={() => onEmpezar(rutinaLibre(), 0)} disabled={pendiente}>
+          <Plus className="size-5" /> Empezar entrenamiento vacío
+        </Button>
+      )}
       <h2 id="titulo-rutinas" className="text-xl font-semibold">
         Rutinas
       </h2>

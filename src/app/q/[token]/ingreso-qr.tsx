@@ -65,7 +65,7 @@ type Vista =
   | { tipo: "listo"; r: Listo }
   | { tipo: "pin"; dispositivo: string; r: Listo | null; modo: "crear" | "entrar"; error?: string; bloqueado: boolean; intento?: number }
   | { tipo: "perfil"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string }
-  | { tipo: "entrenando"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string; rutina: RutinaPerfil; diaIdx: number; historial: Historial }
+  | { tipo: "entrenando"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string; rutina: RutinaPerfil; diaIdx: number; historial: Historial; biblioteca: EjercicioBibliotecaSocio[] }
   | { tipo: "editando"; dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string; rutina: RutinaPerfil | null; biblioteca: EjercicioBibliotecaSocio[] }
   | { tipo: "sin-dispositivo" }
   | { tipo: "error"; mensaje: string }
@@ -213,9 +213,10 @@ export function IngresoQR({
 
   function empezarEntrenamiento(v: Extract<Vista, { tipo: "perfil" }>, rutina: RutinaPerfil, diaIdx: number) {
     start(async () => {
-      const h = await cargarHistorial(token, v.dispositivo, v.pin)
+      // La biblioteca del gimnasio (con videos) alimenta "Agregar ejercicio" durante el entrenamiento.
+      const [h, b] = await Promise.all([cargarHistorial(token, v.dispositivo, v.pin), cargarBiblioteca(token, v.dispositivo, v.pin)])
       if (!h.ok) return h.codigo === "DISPOSITIVO_DESCONOCIDO" ? sesionPerdida() : void toast.error(h.mensaje)
-      setVista({ tipo: "entrenando", dispositivo: v.dispositivo, r: v.r, perfil: v.perfil, pin: v.pin, rutina, diaIdx, historial: h.historial })
+      setVista({ tipo: "entrenando", dispositivo: v.dispositivo, r: v.r, perfil: v.perfil, pin: v.pin, rutina, diaIdx, historial: h.historial, biblioteca: b.ok ? b.ejercicios : [] })
     })
   }
 
@@ -462,6 +463,7 @@ export function IngresoQR({
               diaIdx={vista.diaIdx}
               historial={vista.historial}
               bibliotecaMusculos={vista.perfil.bibliotecaMusculos}
+              biblioteca={vista.biblioteca}
               onGuardar={(datos) => guardarEntrenamiento(token, vista.dispositivo, vista.pin, datos)}
               onSalir={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
               onMinimizar={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}

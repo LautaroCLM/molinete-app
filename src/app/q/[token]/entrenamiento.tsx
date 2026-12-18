@@ -4,10 +4,10 @@ import { NombreEjercicio } from "./detalle-ejercicio"
 import { CompartirEntrenamiento, type DatosTarjetas } from "./tarjetas-compartir"
 import { BotonVideo } from "@/components/shared/video-tecnica"
 import { useEffect, useRef, useState, useTransition } from "react"
-import { AlarmClock, ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardList, Dumbbell, MapPin, EllipsisVertical, Minus, NotebookPen, Plus, Timer, Trophy } from "lucide-react"
+import { AlarmClock, ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardList, Dumbbell, MapPin, EllipsisVertical, Minus, NotebookPen, Plus, Timer, Trash2, Trophy } from "lucide-react"
 import { FiguraMini, FiguraMusculos } from "@/components/shared/figura-musculos"
 import { BotonFigura } from "@/components/shared/figura-preferida"
-import { Miniatura } from "@/components/shared/selector-ejercicio"
+import { Miniatura, SelectorEjercicio, type EjercicioElegido } from "@/components/shared/selector-ejercicio"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ejercicioPorNombre } from "@/lib/catalogo-ejercicios"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { aNumero, cantidadSeries, e1rm, reloj, repsSugeridas, segundosDescanso } from "@/lib/entrenamiento"
 import { fechaCorta, hora, num } from "@/lib/format"
-import type { DatosEntrenamiento, Historial, ResultadoGuardado, RutinaPerfil } from "@/lib/actions/qr"
+import type { DatosEntrenamiento, EjercicioBibliotecaSocio, Historial, ResultadoGuardado, RutinaPerfil } from "@/lib/actions/qr"
 import { cn } from "@/lib/utils"
 
 interface SerieForm {
@@ -92,6 +92,32 @@ export function descartarEntreno(gymId: string, socioId: string) {
   guardarBorrador(gymId, socioId, null)
 }
 
+/** Entrenamiento vacío: arranca sin ejercicios y el socio los va agregando. No es una rutina guardada. */
+export const RUTINA_LIBRE_ID = "libre"
+export function rutinaLibre(): RutinaPerfil {
+  const nombre = "Entrenamiento libre"
+  return { id: RUTINA_LIBRE_ID, nombre, descripcion: "", propia: false, del_gimnasio: false, hoy: 0, dias: [{ nombre, ejercicios: [] }] }
+}
+
+/** Un ejercicio agregado durante el entrenamiento: series de la última vez (o una sola vacía). */
+function ejercicioNuevo(nombre: string, video: string, historial: Historial): EjercicioForm {
+  const h = historial[nombre.trim().toLowerCase()]
+  const cantidad = Math.max(h?.series.length ?? 0, 1)
+  return {
+    nombre,
+    planSeries: "",
+    planReps: "",
+    planDescanso: "",
+    nota: "",
+    video,
+    descanso: segundosDescanso(""),
+    series: Array.from({ length: cantidad }, (_, i) => {
+      const base = h?.series[i] ?? h?.series[h.series.length - 1]
+      return { peso: base?.peso != null ? String(base.peso) : "", reps: base?.reps != null ? String(base.reps) : "", hecha: false }
+    }),
+  }
+}
+
 /** Arma las series de cada ejercicio con lo que hizo la última vez (o lo sugerido por la rutina). */
 function armarEjercicios(rutina: RutinaPerfil, diaIdx: number, historial: Historial): EjercicioForm[] {
   return (rutina.dias[diaIdx]?.ejercicios ?? []).map((e) => {
@@ -136,6 +162,7 @@ export function EntrenamientoVista({
   diaIdx,
   historial,
   bibliotecaMusculos,
+  biblioteca = [],
   onGuardar,
   onSalir,
   onMinimizar,
@@ -149,6 +176,8 @@ export function EntrenamientoVista({
   historial: Historial
   /** Músculo de los ejercicios propios del gimnasio, para la figura del cuerpo. */
   bibliotecaMusculos: MusculoPropio[]
+  /** Ejercicios propios del gimnasio (con video), para el selector de "Agregar ejercicio". */
+  biblioteca?: EjercicioBibliotecaSocio[]
   onGuardar: (datos: DatosEntrenamiento) => Promise<ResultadoGuardado>
   onSalir: () => void
   /** Vuelve al perfil con el entrenamiento en curso (queda la isla flotante para retomarlo). */
@@ -166,6 +195,8 @@ export function EntrenamientoVista({
   })
   const [ejercicios, setEjercicios] = useState<EjercicioForm[]>(inicial.ejercicios)
   const [verMusculos, setVerMusculos] = useState(false)
+  // El entrenamiento vacío abre el selector de entrada: no hay nada que hacer hasta elegir un ejercicio.
+  const [selector, setSelector] = useState(() => inicial.ejercicios.length === 0)
   const [notasAbiertas, setNotasAbiertas] = useState<number[]>([])
   const [error, setError] = useState<string>()
   const [confirmaSalir, setConfirmaSalir] = useState(false)
@@ -241,6 +272,14 @@ export function EntrenamientoVista({
       }),
     )
   }
+  function agregarEjercicios(elegidos: EjercicioElegido[]) {
+    setEjercicios((es) => [...es, ...elegidos.map((el) => ejercicioNuevo(el.nombre, el.video, historial))].slice(0, 30))
+    setSelector(false)
+  }
+  function quitarEjercicio(ei: number) {
+    setEjercicios((es) => es.filter((_, i) => i !== ei))
+    setNotasAbiertas((n) => n.filter((x) => x !== ei).map((x) => (x > ei ? x - 1 : x)))
+  }
   function quitarSerie(ei: number) {
     setEjercicios((es) => es.map((e, i) => (i === ei && e.series.length > 1 ? { ...e, series: e.series.slice(0, -1) } : e)))
   }
@@ -275,7 +314,7 @@ export function EntrenamientoVista({
     start(async () => {
       const r = await onGuardar({
         clienteId: inicial.clienteId,
-        rutinaId: rutina.id,
+        rutinaId: rutina.id === RUTINA_LIBRE_ID ? null : rutina.id,
         rutinaNombre: rutina.nombre,
         diaNombre: dia.nombre,
         iniciadoEn: new Date(inicial.inicio).toISOString(),
@@ -503,6 +542,9 @@ export function EntrenamientoVista({
                   <DropdownMenuItem disabled={e.series.length <= 1} onSelect={() => quitarSerie(ei)}>
                     <Minus /> Quitar la última serie
                   </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => quitarEjercicio(ei)}>
+                    <Trash2 /> Quitar ejercicio
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -606,6 +648,17 @@ export function EntrenamientoVista({
           </section>
         )
       })}
+
+      {ejercicios.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-5 py-10 text-center">
+          <Dumbbell className="size-10 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+          <p className="text-muted-foreground">Agregá el primer ejercicio y empezá a cargar tus series.</p>
+        </div>
+      )}
+      <Button type="button" size="lg" variant={ejercicios.length === 0 ? "default" : "outline"} className="h-12 w-full rounded-xl text-base" onClick={() => setSelector(true)} disabled={ejercicios.length >= 30}>
+        <Plus /> Agregar ejercicio
+      </Button>
+      {selector && <SelectorEjercicio biblioteca={biblioteca} onAgregar={agregarEjercicios} onCerrar={() => setSelector(false)} />}
 
       {confirmaSalir ? (
         <div role="alert" className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-bad/30 bg-bad-soft px-3 py-2.5 text-sm">
