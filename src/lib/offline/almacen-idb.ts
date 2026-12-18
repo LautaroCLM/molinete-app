@@ -65,6 +65,11 @@ export async function guardarCopia<T>(clave: string, valor: T): Promise<void> {
   await operar("readwrite", (t) => t.put(valor, clave), COPIAS)
 }
 
+/** Borra las copias cuya clave empieza con `prefijo` (p. ej. las de un socio al cerrar su sesión). */
+export async function borrarCopiasConPrefijo(prefijo: string): Promise<void> {
+  await operar("readwrite", (t) => t.delete(IDBKeyRange.bound(prefijo, prefijo + "\uffff")), COPIAS)
+}
+
 /** Borra todas las copias (tienen datos personales). La cola de pendientes no se toca. */
 export async function borrarCopias(): Promise<void> {
   await operar("readwrite", (t) => t.clear(), COPIAS)

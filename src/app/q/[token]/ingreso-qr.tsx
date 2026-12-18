@@ -19,6 +19,19 @@ import { PerfilVista, PinPantalla } from "./perfil-socio"
 import { AvisosPush } from "./avisos-push"
 import { RegistroSocio } from "./registro-socio"
 import { MenuSocio } from "./menu-socio"
+import { EstadoConexionSocio } from "./estado-conexion-socio"
+import {
+  abrirPerfilLocal,
+  ambitoSocio,
+  conConexion,
+  conCopia,
+  fijarSesionSocio,
+  guardarEntrenamientoSocio,
+  guardarPerfilLocal,
+  hayPerfilLocal,
+  olvidarSocioLocal,
+  siHayConexion,
+} from "@/lib/offline/app-socio"
 import type { PaletaSocio } from "@/lib/preferencias"
 import {
   abrirPerfil,
@@ -46,7 +59,6 @@ import {
   guardarRutinaPropia,
   eliminarRutinaPropia,
   type EjercicioBibliotecaSocio,
-  guardarEntrenamiento,
   type Historial,
   type PerfilSocio,
   type RutinaPerfil,
@@ -71,6 +83,8 @@ type Vista =
   | { tipo: "sin-dispositivo" }
   | { tipo: "error"; mensaje: string }
 
+const MSG_SIN_CONEXION_INGRESO = "No hay conexión, así que no se pudo registrar tu ingreso. Avisá en recepción que llegaste."
+const MSG_SIN_CONEXION_APP = "No hay conexión. Para usar la app sin internet, abrí tu perfil una vez con conexión."
 const MSG_BLOQUEADO = "Tu perfil está bloqueado por varios intentos. Probá más tarde o pedí en recepción que restablezcan tu PIN."
 /** Minutos en segundo plano tras los cuales el perfil se vuelve a bloquear con el PIN. */
 const AUTOBLOQUEO_MIN = 5
@@ -126,6 +140,8 @@ export function IngresoQR({
   const [vista, setVista] = useState<Vista>({ tipo: "cargando" })
   const [paleta, setPaleta] = useState<PaletaSocio>(paletaInicial)
   const [pendiente, start] = useTransition()
+  /** Hora de la copia del perfil que se está mostrando (abierto sin conexión); null si vino del servidor. */
+  const [copiaDe, setCopiaDe] = useState<number | null>(null)
 
   function mostrar(r: ResultadoQR) {
     if (r.ok) {
@@ -146,15 +162,19 @@ export function IngresoQR({
     let vigente = true
     if (modoApp) {
       // App instalada: abre en el PIN/perfil. NO registra asistencia (eso es solo al escanear el QR).
-      const tareaApp = disp ? estadoPerfil(token, disp) : Promise.resolve(null)
-      tareaApp.then((e) => {
+      const tareaApp = disp ? siHayConexion(() => estadoPerfil(token, disp)) : Promise.resolve(undefined)
+      tareaApp.then(async (e) => {
         if (!vigente) return
-        if (!e || !disp) {
-          setVista({ tipo: "sin-dispositivo" })
+        if (!disp || e === undefined) return setVista({ tipo: "sin-dispositivo" })
+        if (!e) {
+          // Sin conexión: el PIN abre la copia del perfil guardada en el celular.
+          const hay = await hayPerfilLocal(gymId, disp)
+          if (vigente) setVista(hay ? { tipo: "pin", dispositivo: disp, r: null, modo: "entrar", bloqueado: false } : { tipo: "error", mensaje: MSG_SIN_CONEXION_APP })
           return
         }
         if (!e.ok) {
           if (e.codigo === "DISPOSITIVO_DESCONOCIDO") {
+            void olvidarSocioLocal(gymId, disp)
             guardar(gymId, null, token, gymNombre)
             setVista({ tipo: "sin-dispositivo" })
           } else setVista({ tipo: "error", mensaje: e.mensaje })
@@ -168,11 +188,13 @@ export function IngresoQR({
         vigente = false
       }
     }
-    const tarea = disp ? ingresarConDispositivo(token, disp, codigo) : Promise.resolve(null)
+    // El ingreso lo valida el servidor: sin conexión no se registra (la recepción sí puede hacerlo sin conexión).
+    const tarea = disp ? siHayConexion(() => ingresarConDispositivo(token, disp, codigo)) : Promise.resolve(undefined)
     tarea.then((r) => {
       if (!vigente) return
-      if (r) mostrar(r)
-      else setVista({ tipo: "dni" })
+      if (r === undefined) setVista({ tipo: "dni" })
+      else if (r) mostrar(r)
+      else setVista({ tipo: "error", mensaje: MSG_SIN_CONEXION_INGRESO })
     })
     return () => {
       vigente = false
@@ -182,22 +204,44 @@ export function IngresoQR({
 
   /** Si el celular ya no está vinculado (p. ej. el gimnasio restableció el PIN), vuelve a pedir el DNI. */
   function sesionPerdida() {
+    void olvidarSocioLocal(gymId, leer(gymId))
     guardar(gymId, null, token, gymNombre)
     setVista(modoApp ? { tipo: "sin-dispositivo" } : { tipo: "dni" })
   }
 
   function verPerfil(r: Listo) {
     start(async () => {
-      const e = await estadoPerfil(token, r.dispositivo)
-      if (!e.ok) return e.codigo === "DISPOSITIVO_DESCONOCIDO" ? sesionPerdida() : setVista({ tipo: "error", mensaje: e.mensaje })
+      const e = await conConexion(() => estadoPerfil(token, r.dispositivo))
+      if (!e.ok) {
+        if (e.codigo === "DISPOSITIVO_DESCONOCIDO") return sesionPerdida()
+        return e.codigo === "SIN_CONEXION" ? void toast.error(e.mensaje) : setVista({ tipo: "error", mensaje: e.mensaje })
+      }
       setVista({ tipo: "pin", dispositivo: r.dispositivo, r, modo: e.tienePin ? "entrar" : "crear", bloqueado: !!e.bloqueadoHasta, error: e.bloqueadoHasta ? MSG_BLOQUEADO : undefined })
     })
   }
 
   function enviarPin(actual: Extract<Vista, { tipo: "pin" }>, pin: string, codigo?: string) {
     start(async () => {
-      const res: ResultadoPerfil = actual.modo === "crear" ? await crearPin(token, actual.dispositivo, pin, codigo ?? "") : await abrirPerfil(token, actual.dispositivo, pin)
-      if (res.ok) return setVista({ tipo: "perfil", dispositivo: actual.dispositivo, r: actual.r, perfil: res.perfil, pin })
+      let res: ResultadoPerfil
+      if (actual.modo === "crear") res = await conConexion(() => crearPin(token, actual.dispositivo, pin, codigo ?? ""))
+      else {
+        const delServidor = await siHayConexion(() => abrirPerfil(token, actual.dispositivo, pin))
+        if (!delServidor) {
+          // Sin conexión: el mismo PIN abre la copia guardada en el celular.
+          const local = await abrirPerfilLocal(gymId, actual.dispositivo, pin)
+          if (local.ok) {
+            setCopiaDe(local.guardado)
+            return setVista({ tipo: "perfil", dispositivo: actual.dispositivo, r: actual.r, perfil: local.perfil, pin })
+          }
+          return setVista({ ...actual, error: local.mensaje, intento: (actual.intento ?? 0) + 1 })
+        }
+        res = delServidor
+      }
+      if (res.ok) {
+        setCopiaDe(null)
+        void guardarPerfilLocal(gymId, actual.dispositivo, pin, res.perfil)
+        return setVista({ tipo: "perfil", dispositivo: actual.dispositivo, r: actual.r, perfil: res.perfil, pin })
+      }
       if (res.codigo === "DISPOSITIVO_DESCONOCIDO") return sesionPerdida()
       setVista({
         tipo: "pin",
@@ -215,40 +259,62 @@ export function IngresoQR({
   function empezarEntrenamiento(v: Extract<Vista, { tipo: "perfil" }>, rutina: RutinaPerfil, diaIdx: number) {
     start(async () => {
       // La biblioteca del gimnasio (con videos) alimenta "Agregar ejercicio" durante el entrenamiento.
-      const [h, b] = await Promise.all([cargarHistorial(token, v.dispositivo, v.pin), cargarBiblioteca(token, v.dispositivo, v.pin)])
-      if (!h.ok) return h.codigo === "DISPOSITIVO_DESCONOCIDO" ? sesionPerdida() : void toast.error(h.mensaje)
-      setVista({ tipo: "entrenando", dispositivo: v.dispositivo, r: v.r, perfil: v.perfil, pin: v.pin, rutina, diaIdx, historial: h.historial, biblioteca: b.ok ? b.ejercicios : [] })
+      // Sin conexión se usa lo último guardado; si nunca se cargó, se entrena igual sin "la última vez".
+      const [h, b] = await Promise.all([
+        conCopia(gymId, "historial", () => cargarHistorial(token, v.dispositivo, v.pin)),
+        conCopia(gymId, "biblioteca", () => cargarBiblioteca(token, v.dispositivo, v.pin)),
+      ])
+      if (!h.ok && h.codigo === "DISPOSITIVO_DESCONOCIDO") return sesionPerdida()
+      if (!h.ok && h.codigo !== "SIN_CONEXION") return void toast.error(h.mensaje)
+      setVista({ tipo: "entrenando", dispositivo: v.dispositivo, r: v.r, perfil: v.perfil, pin: v.pin, rutina, diaIdx, historial: h.ok ? h.historial : {}, biblioteca: b.ok ? b.ejercicios : [] })
     })
   }
 
   /** Abre el armado de una rutina propia (nueva o la que ya tiene), trayendo la biblioteca del gimnasio para sugerir ejercicios. */
   function abrirEditor(v: Extract<Vista, { tipo: "perfil" }>, rutina: RutinaPerfil | null) {
     start(async () => {
-      const b = await cargarBiblioteca(token, v.dispositivo, v.pin)
+      const b = await conCopia(gymId, "biblioteca", () => cargarBiblioteca(token, v.dispositivo, v.pin))
       if (!b.ok && b.codigo === "DISPOSITIVO_DESCONOCIDO") return sesionPerdida()
       setVista({ tipo: "editando", dispositivo: v.dispositivo, r: v.r, perfil: v.perfil, pin: v.pin, rutina, biblioteca: b.ok ? b.ejercicios : [] })
     })
   }
 
   /** Vuelve al perfil trayendo los datos de nuevo (para que se vea lo que cambió). */
+  /** Sin conexión (o si falla) queda el que se estaba mostrando; con conexión se actualiza también la copia. */
   async function recargarPerfil(v: { dispositivo: string; r: Listo | null; perfil: PerfilSocio; pin: string }) {
-    const res = await abrirPerfil(token, v.dispositivo, v.pin)
-    setVista({ tipo: "perfil", dispositivo: v.dispositivo, r: v.r, perfil: res.ok ? res.perfil : v.perfil, pin: v.pin })
+    const res = await siHayConexion(() => abrirPerfil(token, v.dispositivo, v.pin))
+    if (res?.ok) {
+      setCopiaDe(null)
+      void guardarPerfilLocal(gymId, v.dispositivo, v.pin, res.perfil)
+    }
+    setVista({ tipo: "perfil", dispositivo: v.dispositivo, r: v.r, perfil: res?.ok ? res.perfil : v.perfil, pin: v.pin })
   }
 
   /** Vuelve al perfil, trayendo de nuevo los datos para que se vea el entrenamiento recién guardado. */
   function volverAlPerfil(v: Extract<Vista, { tipo: "entrenando" }>) {
-    start(async () => {
-      const res = await abrirPerfil(token, v.dispositivo, v.pin)
-      setVista({ tipo: "perfil", dispositivo: v.dispositivo, r: v.r, perfil: res.ok ? res.perfil : v.perfil, pin: v.pin })
-    })
+    start(() => recargarPerfil(v))
   }
 
   function noSoyYo() {
     const disp = leer(gymId)
+    void olvidarSocioLocal(gymId, disp)
     guardar(gymId, null, token, gymNombre)
-    if (disp) void desvincularDispositivo(disp)
+    if (disp) void desvincularDispositivo(disp).catch(() => {})
     setVista(modoApp ? { tipo: "sin-dispositivo" } : { tipo: "dni" })
+  }
+
+  // Perfil abierto (con su PIN en memoria): con él se envían los entrenamientos guardados sin conexión.
+  const sesion = vista.tipo === "perfil" || vista.tipo === "entrenando" || vista.tipo === "editando" ? vista : null
+  const sesionDisp = sesion?.dispositivo ?? null
+  const sesionPin = sesion?.pin ?? null
+  useEffect(() => {
+    fijarSesionSocio(sesionDisp && sesionPin ? { token, gymId, dispositivo: sesionDisp, pin: sesionPin } : null)
+    return () => fijarSesionSocio(null)
+  }, [token, gymId, sesionDisp, sesionPin])
+
+  /** Volvió la conexión o se enviaron pendientes: si se ve el perfil, se trae al día. */
+  function alActualizar() {
+    if (vista.tipo === "perfil") start(() => recargarPerfil(vista))
   }
 
   // Si la app queda en segundo plano un rato, el perfil vuelve a pedir el PIN.
@@ -297,6 +363,7 @@ export function IngresoQR({
       </header>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
+        <EstadoConexionSocio ambito={sesionDisp ? ambitoSocio(gymId, sesionDisp) : null} copiaDe={copiaDe} onActualizar={alActualizar} />
         {vista.tipo === "cargando" && (
           <div className="enter-fade flex flex-1 items-center justify-center text-muted-foreground" role="status">
             <span className="animate-pulse">{modoApp ? "Abriendo tu perfil…" : "Registrando tu ingreso…"}</span>
@@ -311,7 +378,11 @@ export function IngresoQR({
               e.preventDefault()
               const dni = String(new FormData(e.currentTarget).get("dni") ?? "")
               setVista({ tipo: "dni", dni })
-              start(async () => mostrar(await ingresarConDni(token, dni, codigo)))
+              start(async () => {
+                const r = await conConexion(() => ingresarConDni(token, dni, codigo))
+                if (!r.ok && r.codigo === "SIN_CONEXION") setVista({ tipo: "dni", dni, error: MSG_SIN_CONEXION_INGRESO })
+                else mostrar(r)
+              })
             }}
           >
             <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight">Registrá tu ingreso</h1>
@@ -367,7 +438,7 @@ export function IngresoQR({
             onVolver={() => setVista({ tipo: "dni", dni: vista.dni })}
             onEnviar={(datos) =>
               start(async () => {
-                const r = await registrarSocioQR(token, datos, codigo)
+                const r = await conConexion(() => registrarSocioQR(token, datos, codigo))
                 if (r.ok) mostrar(r)
                 else if (["QR_INVALIDO", "QR_INACTIVO", "QR_VENCIDO"].includes(r.codigo)) setVista({ tipo: "error", mensaje: r.mensaje })
                 else setVista({ tipo: "registro", dni: datos.dni, error: r.mensaje })
@@ -391,7 +462,10 @@ export function IngresoQR({
         )}
 
         {vista.tipo === "perfil" && (
-          <DetalleEjercicioProvider onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)} onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}>
+          <DetalleEjercicioProvider
+            onProgreso={() => conCopia(gymId, "progreso", () => cargarProgreso(token, vista.dispositivo, vista.pin))}
+            onRecords={() => conCopia(gymId, "records", () => cargarRecords(token, vista.dispositivo, vista.pin))}
+          >
             <PerfilVista
               perfil={vista.perfil}
               bienvenida={marca.bienvenida}
@@ -402,33 +476,33 @@ export function IngresoQR({
                   : setVista({ tipo: "pin", dispositivo: vista.dispositivo, r: null, modo: "entrar", bloqueado: false })
               }
               onEmpezar={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)}
-              onProgresoMensual={() => cargarProgresoMensual(token, vista.dispositivo, vista.pin)}
-              onMiProgreso={() => cargarMiProgreso(token, vista.dispositivo, vista.pin)}
+              onProgresoMensual={() => conCopia(gymId, "progreso-mensual", () => cargarProgresoMensual(token, vista.dispositivo, vista.pin))}
+              onMiProgreso={() => conCopia(gymId, "mi-progreso", () => cargarMiProgreso(token, vista.dispositivo, vista.pin))}
               mediciones={{
-                cargar: () => cargarMediciones(token, vista.dispositivo, vista.pin),
-                guardar: (d) => guardarMedicionSocio(token, vista.dispositivo, vista.pin, d),
-                borrar: (id) => borrarMedicionSocio(token, vista.dispositivo, vista.pin, id),
+                cargar: () => conCopia(gymId, "mediciones", () => cargarMediciones(token, vista.dispositivo, vista.pin)),
+                guardar: (d) => conConexion(() => guardarMedicionSocio(token, vista.dispositivo, vista.pin, d)),
+                borrar: (id) => conConexion(() => borrarMedicionSocio(token, vista.dispositivo, vista.pin, id)),
               }}
-              onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)}
-              onMusculos={(dias) => cargarMusculos(token, vista.dispositivo, vista.pin, dias)}
-              onProductos={() => cargarProductos(token, vista.dispositivo, vista.pin)}
-              onClases={() => cargarClases(token, vista.dispositivo, vista.pin)}
-              onPagar={mpConectado ? () => pagarCuota(token, vista.dispositivo, vista.pin) : undefined}
-              onCambiarClase={(h, f, r) => cambiarReservaClase(token, vista.dispositivo, vista.pin, h, f, r)}
-              onEsperarClase={(h, f, e) => cambiarEsperaClase(token, vista.dispositivo, vista.pin, h, f, e)}
+              onRecords={() => conCopia(gymId, "records", () => cargarRecords(token, vista.dispositivo, vista.pin))}
+              onMusculos={(dias) => conCopia(gymId, `musculos-${dias}`, () => cargarMusculos(token, vista.dispositivo, vista.pin, dias))}
+              onProductos={() => conCopia(gymId, "productos", () => cargarProductos(token, vista.dispositivo, vista.pin))}
+              onClases={() => conCopia(gymId, "clases", () => cargarClases(token, vista.dispositivo, vista.pin))}
+              onPagar={mpConectado ? () => conConexion(() => pagarCuota(token, vista.dispositivo, vista.pin)) : undefined}
+              onCambiarClase={(h, f, r) => conConexion(() => cambiarReservaClase(token, vista.dispositivo, vista.pin, h, f, r))}
+              onEsperarClase={(h, f, e) => conConexion(() => cambiarEsperaClase(token, vista.dispositivo, vista.pin, h, f, e))}
               onCrearRutina={() => abrirEditor(vista, null)}
               onEditarRutina={(rutina) => abrirEditor(vista, rutina)}
               onEliminarRutina={async (rutina) => {
-                const r = await eliminarRutinaPropia(token, vista.dispositivo, vista.pin, rutina.id)
+                const r = await conConexion(() => eliminarRutinaPropia(token, vista.dispositivo, vista.pin, rutina.id))
                 if (!r.ok) return void toast.error(r.mensaje)
                 toast.success("Rutina eliminada.")
                 await recargarPerfil(vista)
               }}
               avisos={
                 <AvisosPush
-                  onClave={() => clavePush()}
-                  onActivar={(sub) => activarPush(token, vista.dispositivo, vista.pin, sub)}
-                  onDesactivar={(endpoint) => desactivarPush(token, vista.dispositivo, vista.pin, endpoint)}
+                  onClave={() => clavePush().catch(() => null)}
+                  onActivar={(sub) => conConexion(() => activarPush(token, vista.dispositivo, vista.pin, sub))}
+                  onDesactivar={(endpoint) => conConexion(() => desactivarPush(token, vista.dispositivo, vista.pin, endpoint))}
                 />
               }
               isla={<IslaEntrenamiento gymId={gymId} socioId={vista.perfil.socioId} rutinas={vista.perfil.rutinas} onAbrir={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)} />}
@@ -444,7 +518,7 @@ export function IngresoQR({
             biblioteca={vista.biblioteca}
             onCancelar={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
             onGuardar={async (datos) => {
-              const r = await guardarRutinaPropia(token, vista.dispositivo, vista.pin, datos, vista.rutina?.id)
+              const r = await conConexion(() => guardarRutinaPropia(token, vista.dispositivo, vista.pin, datos, vista.rutina?.id))
               if (r.ok) {
                 toast.success(vista.rutina ? "Rutina actualizada." : "¡Listo! Tu rutina quedó guardada.")
                 await recargarPerfil(vista)
@@ -455,7 +529,11 @@ export function IngresoQR({
         )}
 
         {vista.tipo === "entrenando" && (
-          <DetalleEjercicioProvider onProgreso={() => cargarProgreso(token, vista.dispositivo, vista.pin)} onRecords={() => cargarRecords(token, vista.dispositivo, vista.pin)} historial={vista.historial}>
+          <DetalleEjercicioProvider
+            onProgreso={() => conCopia(gymId, "progreso", () => cargarProgreso(token, vista.dispositivo, vista.pin))}
+            onRecords={() => conCopia(gymId, "records", () => cargarRecords(token, vista.dispositivo, vista.pin))}
+            historial={vista.historial}
+          >
             <EntrenamientoVista
               key={`${vista.rutina.id}:${vista.diaIdx}`}
               gymId={gymId}
@@ -465,7 +543,7 @@ export function IngresoQR({
               historial={vista.historial}
               bibliotecaMusculos={vista.perfil.bibliotecaMusculos}
               biblioteca={vista.biblioteca}
-              onGuardar={(datos) => guardarEntrenamiento(token, vista.dispositivo, vista.pin, datos)}
+              onGuardar={(datos) => guardarEntrenamientoSocio(gymId, vista.dispositivo, datos)}
               onSalir={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
               onMinimizar={() => setVista({ tipo: "perfil", dispositivo: vista.dispositivo, r: vista.r, perfil: vista.perfil, pin: vista.pin })}
               onTerminado={() => volverAlPerfil(vista)}

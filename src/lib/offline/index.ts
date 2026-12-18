@@ -125,11 +125,11 @@ export type ResultadoOperacion<R = unknown> = { ok: true; sinConexion: false; da
  * - Con conexión se envía en el momento; si el servidor la rechaza se informa y no se guarda.
  * - Sin conexión, o si la conexión se corta en el envío (no se sabe si llegó), se guarda con la misma clave:
  *   el servidor la reconoce y nunca la aplica dos veces.
+ * `id`: clave anti-duplicado propia (p. ej. la de un entrenamiento que ya se intentó guardar); si no, una nueva.
  */
-export async function ejecutarOEncolar<R = unknown>(ambito: string, tipo: string, datos: unknown, resumen: string): Promise<ResultadoOperacion<R>> {
+export async function ejecutarOEncolar<R = unknown>(ambito: string, tipo: string, datos: unknown, resumen: string, id: string = crypto.randomUUID()): Promise<ResultadoOperacion<R>> {
   const manejador = manejadores[tipo]
   if (!manejador) throw new Error(`No hay manejador para "${tipo}"`)
-  const id = crypto.randomUUID()
   if (conectado) {
     try {
       const r = await manejador(datos, id)

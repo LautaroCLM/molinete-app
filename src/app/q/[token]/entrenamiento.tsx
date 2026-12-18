@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { aNumero, cantidadSeries, e1rm, reloj, repsSugeridas, segundosDescanso } from "@/lib/entrenamiento"
 import { fechaCorta, hora, num } from "@/lib/format"
-import type { DatosEntrenamiento, EjercicioBibliotecaSocio, Historial, ResultadoGuardado, RutinaPerfil } from "@/lib/actions/qr"
+import type { DatosEntrenamiento, EjercicioBibliotecaSocio, Historial, RutinaPerfil } from "@/lib/actions/qr"
+import type { ResultadoEntreno } from "@/lib/offline/app-socio"
 import { cn } from "@/lib/utils"
 
 interface SerieForm {
@@ -178,7 +179,8 @@ export function EntrenamientoVista({
   bibliotecaMusculos: MusculoPropio[]
   /** Ejercicios propios del gimnasio (con video), para el selector de "Agregar ejercicio". */
   biblioteca?: EjercicioBibliotecaSocio[]
-  onGuardar: (datos: DatosEntrenamiento) => Promise<ResultadoGuardado>
+  /** Sin conexión el entrenamiento queda en el celular y se envía solo después (`sinConexion`). */
+  onGuardar: (datos: DatosEntrenamiento) => Promise<ResultadoEntreno>
   onSalir: () => void
   /** Vuelve al perfil con el entrenamiento en curso (queda la isla flotante para retomarlo). */
   onMinimizar: () => void
@@ -200,7 +202,7 @@ export function EntrenamientoVista({
   const [notasAbiertas, setNotasAbiertas] = useState<number[]>([])
   const [error, setError] = useState<string>()
   const [confirmaSalir, setConfirmaSalir] = useState(false)
-  const [resumen, setResumen] = useState<Extract<ResultadoGuardado, { ok: true }> | null>(null)
+  const [resumen, setResumen] = useState<Extract<ResultadoEntreno, { ok: true }> | null>(null)
   const [tarjetas, setTarjetas] = useState<DatosTarjetas | null>(null)
   const [revision, setRevision] = useState<{ fin: number; hechos: DatosEntrenamiento["ejercicios"]; series: number; volumen: number } | null>(null)
   const [pendiente, start] = useTransition()
@@ -354,6 +356,11 @@ export function EntrenamientoVista({
               ? `${resumen.records.length === 1 ? "Batiste 1 récord" : `Batiste ${resumen.records.length} récords`} en ${titulo}`
               : `Guardaste ${titulo}: ${num(resumen.series)} ${resumen.series === 1 ? "serie" : "series"} y ${num(Math.round(resumen.volumen))} kg`}
           </p>
+          {"sinConexion" in resumen && (
+            <p role="status" className="mt-4 rounded-lg bg-warn-soft px-3 py-2.5 text-sm font-medium text-warn">
+              Sin conexión: quedó guardado en tu celular y se envía solo cuando vuelva internet. Los récords se calculan al enviarlo.
+            </p>
+          )}
         </div>
         {tarjetas && <CompartirEntrenamiento datos={tarjetas} />}
         <Button size="lg" className="mt-auto h-14 w-full text-lg" onClick={onTerminado}>

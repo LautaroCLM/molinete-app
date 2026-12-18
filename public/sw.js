@@ -7,13 +7,17 @@
  *   - Al cerrar sesión la app pide borrar todas las copias (son datos del gimnasio).
  * Navegación interna de Next (pedidos RSC): si falla la red, se responde un error para que Next
  *   haga una navegación completa, que este mismo service worker atiende con la copia guardada.
+ * App del socio (/q/inicio y /q/<gimnasio>): igual que el panel, pero en su propia caché (no se borra al cerrar
+ *   la sesión del personal). La página no tiene datos personales: el perfil se abre con el PIN y la app guarda
+ *   su propia copia (src/lib/offline/app-socio.ts).
  * Archivos estáticos con hash (/_next/static): se guardan para abrir más rápido y para funcionar sin conexión.
- * Nunca se guardan respuestas de la API, acciones (POST), la app del socio ni páginas de otros sitios.
+ * Nunca se guardan respuestas de la API, acciones (POST) ni páginas de otros sitios.
  *
  * Cambiar CACHE_PAGINAS también en src/lib/offline/paginas.ts.
  */
 const CACHE_ESTATICO = "molinete-v2"
 const CACHE_PAGINAS = "molinete-paginas-v1"
+const CACHE_SOCIO = "molinete-socio-v1"
 const OFFLINE = "/offline.html"
 const PRECARGA = [OFFLINE, "/logo-molinete.png", "/icon-192.png"]
 /** Módulos del panel que se pueden ver sin conexión (y sus subpáginas, p. ej. /clientes/123). */
@@ -23,9 +27,16 @@ const FRESCURA_MS = 10 * 60 * 1000
 const CABECERA_GUARDADO = "x-molinete-guardado"
 
 const esRutaPanel = (ruta) => RUTAS_PANEL.some((r) => (r === "/" ? ruta === "/" : ruta === r || ruta.startsWith(r + "/")))
-/** Clave de la copia: ruta y búsqueda, sin el marcador interno de Next (_rsc). */
+/** App del socio: /q/inicio y /q/<gimnasio> (no el manifest ni los íconos, que cuelgan de esa ruta). */
+const esRutaSocio = (ruta) => /^\/q\/[^/]+$/.test(ruta)
+const cacheDe = (ruta) => (esRutaSocio(ruta) ? CACHE_SOCIO : CACHE_PAGINAS)
+/**
+ * Clave de la copia: ruta y búsqueda, sin el marcador interno de Next (_rsc).
+ * En la app del socio solo cuenta si es la app instalada (?app=1): el código del QR o ?elegir cambian en cada uso.
+ */
 function claveDe(url) {
   const u = new URL(url, self.location.origin)
+  if (esRutaSocio(u.pathname)) return u.pathname + (u.searchParams.get("app") === "1" ? "?app=1" : "")
   u.searchParams.delete("_rsc")
   u.hash = ""
   return u.pathname + u.search
@@ -36,7 +47,7 @@ self.addEventListener("install", (e) => {
 })
 
 self.addEventListener("activate", (e) => {
-  const vigentes = [CACHE_ESTATICO, CACHE_PAGINAS]
+  const vigentes = [CACHE_ESTATICO, CACHE_PAGINAS, CACHE_SOCIO]
   e.waitUntil(
     caches
       .keys()
@@ -54,7 +65,7 @@ async function guardarPagina(clave, res) {
   cabeceras.delete("vary") // la copia se busca solo por ruta
   cabeceras.set(CABECERA_GUARDADO, String(Date.now()))
   const copia = new Response(html, { status: 200, statusText: "OK", headers: cabeceras })
-  await (await caches.open(CACHE_PAGINAS)).put(clave, copia)
+  await (await caches.open(cacheDe(new URL(clave, self.location.origin).pathname))).put(clave, copia)
   await guardarArchivos(html)
 }
 
@@ -77,7 +88,7 @@ async function guardarArchivos(html) {
 
 /** Hora (ms) de la copia guardada de una página, o null si no hay. */
 async function horaDeCopia(clave) {
-  const res = await (await caches.open(CACHE_PAGINAS)).match(clave)
+  const res = await (await caches.open(cacheDe(new URL(clave, self.location.origin).pathname))).match(clave)
   return res ? Number(res.headers.get(CABECERA_GUARDADO)) || 0 : null
 }
 
@@ -109,7 +120,7 @@ self.addEventListener("fetch", (e) => {
 
   // Página completa
   if (req.mode === "navigate") {
-    if (!esRutaPanel(url.pathname)) {
+    if (!esRutaPanel(url.pathname) && !esRutaSocio(url.pathname)) {
       e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)))
       return
     }
@@ -120,7 +131,7 @@ self.addEventListener("fetch", (e) => {
           if (sirveParaCopia(res, clave)) e.waitUntil(guardarPagina(clave, res.clone()))
           return res
         } catch {
-          const copia = await (await caches.open(CACHE_PAGINAS)).match(clave)
+          const copia = await (await caches.open(cacheDe(url.pathname))).match(clave)
           return copia ?? (await caches.match(OFFLINE))
         }
       })(),
@@ -128,8 +139,8 @@ self.addEventListener("fetch", (e) => {
     return
   }
 
-  // Navegación interna de Next dentro del panel
-  if (req.headers.get("RSC") === "1" && esRutaPanel(url.pathname)) {
+  // Navegación interna de Next dentro del panel o de la app del socio
+  if (req.headers.get("RSC") === "1" && (esRutaPanel(url.pathname) || esRutaSocio(url.pathname))) {
     const esPrecarga = req.headers.has("Next-Router-Prefetch")
     e.respondWith(
       (async () => {
