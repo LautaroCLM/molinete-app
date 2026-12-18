@@ -4,7 +4,7 @@ import { ItemInstalarApp } from "@/components/layout/boton-instalar"
 import { GymAvatar } from "@/components/layout/gym-avatar"
 import { useState } from "react"
 import { useTheme } from "next-themes"
-import { Menu, Search, Moon, Sun, Monitor, LogOut, UserRound, DoorOpen, ShoppingBag, Banknote } from "lucide-react"
+import { Menu, Search, Moon, Sun, Monitor, LogOut, UserRound, Settings2, DoorOpen, ShoppingBag, Banknote } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import {
@@ -28,6 +28,7 @@ import { cerrarSesion } from "@/lib/actions"
 import { useBusqueda } from "./command-search"
 import { SelectorSede } from "./selector-sede"
 import { Ayuda } from "./ayuda"
+import { PreferenciasDialog } from "./preferencias"
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -136,8 +137,10 @@ export function Header() {
 function MenuUsuario() {
   const { usuario } = usePanel()
   const { theme, setTheme } = useTheme()
+  const [preferencias, setPreferencias] = useState(false)
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -175,6 +178,9 @@ function MenuUsuario() {
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => setPreferencias(true)}>
+          <Settings2 /> Preferencias
+        </DropdownMenuItem>
         <DropdownMenuItem disabled>
           <UserRound /> Mi perfil
         </DropdownMenuItem>
@@ -183,5 +189,7 @@ function MenuUsuario() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <PreferenciasDialog open={preferencias} onOpenChange={setPreferencias} />
+    </>
   )
 }

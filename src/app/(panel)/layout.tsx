@@ -7,11 +7,14 @@ import { BusquedaProvider } from "@/components/layout/command-search"
 import { LlegadaDialog } from "@/features/asistencias/llegada-dialog"
 import { CobroDialog } from "@/features/cobros/cobro-dialog"
 import { VentaDialog } from "@/features/inventario/venta-dialog"
+import { COOKIE_TAMANO, escalaDe, tamanoValido } from "@/lib/preferencias"
 import { getCajaAbierta, getDescuentos, getPlanes, getProductos, getSedes, getSesion, ponerPreciosAlDia } from "@/lib/data"
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const sesion = await getSesion()
-  const menuCompacto = (await cookies()).get("menu-compacto")?.value === "1" // ver Sidebar
+  const galletas = await cookies()
+  const menuCompacto = galletas.get("menu-compacto")?.value === "1" // ver Sidebar
+  const tamano = tamanoValido(galletas.get(COOKIE_TAMANO)?.value)
   await ponerPreciosAlDia() // aumentos programados para hoy, antes de leer planes y productos
   const [planes, productos, caja, sedes, descuentos] = await Promise.all([
     getPlanes(),
@@ -32,6 +35,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       sedes={sedes}
     >
       <BusquedaProvider>
+        {/* Tamaño de interfaz (Preferencias): escala los rem de todo el panel desde el primer render */}
+        {tamano !== "normal" && <style>{`html{font-size:${escalaDe(tamano)}%}`}</style>}
         <div className="flex min-h-svh">
           <Sidebar compactoInicial={menuCompacto} />
           <div className="flex min-w-0 flex-1 flex-col">
