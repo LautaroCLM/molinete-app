@@ -49,6 +49,13 @@ export const getSesion = cache(async (): Promise<Sesion> => {
   return { usuario: mapUsuario(resto), gym: mapGym(gym) }
 })
 
+/** Pantallas de mostrador (plata, caja, stock, llegadas, alta y edición de socios): el profesor va a Clases. */
+export async function exigirMostrador() {
+  const sesion = await getSesion()
+  if (sesion.usuario.rol === "profesor") redirect("/clases")
+  return sesion
+}
+
 // ---------- Usuarios ----------
 export const getUsuarios = cache(async (): Promise<Usuario[]> => {
   const sb = await db()

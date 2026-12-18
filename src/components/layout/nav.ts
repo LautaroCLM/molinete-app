@@ -21,12 +21,12 @@ export interface ItemNav {
 }
 
 export const NAV: ItemNav[] = [
-  { href: "/", label: "Inicio", icono: LayoutDashboard },
+  { href: "/", label: "Inicio", icono: LayoutDashboard, permiso: "mostrador" },
   { href: "/clientes", label: "Socios", icono: Users },
-  { href: "/asistencias", label: "Asistencias", icono: CalendarCheck2 },
+  { href: "/asistencias", label: "Asistencias", icono: CalendarCheck2, permiso: "mostrador" },
   { href: "/clases", label: "Clases", icono: CalendarClock },
-  { href: "/caja", label: "Caja", icono: Wallet },
-  { href: "/inventario", label: "Inventario", icono: Package },
+  { href: "/caja", label: "Caja", icono: Wallet, permiso: "mostrador" },
+  { href: "/inventario", label: "Inventario", icono: Package, permiso: "mostrador" },
   { href: "/rutinas", label: "Rutinas", icono: Dumbbell },
   { href: "/mensajes", label: "Mensajes", icono: Megaphone, permiso: "mensajes.enviar" },
   { href: "/reportes", label: "Reportes", icono: ChartColumnBig, permiso: "reportes.ver" },

@@ -36,6 +36,7 @@ const EMAILS: Record<string, string> = {
   usr_lucas: "lucas@fuerzasur.com.ar",
   usr_carla: "carla@fuerzasur.com.ar",
   usr_nahuel: "nahuel@fuerzasur.com.ar",
+  usr_valeria: "valeria@fuerzasur.com.ar",
 }
 
 const ADMIN_EMAIL = "admin@molinete.test" // administrador de la plataforma (acceso a /admin)

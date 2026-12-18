@@ -9,7 +9,7 @@ import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getPrimerosPasos, exigirMostrador, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
 import { TareasPanel } from "@/features/tareas/tareas-panel"
 import { CumpleanosPanel } from "@/features/socios/cumpleanos-panel"
 import { PrimerosPasos } from "@/features/dashboard/primeros-pasos"
@@ -26,7 +26,7 @@ function saludo() {
 }
 
 export default async function DashboardPage() {
-  const { usuario, gym } = await getSesion()
+  const { usuario, gym } = await exigirMostrador()
   const esDueno = puede(usuario.rol, "configuracion.ver")
   const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos] = await Promise.all([
     getDashboard(),

@@ -36,6 +36,7 @@ La contraseña es la misma para todos: `Molinete2026`.
 | martin@fuerzasur.com.ar | Dueño | No tiene caja abierta |
 | sofia@fuerzasur.com.ar | Recepción | Tiene la caja abierta |
 | lucas@fuerzasur.com.ar | Recepción | Dejó la caja de ayer sin cerrar |
+| valeria@fuerzasur.com.ar | Profesor | Clases, rutinas y fichas; sin plata ni caja |
 | admin@molinete.test | Administrador de la plataforma | Entra a `/admin` |
 
 No hay registro público: **los gimnasios y sus usuarios los da de alta el administrador de la plataforma** desde `/admin` (ver abajo).

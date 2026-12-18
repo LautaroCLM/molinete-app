@@ -17,6 +17,9 @@ export const PERMISOS = {
   "productos.editar": ["dueno"],
   "productos.ver_costos": ["dueno"],
   "mensajes.enviar": ["dueno"],
+  // Mostrador: cobrar, vender, caja, stock, registrar llegadas y dar de alta o editar socios. El profesor no.
+  mostrador: ["dueno", "recepcionista"],
+  "socios.ver_pagos": ["dueno", "recepcionista"],
 } as const satisfies Record<string, readonly Rol[]>
 
 export type Permiso = keyof typeof PERMISOS

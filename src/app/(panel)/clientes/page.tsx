@@ -25,6 +25,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
   const filas = socios.map((s, i) => ({ ...avisos[i], dni: s.dni, activo: s.activo, ultimaAsistencia: s.ultimaAsistencia ?? null, congeladoDesde: s.congeladoDesde ?? null, congeladoHasta: s.congeladoHasta ?? null, altaQr: !!s.altaQr }))
   const paraAvisar = avisos.filter((a) => cuandoCuota({ estado: a.estado, dias: a.dias, vencimiento: a.vencimiento, planTipo: a.planTipo, clases: a.clases }))
 
+  const mostrador = puede(usuario.rol, "mostrador")
+
   return (
     <>
       <PageHeader
@@ -32,7 +34,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
         descripcion="Buscá, filtrá y gestioná a las personas que entrenan en el gimnasio."
         acciones={
           <>
-            <AvisosCuotas socios={paraAvisar} ultimos={ultimos} />
+            {mostrador && <AvisosCuotas socios={paraAvisar} ultimos={ultimos} />}
             {puede(usuario.rol, "reportes.ver") && (
               <MenuExportar
                 tipo="socios"
@@ -45,11 +47,13 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                 ]}
               />
             )}
-            <Button asChild size="lg" variant="outline">
-              <Link href="/clientes/riesgo">
-                <HeartHandshake /> En riesgo
-              </Link>
-            </Button>
+            {mostrador && (
+              <Button asChild size="lg" variant="outline">
+                <Link href="/clientes/riesgo">
+                  <HeartHandshake /> En riesgo
+                </Link>
+              </Button>
+            )}
             {puede(usuario.rol, "socios.importar") && (
               <Button asChild size="lg" variant="outline">
                 <Link href="/clientes/importar">
@@ -57,11 +61,13 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                 </Link>
               </Button>
             )}
-            <Button asChild size="lg">
-              <Link href="/clientes/nuevo">
-                <UserPlus /> Nuevo socio
-              </Link>
-            </Button>
+            {mostrador && (
+              <Button asChild size="lg">
+                <Link href="/clientes/nuevo">
+                  <UserPlus /> Nuevo socio
+                </Link>
+              </Button>
+            )}
           </>
         }
       />

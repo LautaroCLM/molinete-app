@@ -15,7 +15,7 @@ export async function guardarHorarioClase(datos: unknown, id?: string): Promise<
     await exigir("configuracion.ver")
     const sb = await supabaseServer()
     const { error } = await sb.rpc("guardar_horario_clase", {
-      p_horario: { id: id ?? "", actividad: r.data.actividad, instructor: r.data.instructor, dia_semana: r.data.diaSemana, hora: r.data.hora, duracion_min: r.data.duracionMin, cupo: r.data.cupo },
+      p_horario: { id: id ?? "", actividad: r.data.actividad, instructor: r.data.instructor, profesor_id: r.data.profesorId, dia_semana: r.data.diaSemana, hora: r.data.hora, duracion_min: r.data.duracionMin, cupo: r.data.cupo },
     })
     if (error) return { ok: false, error: traducir(error) }
   } catch (e) {

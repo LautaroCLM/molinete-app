@@ -131,7 +131,8 @@ export const AYUDA: SeccionAyuda[] = [
       { pregunta: "¿Cómo marco quién vino y quién faltó?", respuesta: "Cuando la clase empieza, cada socio tiene \"Vino\" y \"Faltó\". Si registró su llegada al gimnasio queda como vino solo (\"Llegó\"). Con \"Faltaron los demás\" marcás de una vez a los que quedan. Podés marcar clases de hasta 30 días atrás: en la tira de días se ven también los anteriores." },
       { pregunta: "¿Dónde veo las faltas de un socio?", respuesta: "En su ficha, debajo del calendario de asistencias: cuántas clases reservadas vino y a cuántas faltó en los últimos 60 días. En la Historia, cada reserva dice si vino o faltó." },
       { pregunta: "¿Cómo funciona la lista de espera?", respuesta: "Si la clase está llena, el socio se anota en la espera desde su app. Cuando alguien cancela, entra solo el primero de la fila y le llega un aviso al celular." },
-      { pregunta: "¿Cómo armo la grilla de clases?", respuesta: "En \"Horarios\": actividad, día, hora, duración, cupo e instructor. Se repite todas las semanas.", soloDueno: true },
+      { pregunta: "¿Cómo armo la grilla de clases?", respuesta: "En \"Horarios\": actividad, día, hora, duración, cupo e instructor. Se repite todas las semanas. Si tenés profesores con usuario, elegí el profesor a cargo y la clase aparece en su cuenta.", soloDueno: true },
+      { pregunta: "Soy profesor: ¿dónde veo mis clases?", respuesta: "En Clases arrancás viendo solo las tuyas (\"Mis clases\"); con \"Todas\" ves la grilla completa. Ahí anotás socios y marcás quién vino.", soloRecepcion: true },
     ],
   },
   {
@@ -255,7 +256,11 @@ export const AYUDA: SeccionAyuda[] = [
     ],
   },
   { ruta: "/configuracion/sedes", soloDueno: true, titulo: "Sedes", resumen: "Las sedes del gimnasio.", temas: [{ pregunta: "¿Qué se comparte entre sedes?", respuesta: "Socios (la cuota vale en todas), planes, precios y rutinas. Cada sede tiene su QR, caja, stock, asistencias y horarios." }] },
-  { ruta: "/configuracion/usuarios", soloDueno: true, titulo: "Usuarios", resumen: "El personal con acceso al panel.", temas: [{ pregunta: "¿Cómo agrego un empleado?", respuesta: "Los usuarios los crea el administrador de Molinete: pedíselo. Acá podés asignar a recepción una sede o desactivar a alguien." }] },
+  { ruta: "/configuracion/usuarios", soloDueno: true, titulo: "Usuarios", resumen: "El personal con acceso al panel.", temas: [
+    { pregunta: "¿Cómo agrego un empleado?", respuesta: "Los usuarios los crea el administrador de Molinete: pedíselo. Acá podés asignar a recepción una sede o desactivar a alguien." },
+    { pregunta: "¿Qué hace el rol profesor?", respuesta: "Ve sus clases (anota socios y marca quién vino), arma y asigna rutinas, carga mediciones y ve las fichas de los socios. No cobra, no vende, no usa la caja, no registra llegadas ni edita socios, y no ve pagos." },
+    { pregunta: "¿Cómo paso a alguien a profesor?", respuesta: "En el menú de la persona (los tres puntos), \"Pasar a profesor\". Lo mismo para volverlo a recepción. Después, en Clases → Horarios, elegí el profesor a cargo de cada clase." },
+  ] },
   { ruta: "/configuracion/mercadopago", soloDueno: true, titulo: "Mercado Pago", resumen: "Cobrar cuotas con link de pago.", temas: [{ pregunta: "¿Cómo lo conecto?", respuesta: "Con \"Conectar\" entrás a tu cuenta de Mercado Pago y autorizás. La plata va directo a tu cuenta; la cuota se acredita sola cuando el socio paga." }] },
   { ruta: "/configuracion/actividad", soloDueno: true, titulo: "Actividad", resumen: "Quién hizo qué en el sistema.", temas: [{ pregunta: "¿Qué queda registrado?", respuesta: "Cobros, ventas, anulaciones, cambios de precios y de socios, con usuario y hora. No se puede borrar." }] },
 ]

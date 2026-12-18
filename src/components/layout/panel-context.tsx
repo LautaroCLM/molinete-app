@@ -37,7 +37,8 @@ export function PanelProvider({ children, ...data }: PanelData & { children: Rea
   const abrir = useCallback((a: Exclude<AccionRapida, null>) => setAccion(a), [])
   const cerrar = useCallback(() => setAccion(null), [])
   const value = useMemo<PanelContextValue>(
-    () => ({ ...data, puede: (p) => puede(data.usuario.rol, p), accion, abrir, cerrar }),
+    // Llegada, cobro y venta son de mostrador: para el profesor (atajos F2–F4 incluidos) no abren nada.
+    () => ({ ...data, puede: (p) => puede(data.usuario.rol, p), accion, abrir: puede(data.usuario.rol, "mostrador") ? abrir : () => {}, cerrar }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data.usuario, data.gym, data.planes, data.descuentos, data.productos, data.cajaAbierta, data.cajaId, data.sedes, accion, abrir, cerrar],
   )

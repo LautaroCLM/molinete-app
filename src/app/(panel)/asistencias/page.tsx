@@ -9,7 +9,7 @@ import { Tablero, Indicador } from "@/components/shared/tablero"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { MenuExportar } from "@/components/shared/menu-exportar"
-import { contarAsistencias, getAsistencias, getSesion } from "@/lib/data"
+import { contarAsistencias, getAsistencias, exigirMostrador } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { fechaLarga, hora, num } from "@/lib/format"
 
@@ -17,7 +17,7 @@ export const metadata = { title: "Asistencias" }
 
 export default async function AsistenciasPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const { dia } = await searchParams
-  const { usuario } = await getSesion()
+  const { usuario } = await exigirMostrador()
   const parsed = dia ? parseISO(dia) : new Date()
   const elegido = startOfDay(isValid(parsed) ? parsed : new Date())
   const esHoy = isToday(elegido)

@@ -70,4 +70,8 @@ export const ROLES: Record<Rol, { label: string; descripcion: string }> = {
     label: "Recepción",
     descripcion: "Socios, cobros, asistencias, ventas y su propia caja. No ve reportes ni totales generales.",
   },
+  profesor: {
+    label: "Profesor",
+    descripcion: "Clases (anota socios y marca quién vino), rutinas y fichas de socios. No cobra, no vende ni ve pagos ni la caja.",
+  },
 }

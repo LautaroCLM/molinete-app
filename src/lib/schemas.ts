@@ -70,6 +70,8 @@ export type SocioInput = z.input<typeof socioSchema>
 export const horarioClaseSchema = z.object({
   actividad: z.string().trim().min(2, "Escribí la actividad (por ejemplo, Funcional).").max(60),
   instructor: z.string().trim().max(60).default(""),
+  /** Usuario con rol profesor a cargo (vacío: ninguno). */
+  profesorId: z.union([z.uuid(), z.literal("")]).default(""),
   diaSemana: z.coerce.number().int().min(1, "Elegí el día.").max(7),
   hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Elegí la hora."),
   duracionMin: z.coerce.number().int().min(15, "Entre 15 y 240 minutos.").max(240, "Entre 15 y 240 minutos."),
@@ -302,7 +304,7 @@ const credenciales = {
   email: z.email("Ingresá un email válido."),
   password,
 }
-export const usuarioAdminSchema = z.object({ ...credenciales, rol: z.enum(["dueno", "recepcionista"]).default("recepcionista") })
+export const usuarioAdminSchema = z.object({ ...credenciales, rol: z.enum(["dueno", "recepcionista", "profesor"]).default("recepcionista") })
 
 export const altaGimnasioSchema = z.object({
   gimnasio: z.object({

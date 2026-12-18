@@ -43,7 +43,8 @@ function Kbd({ children }: { children: React.ReactNode }) {
 }
 
 export function Header() {
-  const { usuario, gym, abrir } = usePanel()
+  const { usuario, gym, abrir, puede } = usePanel()
+  const mostrador = puede("mostrador")
   const { abrirBusqueda } = useBusqueda()
   const [menuMovil, setMenuMovil] = useState(false)
 
@@ -76,6 +77,8 @@ export function Header() {
         </Button>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:ml-auto">
+          {mostrador && (
+          <>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button onClick={() => abrir({ tipo: "llegada" })} className="hidden sm:inline-flex">
@@ -112,6 +115,8 @@ export function Header() {
             </TooltipTrigger>
             <TooltipContent>Atajo: F4</TooltipContent>
           </Tooltip>
+          </>
+          )}
 
           <Ayuda />
           <MenuUsuario />

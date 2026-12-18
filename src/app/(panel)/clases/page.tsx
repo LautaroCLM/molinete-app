@@ -6,21 +6,27 @@ import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/shared/page-header"
 import { ClasesDelDia } from "@/features/clases/clases-dia"
 import { TiraDias } from "@/features/clases/tira-dias"
-import { getClasesDelDia, getSesion } from "@/lib/data"
+import { getClasesDelDia, getHorariosClases, getSesion } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 
 export const metadata = { title: "Clases" }
 
-export default async function ClasesPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
+export default async function ClasesPage({ searchParams }: { searchParams: Promise<{ dia?: string; todas?: string }> }) {
   const { usuario } = await getSesion()
   const hoy = format(new Date(), "yyyy-MM-dd")
   // Una semana para atrás (marcar quién vino) y una para adelante (reservas).
   const dias = Array.from({ length: 15 }, (_, i) => format(addDays(subDays(parseISO(hoy), 7), i), "yyyy-MM-dd"))
-  const pedido = (await searchParams).dia
+  const params = await searchParams
+  const pedido = params.dia
   const dia = pedido && dias.includes(pedido) ? pedido : hoy
-  const clases = await getClasesDelDia(dia)
+  const [delDia, horarios] = await Promise.all([getClasesDelDia(dia), usuario.rol === "profesor" ? getHorariosClases() : []])
   const esDueno = puede(usuario.rol, "configuracion.ver")
+  // El profesor con clases asignadas arranca viendo solo las suyas; "Todas" muestra la grilla completa.
+  const tieneAsignadas = horarios.some((h) => h.activo && h.profesorId === usuario.id)
+  const soloMias = tieneAsignadas && params.todas !== "1"
+  const clases = soloMias ? delDia.filter((c) => c.profesorId === usuario.id) : delDia
+  const sufijo = tieneAsignadas && !soloMias ? "&todas=1" : ""
 
   return (
     <>
@@ -44,7 +50,7 @@ export default async function ClasesPage({ searchParams }: { searchParams: Promi
           return (
             <Link
               key={d}
-              href={`/clases?dia=${d}`}
+              href={`/clases?dia=${d}${sufijo}`}
               aria-current={d === dia ? "date" : undefined}
               className={cn(
                 "flex min-w-16 shrink-0 flex-col items-center rounded-xl border px-3 py-2 text-sm transition-colors",
@@ -58,7 +64,24 @@ export default async function ClasesPage({ searchParams }: { searchParams: Promi
           )
         })}
       </TiraDias>
-      <ClasesDelDia key={dia} fecha={dia} esHoy={dia === hoy} pasado={dia < hoy} minutosAhora={new Date().getHours() * 60 + new Date().getMinutes()} clases={clases} esDueno={esDueno} />
+      {tieneAsignadas && (
+        <nav aria-label="Qué clases ver" className="-mt-2 mb-5 inline-flex rounded-lg border bg-card p-1 text-sm">
+          {[
+            { href: `/clases?dia=${dia}`, label: "Mis clases", activo: soloMias },
+            { href: `/clases?dia=${dia}&todas=1`, label: "Todas", activo: !soloMias },
+          ].map((o) => (
+            <Link
+              key={o.label}
+              href={o.href}
+              aria-current={o.activo ? "page" : undefined}
+              className={cn("rounded-md px-3 py-1.5 font-medium transition-colors", o.activo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
+            >
+              {o.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      <ClasesDelDia key={`${dia}${sufijo}`} soloMias={soloMias} fecha={dia} esHoy={dia === hoy} pasado={dia < hoy} minutosAhora={new Date().getHours() * 60 + new Date().getMinutes()} clases={clases} esDueno={esDueno} />
     </>
   )
 }

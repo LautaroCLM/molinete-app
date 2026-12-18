@@ -2,11 +2,12 @@ import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { SocioForm } from "@/features/socios/socio-form"
-import { getPlanes } from "@/lib/data"
+import { exigirMostrador, getPlanes } from "@/lib/data"
 
 export const metadata = { title: "Nuevo socio" }
 
 export default async function NuevoSocioPage() {
+  await exigirMostrador()
   const planes = await getPlanes()
   return (
     <>

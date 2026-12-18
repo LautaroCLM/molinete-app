@@ -56,10 +56,12 @@ export default async function SocioPage({
   const borrado = !!socio.anonimizado
   const e = ESTILO_ESTADO[socio.estado.estado]
   const debe = socio.estado.estado === "vencido" || socio.estado.estado === "en_gracia"
+  // El profesor ve la ficha para dar clases y rutinas: sin cobros, pagos, avisos de cuota ni edición.
+  const mostrador = puede(usuario.rol, "mostrador")
 
   return (
     <>
-      {cobrar && <AbrirCobro socioId={socio.id} />}
+      {cobrar && mostrador && <AbrirCobro socioId={socio.id} />}
       <Link href="/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> Socios
       </Link>
@@ -80,7 +82,7 @@ export default async function SocioPage({
           <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
             Sus datos personales se borraron a pedido. Quedan sus pagos y asistencias, sin datos que lo identifiquen.
           </p>
-        ) : (
+        ) : mostrador ? (
           <div className="flex flex-wrap gap-2">
             <BotonAvisar socio={aAviso(socio)} ultimoAviso={ultimosAvisos[socio.id]} size="lg" />
             <BotonAccion accion={{ tipo: "llegada", socioId: socio.id }} variant={debe ? "outline" : "default"} size="lg">
@@ -96,7 +98,7 @@ export default async function SocioPage({
               </Link>
             </Button>
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
@@ -113,22 +115,22 @@ export default async function SocioPage({
                 {debe ? "Venció" : "Vence"} el <strong className="text-foreground">{fecha(socio.vencimiento)}</strong>
               </p>
             )}
-            {!borrado && socio.activo && socio.vencimiento && socio.plan?.tipo !== "por_clase" && socio.plan?.tipo !== "paquete" && (congelada || !debe) && (
+            {mostrador && !borrado && socio.activo && socio.vencimiento && socio.plan?.tipo !== "por_clase" && socio.plan?.tipo !== "paquete" && (congelada || !debe) && (
               <CongelarCuota socioId={socio.id} nombre={socio.nombre} vencimiento={socio.vencimiento} actual={congelada} historial={congelamientos} />
             )}
           </section>
 
-          {!borrado && <ContactoEmergencia socioId={socio.id} nombre={socio.emergenciaNombre ?? ""} telefono={socio.emergenciaTelefono ?? ""} />}
+          {!borrado && (mostrador || socio.emergenciaTelefono) && <ContactoEmergencia socioId={socio.id} nombre={socio.emergenciaNombre ?? ""} telefono={socio.emergenciaTelefono ?? ""} />}
 
           <Panel titulo="Datos">
             <dl className="flex flex-col gap-3 text-sm">
               <Dato icono={<IdCard />} etiqueta="DNI" valor={dni(socio.dni)} />
               <Dato icono={<Phone />} etiqueta="Teléfono" valor={socio.telefono || "Sin cargar"} />
               <Dato icono={<Mail />} etiqueta="Email" valor={socio.email || "Sin cargar"} />
-              {!borrado && socio.email && <AvisosEmailSocio socioId={socio.id} activos={socio.avisosEmail !== false} />}
+              {mostrador && !borrado && socio.email && <AvisosEmailSocio socioId={socio.id} activos={socio.avisosEmail !== false} />}
               {socio.fechaNacimiento && <Dato icono={<Cake />} etiqueta="Nacimiento" valor={textoNacimiento(socio.fechaNacimiento)} />}
               <Dato icono={<CalendarDays />} etiqueta="Alta" valor={fecha(socio.fechaAlta)} />
-              {!borrado && <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />}
+              {mostrador && !borrado && <PinSocio socioId={socio.id} nombre={socio.nombre} tienePin={tienePin} />}
               {socio.observaciones && <Dato icono={<StickyNote />} etiqueta="Observaciones" valor={socio.observaciones} />}
             </dl>
           </Panel>
@@ -142,7 +144,7 @@ export default async function SocioPage({
                 asignadas={rutinasAsignadas}
                 disponibles={rutinasTodas.filter((r) => r.activo).map((r) => ({ id: r.id, nombre: r.nombre }))}
               />
-              <BajaSocioBoton id={socio.id} nombre={`${socio.nombre} ${socio.apellido}`} activo={socio.activo} />
+              {mostrador && <BajaSocioBoton id={socio.id} nombre={`${socio.nombre} ${socio.apellido}`} activo={socio.activo} />}
               {puede(usuario.rol, "socios.eliminar") && <BorrarDatosSocio id={socio.id} nombre={socio.nombre} />}
             </>
           )}
@@ -180,7 +182,7 @@ export default async function SocioPage({
             <div className="flex items-center justify-between border-b px-4 pt-3 pb-3">
               <TabsList>
                 <TabsTrigger value="linea">Historia</TabsTrigger>
-                <TabsTrigger value="pagos">Pagos ({pagos.length})</TabsTrigger>
+                {mostrador && <TabsTrigger value="pagos">Pagos ({pagos.length})</TabsTrigger>}
                 <TabsTrigger value="asistencias">Historial de asistencias ({asistencias.length})</TabsTrigger>
               </TabsList>
             </div>

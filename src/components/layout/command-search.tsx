@@ -106,6 +106,7 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
                 <EstadoBadge estado={s.estado} className="hidden sm:inline-flex">
                   {s.resumen}
                 </EstadoBadge>
+                {puede("mostrador") && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -117,12 +118,14 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
                 >
                   Llegó
                 </button>
+                )}
               </CommandItem>
             ))}
           </CommandGroup>
         )}
         {!q && (
           <>
+            {puede("mostrador") && (
             <CommandGroup heading="Acciones">
               <CommandItem value="registrar llegada" onSelect={() => (cerrar(), abrir({ tipo: "llegada" }))}>
                 <DoorOpen /> Registrar llegada <CommandShortcut>F2</CommandShortcut>
@@ -140,6 +143,7 @@ function Paleta({ cerrar }: { cerrar: () => void }) {
                 <Wallet /> Abrir o cerrar caja
               </CommandItem>
             </CommandGroup>
+            )}
             <CommandSeparator />
             <CommandGroup heading="Ir a">
               {modulos.filter((i) => !i.permiso || puede(i.permiso)).map((i) => (

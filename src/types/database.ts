@@ -199,14 +199,14 @@ isOneToOne: false
                   ]
                 },"clases_horarios": {
                   Row: {
-                    "actividad": string,"activo": boolean,"created_at": string,"cupo": number,"dia_semana": number,"duracion_min": number,"gym_id": string,"hora": string,"id": string,"instructor": string,"sede_id": string
+                    "actividad": string,"activo": boolean,"created_at": string,"cupo": number,"dia_semana": number,"duracion_min": number,"gym_id": string,"hora": string,"id": string,"instructor": string,"profesor_id": string | null,"sede_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actividad": string,"activo"?: boolean,"created_at"?: string,"cupo": number,"dia_semana": number,"duracion_min"?: number,"gym_id": string,"hora": string,"id"?: string,"instructor"?: string,"sede_id": string
+                    "actividad": string,"activo"?: boolean,"created_at"?: string,"cupo": number,"dia_semana": number,"duracion_min"?: number,"gym_id": string,"hora": string,"id"?: string,"instructor"?: string,"profesor_id"?: string | null,"sede_id": string
                   }
                   Update: {
-                    "actividad"?: string,"activo"?: boolean,"created_at"?: string,"cupo"?: number,"dia_semana"?: number,"duracion_min"?: number,"gym_id"?: string,"hora"?: string,"id"?: string,"instructor"?: string,"sede_id"?: string
+                    "actividad"?: string,"activo"?: boolean,"created_at"?: string,"cupo"?: number,"dia_semana"?: number,"duracion_min"?: number,"gym_id"?: string,"hora"?: string,"id"?: string,"instructor"?: string,"profesor_id"?: string | null,"sede_id"?: string
                   }
                   Relationships: [
                     {
@@ -214,6 +214,12 @@ isOneToOne: false
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clases_horarios_profesor_id_fkey"
+      columns: ["profesor_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "clases_horarios_sede_id_fkey"
@@ -1295,6 +1301,9 @@ isOneToOne: false
 "_hoy_gym":
 { Args: { "p_gym": string }; Returns: string
                            },
+"_no_profesor":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "_pago_online_nuevo":
 { Args: { "p_gym": string,"p_origen": string,"p_plan": string,"p_socio": string,"p_usuario": string }; Returns: Json
                            },
@@ -1437,6 +1446,9 @@ isOneToOne: false
 "calcular_vencimiento":
 { Args: { "p_actual": string,"p_duracion": number,"p_hoy": string,"p_tipo": string,"p_venc_dia": number,"p_venc_dias": number,"p_venc_tipo": string }; Returns: string
                            },
+"cambiar_rol_usuario":
+{ Args: { "p_rol": string,"p_usuario": string }; Returns: undefined
+                           },
 "cancelar_aumento":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1471,6 +1483,9 @@ isOneToOne: false
 { Args: { "p_cuerpo": string,"p_email": boolean,"p_plan": string,"p_publico": string,"p_push": boolean,"p_socios": (string)[],"p_titulo": string }; Returns: Json
                            },
 "es_dueno":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"es_profesor":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "es_superadmin":

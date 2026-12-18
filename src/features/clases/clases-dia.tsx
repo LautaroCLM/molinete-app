@@ -29,6 +29,7 @@ export function ClasesDelDia({
   minutosAhora,
   clases,
   esDueno,
+  soloMias = false,
 }: {
   fecha: string
   esHoy: boolean
@@ -37,6 +38,8 @@ export function ClasesDelDia({
   minutosAhora: number
   clases: ClaseDelDia[]
   esDueno: boolean
+  /** Profesor viendo solo sus clases. */
+  soloMias?: boolean
 }) {
   const [anotando, setAnotando] = useState<ClaseDelDia | null>(null)
   const [pendiente, start] = useTransition()
@@ -61,8 +64,8 @@ export function ClasesDelDia({
     return (
       <EmptyState
         icono={<CalendarClock />}
-        titulo="No hay clases este día"
-        descripcion={esDueno ? "Cargá la grilla semanal de clases en Horarios." : "El dueño todavía no cargó clases para este día."}
+        titulo={soloMias ? "No tenés clases este día" : "No hay clases este día"}
+        descripcion={soloMias ? "Tocá \"Todas\" para ver las del resto del equipo." : esDueno ? "Cargá la grilla semanal de clases en Horarios." : "El dueño todavía no cargó clases para este día."}
         accion={
           esDueno ? (
             <Button asChild>

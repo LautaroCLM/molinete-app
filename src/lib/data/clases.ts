@@ -15,9 +15,11 @@ export interface HorarioClase {
   duracionMin: number
   cupo: number
   activo: boolean
+  /** Usuario profesor a cargo, si se asignó. */
+  profesorId: string | null
 }
 
-const aHorario = (h: { id: string; actividad: string; instructor: string; dia_semana: number; hora: string; duracion_min: number; cupo: number; activo: boolean }): HorarioClase => ({
+const aHorario = (h: { id: string; actividad: string; instructor: string; dia_semana: number; hora: string; duracion_min: number; cupo: number; activo: boolean; profesor_id: string | null }): HorarioClase => ({
   id: h.id,
   actividad: h.actividad,
   instructor: h.instructor,
@@ -26,6 +28,7 @@ const aHorario = (h: { id: string; actividad: string; instructor: string; dia_se
   duracionMin: h.duracion_min,
   cupo: h.cupo,
   activo: h.activo,
+  profesorId: h.profesor_id,
 })
 
 export async function getHorariosClases(): Promise<HorarioClase[]> {

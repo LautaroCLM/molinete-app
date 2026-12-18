@@ -6,7 +6,7 @@
 
 export type ID = string
 
-export type Rol = "dueno" | "recepcionista"
+export type Rol = "dueno" | "recepcionista" | "profesor"
 
 export type ReglaVencimiento =
   | { tipo: "dias_desde_pago"; dias: number }

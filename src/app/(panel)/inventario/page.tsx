@@ -5,7 +5,7 @@ import { TabsLink } from "@/components/shared/tabs-link"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { MenuExportar } from "@/components/shared/menu-exportar"
 import { ProductosTabla } from "@/features/inventario/productos-tabla"
-import { getMovimientosStock, getProductos, getSesion } from "@/lib/data"
+import { getMovimientosStock, getProductos, exigirMostrador } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { fechaHora } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -16,7 +16,7 @@ const TIPO_LABEL = { entrada: "Entrada", venta: "Venta", ajuste: "Ajuste", anula
 
 export default async function InventarioPage({ searchParams }: { searchParams: Promise<{ vista?: string; filtro?: string }> }) {
   const sp = await searchParams
-  const { usuario } = await getSesion()
+  const { usuario } = await exigirMostrador()
   const vista = sp.vista === "movimientos" ? "movimientos" : "productos"
 
   return (

@@ -3,12 +3,13 @@ import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { SocioForm } from "@/features/socios/socio-form"
-import { getPlanes, getSocio } from "@/lib/data"
+import { exigirMostrador, getPlanes, getSocio } from "@/lib/data"
 
 export const metadata = { title: "Editar socio" }
 
 export default async function EditarSocioPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  await exigirMostrador()
   const [data, planes] = await Promise.all([getSocio(id), getPlanes()])
   if (!data) notFound()
   const { socio } = data

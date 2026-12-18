@@ -1504,6 +1504,73 @@ async function main() {
     }
   }
 
+  console.log("\nRol profesor")
+  {
+    const emailProf = `profe.${Date.now()}@ejemplo.com`
+    const creado = await admin.auth.admin.createUser({ email: emailProf, password: "Profe2026!", email_confirm: true })
+    const profId = creado.data.user!.id
+    const horarios: string[] = []
+    const ejercicios: string[] = []
+    try {
+      await admin.from("perfiles").insert({ id: profId, gym_id: gymDemo.id, nombre: "Profe", apellido: "Prueba", email: emailProf, rol: "profesor" })
+      const prof = await entrar(emailProf, "Profe2026!")
+      chequeo("es reconocido como profesor", (await prof.rpc("mi_rol")).data === "profesor")
+      chequeo("ve los socios", ((await prof.from("socios").select("id").limit(5)).data ?? []).length > 0)
+      chequeo("no ve pagos", ((await prof.from("pagos").select("id").limit(5)).data ?? []).length === 0 && ((await dueno.from("pagos").select("id").limit(1)).data ?? []).length > 0)
+      chequeo("no ve links de pago ni avisos de cuota", ((await prof.from("pagos_online").select("id").limit(5)).data ?? []).length === 0 && ((await prof.from("recordatorios").select("id").limit(5)).data ?? []).length === 0)
+      chequeo("no ve movimientos ni cajas", ((await prof.from("movimientos").select("id").limit(5)).data ?? []).length === 0 && ((await prof.from("cajas").select("id").limit(5)).data ?? []).length === 0)
+      const planP = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).eq("activo", true).limit(1).single()).data!
+      const prodP = (await admin.from("productos").select("id").eq("gym_id", gymDemo.id).eq("activo", true).limit(1).single()).data!
+      const sinPermiso = (r: { error: { message: string } | null }) => !!r.error && r.error.message.includes("SIN_PERMISO")
+      chequeo("no abre caja", sinPermiso(await prof.rpc("abrir_caja", { p_monto_inicial: 0 })))
+      chequeo("no cobra", sinPermiso(await prof.rpc("cobrar", { p_socio: juan.id, p_plan: planP.id, p_monto: 1000, p_medio: "efectivo" })))
+      chequeo("no vende", sinPermiso(await prof.rpc("vender", { p_items: [{ producto_id: prodP.id, cantidad: 1 }], p_medio: "efectivo" })))
+      chequeo("no ajusta stock", sinPermiso(await prof.rpc("ajustar_stock", { p_producto: prodP.id, p_tipo: "entrada", p_cantidad: 1, p_nota: "x" })))
+      chequeo("no registra llegadas", sinPermiso(await prof.rpc("registrar_asistencia", { p_socio: juan.id })))
+      chequeo("ni llegadas sin conexión", sinPermiso(await prof.rpc("registrar_asistencia_diferida", { p_socio: juan.id, p_fecha: new Date().toISOString(), p_cliente_id: crypto.randomUUID(), p_sede: sedeDemo.id })))
+      const edita = await prof.from("socios").update({ observaciones: "profe" }).eq("id", juan.id).select("id")
+      chequeo("no edita socios", !!edita.error || (edita.data ?? []).length === 0)
+      chequeo("no da de alta socios", !!(await prof.from("socios").insert({ gym_id: gymDemo.id, nombre: "X", apellido: "Y", dni: "99999998" }).select("id")).error)
+      chequeo("no congela cuotas", !!(await prof.rpc("congelar_cuota", { p_socio: juan.id, p_dias: 7, p_desde: enDias(0), p_motivo: "prueba" })).error)
+      chequeo("no arma la grilla de clases", !!(await prof.rpc("guardar_horario_clase", { p_horario: { actividad: "X", dia_semana: 1, hora: "10:00", cupo: 5 } })).error)
+
+      const ej = await prof.rpc("guardar_ejercicio_biblioteca", { p_nombre: `Ejercicio profe ${Date.now()}`, p_grupo: "piernas", p_video: "" })
+      if (ej.data) ejercicios.push(ej.data as string)
+      chequeo("arma rutinas (biblioteca de ejercicios)", !ej.error, ej.error?.message)
+
+      const dow = (f: string) => ((new Date(f + "T12:00:00").getDay() + 6) % 7) + 1
+      const hor = await dueno.rpc("guardar_horario_clase", { p_horario: { actividad: "Clase del profe E2E", dia_semana: dow(enDias(-1)), hora: "08:00", cupo: 5, profesor_id: profId } })
+      chequeo("el dueño le asigna una clase", !hor.error, hor.error?.message)
+      if (hor.data) horarios.push(hor.data as string)
+      const conNombre = (await admin.from("clases_horarios").select("instructor, profesor_id").eq("id", hor.data as string).single()).data
+      chequeo("sin instructor escrito, la clase toma el nombre del profesor", conNombre?.instructor === "Profe Prueba" && conNombre.profesor_id === profId)
+      chequeo("no se asigna como profesor a alguien de recepción", !!(await dueno.rpc("guardar_horario_clase", { p_horario: { actividad: "X", dia_semana: 1, hora: "10:00", cupo: 5, profesor_id: sofiaId } })).error)
+      const res = (await admin.from("clases_reservas").insert({ gym_id: gymDemo.id, horario_id: hor.data as string, fecha: enDias(-1), socio_id: juan.id, origen: "personal" }).select("id").single()).data!
+      const marca = await prof.rpc("marcar_asistencia_clase", { p_reservas: [res.id], p_estado: "presente" })
+      chequeo("marca quién vino a la clase", !marca.error, marca.error?.message)
+
+      chequeo("recepción no cambia roles", !!(await sofia.rpc("cambiar_rol_usuario", { p_usuario: profId, p_rol: "recepcionista" })).error)
+      chequeo("el profesor no cambia roles", !!(await prof.rpc("cambiar_rol_usuario", { p_usuario: sofiaId, p_rol: "profesor" })).error)
+      chequeo("nadie pasa a dueño", !!(await dueno.rpc("cambiar_rol_usuario", { p_usuario: profId, p_rol: "dueno" })).error)
+      const duenoId = (await dueno.auth.getUser()).data.user!.id
+      chequeo("el dueño no se cambia el rol a sí mismo", !!(await dueno.rpc("cambiar_rol_usuario", { p_usuario: duenoId, p_rol: "profesor" })).error)
+      const pasa = await dueno.rpc("cambiar_rol_usuario", { p_usuario: profId, p_rol: "recepcionista" })
+      const ahora = (await admin.from("perfiles").select("rol").eq("id", profId).single()).data
+      const clase = (await admin.from("clases_horarios").select("profesor_id").eq("id", hor.data as string).single()).data
+      chequeo("el dueño lo pasa a recepción y su clase queda sin profesor", !pasa.error && ahora?.rol === "recepcionista" && clase?.profesor_id === null, pasa.error?.message)
+      chequeo("nadie cambia el rol escribiendo la tabla", ((await dueno.from("perfiles").update({ rol: "dueno" } as never).eq("id", profId).select("id")).data ?? []).length === 0 && (await admin.from("perfiles").select("rol").eq("id", profId).single()).data?.rol === "recepcionista")
+    } finally {
+      if (horarios.length) {
+        await admin.from("clases_reservas").delete().in("horario_id", horarios)
+        await admin.from("clases_horarios").delete().in("id", horarios)
+      }
+      if (ejercicios.length) await admin.from("biblioteca_ejercicios").delete().in("id", ejercicios)
+      await admin.from("auditoria").delete().eq("usuario_id", profId)
+      const borrado = await admin.auth.admin.deleteUser(profId)
+      if (borrado.error) await admin.from("perfiles").update({ activo: false }).eq("id", profId)
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

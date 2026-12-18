@@ -53,6 +53,7 @@ export const ERRORES: Record<string, string> = {
   DESCUENTO_NO_APLICA: "Ese descuento no se puede usar para este plan hoy (revisá su vigencia y planes).",
   DESCUENTO_INEXISTENTE: "Ese descuento no existe.",
   USUARIO_INEXISTENTE: "Esa persona no es del equipo.",
+  ROL_INVALIDO: "Ese cambio de rol no se puede hacer (al dueño y a vos mismo no se les cambia el rol).",
   CONGELAR_DIAS: "Se puede congelar de 1 a 90 días.",
   CONGELAR_FECHA: "El congelamiento puede empezar hoy o en los próximos 30 días.",
   CONGELAR_SIN_VENCIMIENTO: "Solo se congelan las cuotas con vencimiento (no los packs ni el pago por clase).",

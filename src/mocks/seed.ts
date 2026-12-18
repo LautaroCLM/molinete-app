@@ -132,6 +132,17 @@ export const usuarios: Usuario[] = [
     invitacionPendiente: false,
     ultimoAcceso: subDays(HOY, 48).toISOString(),
   },
+  {
+    id: "usr_valeria",
+    gym_id: GYM_ID,
+    nombre: "Valeria",
+    apellido: "Sosa",
+    email: "vale.sosa@gmail.com",
+    rol: "profesor",
+    activo: true,
+    invitacionPendiente: false,
+    ultimoAcceso: subDays(enHora(HOY, 19, 30), 1).toISOString(),
+  },
 ]
 
 // ---------- Planes ----------

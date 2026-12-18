@@ -74,7 +74,9 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
   const [filtro, setFiltro] = useState<FiltroTabla>(filtroInicial)
   const [q, setQ] = useState("")
   const [sorting, setSorting] = useState<SortingState>([])
-  const { abrir } = usePanel()
+  const { abrir, puede } = usePanel()
+  // El profesor ve la lista y la ficha; llegadas, cobros, edición y avisos de cuota son de mostrador.
+  const mostrador = puede("mostrador")
   const router = useRouter()
   const { aplica, avisar } = useAvisar()
 
@@ -172,7 +174,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
         enableSorting: false,
         cell: ({ row: { original: s } }) => (
           <div className="flex items-center justify-end gap-1">
-            {esNuevoQr(s) ? (
+            {!mostrador ? null : esNuevoQr(s) ? (
               <Button size="sm" className="hidden sm:inline-flex" onClick={() => abrir({ tipo: "cobro", socioId: s.id })}>
                 <UserCheck /> Aprobar y cobrar
               </Button>
@@ -193,14 +195,18 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "llegada", socioId: s.id })}>Registrar llegada</DropdownMenuItem>
-                <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "cobro", socioId: s.id })}>
-                  {esNuevoQr(s) ? "Aprobar y cobrar" : "Cobrar"}
-                </DropdownMenuItem>
+                {mostrador && (
+                  <>
+                    <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "llegada", socioId: s.id })}>Registrar llegada</DropdownMenuItem>
+                    <DropdownMenuItem className="sm:hidden" onSelect={() => abrir({ tipo: "cobro", socioId: s.id })}>
+                      {esNuevoQr(s) ? "Aprobar y cobrar" : "Cobrar"}
+                    </DropdownMenuItem>
+                  </>
+                )}
                 <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}`)}>Ver ficha</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}/editar`)}>Editar datos</DropdownMenuItem>
+                {mostrador && <DropdownMenuItem onSelect={() => router.push(`/clientes/${s.id}/editar`)}>Editar datos</DropdownMenuItem>}
                 <DropdownMenuSeparator />
-                {aplica(s)?.telefonoOk && <DropdownMenuItem onSelect={() => avisar(s)}>Avisar la cuota por WhatsApp</DropdownMenuItem>}
+                {mostrador && aplica(s)?.telefonoOk && <DropdownMenuItem onSelect={() => avisar(s)}>Avisar la cuota por WhatsApp</DropdownMenuItem>}
                 <DropdownMenuItem asChild>
                   <a href={`https://wa.me/549${s.telefono.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
                     Escribir por WhatsApp
@@ -212,7 +218,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
         ),
       },
     ],
-    [abrir, router, aplica, avisar],
+    [abrir, router, aplica, avisar, mostrador],
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library

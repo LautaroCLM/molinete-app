@@ -16,7 +16,9 @@ import { DIAS_SEMANA } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 /** Grilla semanal de clases: alta, edición y archivo (solo el dueño). */
-export function HorariosClases({ horarios }: { horarios: HorarioClase[] }) {
+type Profesor = { id: string; nombre: string }
+
+export function HorariosClases({ horarios, profesores }: { horarios: HorarioClase[]; profesores: Profesor[] }) {
   const [editando, setEditando] = useState<HorarioClase | "nuevo" | null>(null)
   const [pendiente, start] = useTransition()
   const activos = horarios.filter((h) => h.activo)
@@ -80,7 +82,7 @@ export function HorariosClases({ horarios }: { horarios: HorarioClase[] }) {
 
       <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
         <DialogContent className="sm:max-w-md">
-          {editando && <Formulario key={editando === "nuevo" ? "nuevo" : editando.id} horario={editando === "nuevo" ? null : editando} cerrar={() => setEditando(null)} />}
+          {editando && <Formulario key={editando === "nuevo" ? "nuevo" : editando.id} horario={editando === "nuevo" ? null : editando} profesores={profesores} cerrar={() => setEditando(null)} />}
         </DialogContent>
       </Dialog>
     </div>
@@ -108,10 +110,11 @@ function Fila({ h, onEditar, onArchivar, pendiente }: { h: HorarioClase; onEdita
   )
 }
 
-function Formulario({ horario, cerrar }: { horario: HorarioClase | null; cerrar: () => void }) {
+function Formulario({ horario, profesores, cerrar }: { horario: HorarioClase | null; profesores: Profesor[]; cerrar: () => void }) {
   const [d, setD] = useState({
     actividad: horario?.actividad ?? "",
     instructor: horario?.instructor ?? "",
+    profesorId: horario?.profesorId ?? "",
     diaSemana: String(horario?.diaSemana ?? 1),
     hora: horario?.hora ?? "18:00",
     duracionMin: String(horario?.duracionMin ?? 60),
@@ -168,6 +171,34 @@ function Formulario({ horario, cerrar }: { horario: HorarioClase | null; cerrar:
           <Input id="cl-cupo" inputMode="numeric" value={d.cupo} onChange={num("cupo")} className="tabular-nums" />
         </Field>
       </div>
+      {profesores.length > 0 && (
+        <Field label="Profesor a cargo" htmlFor="cl-prof" hint="Lo ve en su cuenta como una de sus clases.">
+          <Select
+            value={d.profesorId || "ninguno"}
+            onValueChange={(v) => {
+              const prof = profesores.find((p) => p.id === v)
+              // Elegir profesor completa el instructor si estaba vacío o tenía el nombre del anterior.
+              setD((x) => {
+                const anterior = profesores.find((p) => p.id === x.profesorId)?.nombre
+                const instructor = prof && (!x.instructor.trim() || x.instructor === anterior) ? prof.nombre : x.instructor
+                return { ...x, profesorId: prof ? prof.id : "", instructor }
+              })
+            }}
+          >
+            <SelectTrigger id="cl-prof" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ninguno">Sin asignar</SelectItem>
+              {profesores.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.nombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
       <Field label="Instructor (opcional)" htmlFor="cl-inst" error={errores.instructor}>
         <Input id="cl-inst" value={d.instructor} onChange={(e) => setD((x) => ({ ...x, instructor: e.target.value }))} />
       </Field>

@@ -13,7 +13,7 @@ import {
   getCajasAbiertas,
   getCajasCerradas,
   getMovimientos,
-  getSesion,
+  exigirMostrador,
   getTotales,
   type ResumenCaja,
   type Totales,
@@ -32,7 +32,7 @@ type Periodo = "hoy" | "mes" | "total"
 
 export default async function CajaPage({ searchParams }: { searchParams: Promise<{ vista?: string; periodo?: string }> }) {
   const sp = await searchParams
-  const { usuario } = await getSesion()
+  const { usuario } = await exigirMostrador()
   const esDueno = puede(usuario.rol, "caja.ver_todas")
   const vista: Vista = esDueno ? ((["resumen", "cajas", "movimientos", "mi-caja"].includes(sp.vista ?? "") ? sp.vista : "resumen") as Vista) : "mi-caja"
 

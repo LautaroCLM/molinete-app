@@ -85,6 +85,7 @@ Actualizar solo ante cambios significativos (no registrar comandos). Última act
 ## Decisiones técnicas relevantes
 - Next.js 16 (App Router, `proxy.ts`), Tailwind 4 + shadcn/ui, Recharts, zod; `cacheComponents` desactivado (todo depende de la sesión).
 - El servidor fija la zona horaria de Argentina en `src/instrumentation.ts`.
-- Roles: dueño y recepcionista. Recepción no ve totales, reportes, configuración ni auditoría, y no anula movimientos.
+- Roles: dueño, recepcionista y profesor. Recepción no ve totales, reportes, configuración ni auditoría, y no anula movimientos.
+- **Rol profesor**: clases (anota/saca socios, marca asistencia, ve "Mis clases" o "Todas"), rutinas, biblioteca, mediciones y fichas de socios sin pagos. Sin mostrador: no cobra, vende, abre caja, ajusta stock, registra llegadas ni da de alta/edita socios. En la base: `es_profesor()`/`_no_profesor()`; RLS de `pagos`, `pagos_online`, `recordatorios` y escritura de `socios` lo excluyen; `cobrar`, `vender`, `abrir_caja`, `ajustar_stock`, `registrar_asistencia(_diferida)` llaman a `_no_profesor()` (si una migración futura las recrea, conservar esa línea: `npm run verificar` lo controla). Clases y rutinas aceptan `profesor`. `clases_horarios.profesor_id` (lo elige el dueño en Horarios). El dueño cambia recepción ↔ profesor con `cambiar_rol_usuario` (Configuración → Usuarios); el administrador también puede crear profesores. En la app: permiso `mostrador` (`permissions.ts`), `exigirMostrador()` en las páginas de mostrador (redirige a /clases). Demo local: valeria@fuerzasur.com.ar.
 - Gastos de administración (alquiler, sueldos, servicios) los carga el dueño sin caja de turno.
 - Los movimientos no se borran: se anulan con motivo.

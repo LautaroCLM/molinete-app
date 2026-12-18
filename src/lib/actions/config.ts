@@ -218,6 +218,21 @@ export async function cambiarEstadoUsuario(usuarioId: string, activo: boolean): 
   return { ok: true }
 }
 
+/** Pasa a alguien del equipo entre recepción y profesor (la base no deja tocar dueños ni a uno mismo). */
+export async function cambiarRolUsuario(usuarioId: string, rol: "recepcionista" | "profesor"): Promise<ResultadoAccion> {
+  if (rol !== "recepcionista" && rol !== "profesor") return { ok: false, error: "Ese rol no existe." }
+  try {
+    await exigir("usuarios.gestionar")
+    const sb = await supabaseServer()
+    const { error } = await sb.rpc("cambiar_rol_usuario", { p_usuario: usuarioId, p_rol: rol })
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 // ---------- Ingreso con QR ----------
 export async function cambiarEstadoQR(activo: boolean): Promise<ResultadoAccion> {
   try {
