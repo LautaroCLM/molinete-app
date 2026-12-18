@@ -72,7 +72,8 @@ export function UsuariosConfig({ usuarios, yo, sedes, invitaciones, gym }: { usu
                       }}
                     >
                       <SelectTrigger className="h-8 w-36" aria-label={`Rol de ${u.nombre}`}>
-                        <SelectValue />
+                        {/* El texto explícito evita que el selector aparezca vacío antes de abrirlo. */}
+                        <SelectValue>{ROLES[u.rol].label}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {ROLES_EQUIPO.map((r) => (

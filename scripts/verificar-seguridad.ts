@@ -1633,6 +1633,118 @@ async function main() {
     }
   }
 
+  console.log("\nPermisos por rol")
+  {
+    const sinPermiso = (r: { error: { message: string } | null }) => !!r.error && r.error.message.includes("SIN_PERMISO")
+    const rolesDemo = (await admin.from("roles").select("id, clave, permisos").eq("gym_id", gymDemo.id)).data ?? []
+    chequeo("el gimnasio tiene Recepción y Profesor de fábrica", rolesDemo.some((r) => r.clave === "recepcionista") && rolesDemo.some((r) => r.clave === "profesor"))
+    const sinRol = (await admin.from("perfiles").select("id").neq("rol", "dueno").is("rol_id", null)).data ?? []
+    chequeo("todo el equipo tiene un rol asignado", sinRol.length === 0)
+    chequeo("el dueño puede todo", (await dueno.rpc("mi_permiso", { p_modulo: "caja" })).data === "editar")
+    chequeo("recepción mantiene sus permisos de siempre", (await sofia.rpc("mi_permiso", { p_modulo: "caja" })).data === "editar" && (await sofia.rpc("mi_permiso", { p_modulo: "mensajes" })).data === "ninguno")
+    chequeo("el equipo no modifica los roles", ((await sofia.from("roles").update({ permisos: {} }).eq("gym_id", gymDemo.id).select("id")).data ?? []).length === 0 && !!(await sofia.from("roles").insert({ gym_id: gymDemo.id, nombre: "Atajo" }).select("id")).error)
+    chequeo("ni el dueño escribiendo la tabla", ((await dueno.from("roles").update({ permisos: {} }).eq("gym_id", gymDemo.id).select("id")).data ?? []).length === 0)
+    chequeo("no se guardan permisos inválidos", !!(await admin.from("roles").insert({ gym_id: gymDemo.id, nombre: "Malo E2E", permisos: { caja: "todo" } }).select("id")).error && !!(await admin.from("roles").insert({ gym_id: gymDemo.id, nombre: "Malo E2E", permisos: { reportes: "editar" } }).select("id")).error)
+
+    const rolPropio = (await admin.from("roles").insert({ gym_id: gymDemo.id, nombre: `Encargado E2E ${Date.now()}`, permisos: { socios: "ver", caja: "editar", rutinas: "ver", reportes: "ver" } }).select("id").single()).data!
+    const email = `encargado.${Date.now()}@ejemplo.com`
+    const creado = await admin.auth.admin.createUser({ email, password: "Encargado2026!", email_confirm: true })
+    const encId = creado.data.user!.id
+    const ejercicios: string[] = []
+    try {
+      const alta = await admin.from("perfiles").insert({ id: encId, gym_id: gymDemo.id, nombre: "Enca", apellido: "Prueba", email, rol_id: rolPropio.id } as never)
+      const perfil = (await admin.from("perfiles").select("rol, rol_id").eq("id", encId).single()).data
+      chequeo("una persona con rol propio queda como personal", !alta.error && perfil?.rol === "personal" && perfil.rol_id === rolPropio.id, alta.error?.message)
+      chequeo("no se asigna un rol que no existe", !!(await admin.from("perfiles").update({ rol_id: crypto.randomUUID() } as never).eq("id", encId)).error)
+      const enc = await entrar(email, "Encargado2026!")
+      chequeo("su permiso sale de su rol", (await enc.rpc("mi_permiso", { p_modulo: "rutinas" })).data === "ver" && (await enc.rpc("mi_permiso", { p_modulo: "clases" })).data === "ninguno")
+
+      // Editar Caja
+      const caja = await enc.rpc("abrir_caja", { p_monto_inicial: 0 })
+      chequeo("con Caja en editar abre caja", !caja.error, caja.error?.message)
+      if (caja.data) {
+        const cierre = await enc.rpc("cerrar_caja", { p_caja: caja.data as string, p_monto_contado: 0 })
+        chequeo("y la cierra", !cierre.error, cierre.error?.message)
+      }
+      // Ver sin editar
+      chequeo("con Rutinas en ver no las modifica", sinPermiso(await enc.rpc("guardar_ejercicio_biblioteca", { p_nombre: `Ej E2E ${Date.now()}`, p_grupo: "piernas", p_video: "" })))
+      chequeo("con Socios en ver los lee", ((await enc.from("socios").select("id").limit(1)).data ?? []).length === 1)
+      const edita = await enc.from("socios").update({ observaciones: "enc" }).eq("id", juan.id).select("id")
+      chequeo("pero no los edita", !!edita.error || (edita.data ?? []).length === 0)
+      chequeo("ni los da de alta", !!(await enc.from("socios").insert({ gym_id: gymDemo.id, nombre: "X", apellido: "Y", dni: "99999997" }).select("id")).error)
+      chequeo("ni congela cuotas", sinPermiso(await enc.rpc("congelar_cuota", { p_socio: juan.id, p_dias: 7, p_desde: enDias(0), p_motivo: "prueba" })))
+      // Sin permiso
+      chequeo("sin Clases no anota socios", sinPermiso(await enc.rpc("reservar_clase", { p_horario: crypto.randomUUID(), p_fecha: enDias(1), p_socio: juan.id })))
+      chequeo("sin Asistencias no registra llegadas", sinPermiso(await enc.rpc("registrar_asistencia", { p_socio: juan.id })))
+      chequeo("sin Inventario no ajusta stock", sinPermiso(await enc.rpc("ajustar_stock", { p_producto: crypto.randomUUID(), p_tipo: "entrada", p_cantidad: 1, p_nota: "x" })))
+      chequeo("sin Mensajes no manda mensajes", sinPermiso(await enc.rpc("enviar_mensaje", { p_titulo: "X", p_cuerpo: "Y", p_publico: "todos", p_plan: null as never, p_push: false, p_email: false, p_socios: [] })))
+      // Lecturas de plata
+      chequeo("con Caja ve los pagos", ((await enc.from("pagos").select("id").limit(1)).data ?? []).length === 1)
+      const ajenos = ((await enc.from("movimientos").select("usuario_id").neq("usuario_id", encId).limit(1)).data ?? []).length
+      chequeo("con Reportes en ver ve los movimientos de todo el equipo", ajenos === 1)
+      // Lo que no se configura
+      chequeo("ni con permisos anula movimientos", !!(await enc.rpc("anular_movimiento", { p_movimiento: crypto.randomUUID(), p_motivo: "x" } as never)).error)
+      chequeo("ni ve la auditoría", ((await enc.from("auditoria").select("id").limit(1)).data ?? []).length === 0)
+      chequeo("ni cambia roles", !!(await enc.rpc("cambiar_rol_usuario", { p_usuario: sofiaId, p_rol: "profesor" })).error)
+
+      // Cambiar el rol aplica al instante
+      await admin.from("roles").update({ permisos: { rutinas: "editar", reportes: "ninguno" } }).eq("id", rolPropio.id)
+      const ej = await enc.rpc("guardar_ejercicio_biblioteca", { p_nombre: `Ej E2E ${Date.now()}`, p_grupo: "piernas", p_video: "" })
+      if (ej.data) ejercicios.push(ej.data as string)
+      chequeo("al darle Editar en Rutinas, ya puede", !ej.error, ej.error?.message)
+      chequeo("al sacarle Caja, deja de ver pagos y movimientos ajenos", ((await enc.from("pagos").select("id").limit(1)).data ?? []).length === 0 && ((await enc.from("movimientos").select("id").neq("usuario_id", encId).limit(1)).data ?? []).length === 0)
+      chequeo("un rol en uso no se borra", !!(await admin.from("roles").delete().eq("id", rolPropio.id)).error)
+
+      // Sin ningún permiso, ninguna función que modifica datos responde (cada una exige el permiso de su módulo).
+      await admin.from("roles").update({ permisos: {} }).eq("id", rolPropio.id)
+      const u = crypto.randomUUID()
+      const ahora = new Date().toISOString()
+      const llamadas: [string, Record<string, unknown>][] = [
+        ["abrir_caja", { p_monto_inicial: 0 }],
+        ["cerrar_caja", { p_caja: u, p_monto_contado: 0 }],
+        ["cobrar", { p_socio: juan.id, p_plan: u, p_monto: 1, p_medio: "efectivo" }],
+        ["vender", { p_items: [{ producto_id: u, cantidad: 1 }], p_medio: "efectivo" }],
+        ["registrar_movimiento", { p_tipo: "egreso", p_categoria: "otros", p_monto: 1, p_medio: "efectivo", p_descripcion: "x" }],
+        ["crear_pago_online", { p_socio: juan.id, p_plan: u }],
+        ["ajustar_stock", { p_producto: u, p_tipo: "entrada", p_cantidad: 1, p_nota: "x" }],
+        ["registrar_asistencia", { p_socio: juan.id }],
+        ["registrar_asistencia_diferida", { p_socio: juan.id, p_fecha: ahora, p_cliente_id: u, p_sede: sedeDemo.id }],
+        ["reservar_clase", { p_horario: u, p_fecha: enDias(1), p_socio: juan.id }],
+        ["cancelar_reserva", { p_reserva: u }],
+        ["quitar_de_espera", { p_espera: u }],
+        ["marcar_asistencia_clase", { p_reservas: [u], p_estado: "presente" }],
+        ["guardar_rutina", { p_rutina: { nombre: "X" } }],
+        ["archivar_rutina", { p_rutina: u, p_activo: false }],
+        ["duplicar_rutina", { p_rutina: u }],
+        ["asignar_rutina", { p_socio: juan.id, p_rutina: u }],
+        ["quitar_rutina", { p_socio: juan.id, p_rutina: u }],
+        ["guardar_ejercicio_biblioteca", { p_nombre: "X", p_grupo: "piernas", p_video: "" }],
+        ["eliminar_ejercicio_biblioteca", { p_id: u }],
+        ["congelar_cuota", { p_socio: juan.id, p_desde: enDias(0), p_dias: 7, p_motivo: "x" }],
+        ["terminar_congelamiento", { p_socio: juan.id }],
+        ["registrar_aviso", { p_socio: juan.id, p_tipo: "vencimiento" }],
+        ["registrar_contacto_riesgo", { p_socio: juan.id, p_canal: "whatsapp" }],
+        ["socio_codigo_alta", { p_socio: juan.id }],
+        ["socio_restablecer_pin", { p_socio: juan.id }],
+        ["enviar_mensaje", { p_titulo: "X", p_cuerpo: "Y", p_publico: "todos", p_plan: null, p_push: false, p_email: false, p_socios: [] }],
+      ]
+      const abiertas: string[] = []
+      for (const [fn, args] of llamadas) {
+        const r = await enc.rpc(fn as never, args as never)
+        if (!sinPermiso(r)) abiertas.push(`${fn} (${r.error?.message ?? "sin error"})`)
+      }
+      chequeo(`sin permisos, ninguna de las ${llamadas.length} funciones que modifican datos responde`, abiertas.length === 0, abiertas.join(", "))
+    } finally {
+      if (ejercicios.length) await admin.from("biblioteca_ejercicios").delete().in("id", ejercicios)
+      await admin.from("auditoria").delete().eq("usuario_id", encId)
+      await admin.from("movimientos").delete().eq("usuario_id", encId)
+      await admin.from("cajas").delete().eq("usuario_id", encId)
+      const borrado = await admin.auth.admin.deleteUser(encId)
+      if (borrado.error) await admin.from("perfiles").update({ activo: false }).eq("id", encId)
+      await admin.from("roles").delete().eq("id", rolPropio.id)
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

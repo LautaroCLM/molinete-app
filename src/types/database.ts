@@ -793,14 +793,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"sede_actual": string | null,"sede_id": string | null,"ultimo_acceso": string | null
+                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"rol_id": string | null,"sede_actual": string | null,"sede_id": string | null,"ultimo_acceso": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente"?: boolean,"nombre": string,"rol": string,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
+                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente"?: boolean,"nombre": string,"rol": string,"rol_id"?: string | null,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
                   }
                   Update: {
-                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"invitacion_pendiente"?: boolean,"nombre"?: string,"rol"?: string,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
+                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"invitacion_pendiente"?: boolean,"nombre"?: string,"rol"?: string,"rol_id"?: string | null,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
                   }
                   Relationships: [
                     {
@@ -808,6 +808,12 @@ isOneToOne: false
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "perfiles_rol_id_fkey"
+      columns: ["rol_id"]
+isOneToOne: false
+      referencedRelation: "roles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "perfiles_sede_actual_fkey"
@@ -978,6 +984,26 @@ isOneToOne: false
       columns: ["usuario_id"]
 isOneToOne: false
       referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"roles": {
+                  Row: {
+                    "clave": string | null,"created_at": string,"gym_id": string,"id": string,"nombre": string,"permisos": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "clave"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"nombre": string,"permisos"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "clave"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"permisos"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roles_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
       referencedColumns: ["id"]
     }
                   ]
@@ -1327,6 +1353,12 @@ isOneToOne: false
 "_caja_operacion":
 { Args: { "p_caja": string,"p_usuario": string }; Returns: string
                            },
+"_crear_roles_de_fabrica":
+{ Args: { "p_gym": string }; Returns: undefined
+                           },
+"_exigir_permiso":
+{ Args: { "p_modulo": string }; Returns: undefined
+                           },
 "_fecha_operacion":
 { Args: { "p_fecha": string }; Returns: string
                            },
@@ -1336,11 +1368,17 @@ isOneToOne: false
 "_hoy_gym":
 { Args: { "p_gym": string }; Returns: string
                            },
-"_no_profesor":
-{ Args: Record<PropertyKey, never>; Returns: undefined
+"_modulos_permisos":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "_pago_online_nuevo":
 { Args: { "p_gym": string,"p_origen": string,"p_plan": string,"p_socio": string,"p_usuario": string }; Returns: Json
+                           },
+"_permisos_de_fabrica":
+{ Args: { "p_clave": string }; Returns: Json
+                           },
+"_permisos_validos":
+{ Args: { "p": Json }; Returns: boolean
                            },
 "_precio_aumentado":
 { Args: { "p_porcentaje": number,"p_precio": number,"p_redondeo": number }; Returns: number
@@ -1400,6 +1438,7 @@ isOneToOne: false
 "invitacion_pendiente": boolean,
 "nombre": string,
 "rol": string,
+"rol_id": string | null,
 "sede_actual": string | null,
 "sede_id": string | null,
 "ultimo_acceso": string | null
@@ -1526,9 +1565,6 @@ isOneToOne: false
 "es_dueno":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
-"es_profesor":
-{ Args: Record<PropertyKey, never>; Returns: boolean
-                           },
 "es_superadmin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1564,6 +1600,9 @@ isOneToOne: false
 "mi_gym":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"mi_permiso":
+{ Args: { "p_modulo": string }; Returns: string
+                           },
 "mi_rol":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1585,6 +1624,12 @@ isOneToOne: false
                            },
 "programar_aumento":
 { Args: { "p_categorias": (string)[],"p_desde": string,"p_planes": (string)[],"p_porcentaje": number,"p_redondeo": number }; Returns: string
+                           },
+"puede_editar":
+{ Args: { "p_modulo": string }; Returns: boolean
+                           },
+"puede_ver":
+{ Args: { "p_modulo": string }; Returns: boolean
                            },
 "qr_biblioteca":
 { Args: { "p_dispositivo": string,"p_pin": string,"p_token": string }; Returns: Json
