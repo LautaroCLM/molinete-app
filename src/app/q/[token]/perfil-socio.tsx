@@ -8,7 +8,7 @@ import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, E
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
-import { fecha, fechaLarga, num } from "@/lib/format"
+import { fecha, fechaLarga, haceDias, num } from "@/lib/format"
 import type { PerfilSocio, ProgresoEjercicio, ResultadoMiProgreso, ResultadoClases, ResultadoPagar, ResultadoProductos, ResultadoSimple, RecordEjercicio, ResultadoMusculos, ResultadoProgreso, ResultadoRecords, RutinaPerfil } from "@/lib/actions/qr"
 import { FiguraMusculos } from "@/components/shared/figura-musculos"
 import { musculosDeEjercicios, type MusculoPropio } from "@/lib/musculos"
@@ -379,8 +379,17 @@ export function PerfilVista({
               <ul className="stagger mt-3 flex flex-col gap-3">
                 {perfil.entrenamientos.map((t, i) => (
                   <li key={i} className="rounded-2xl border bg-card p-4">
-                    <p className="text-xs text-muted-foreground first-letter:uppercase">{fechaLarga(t.fecha)}</p>
-                    <p className="mt-0.5 truncate text-lg font-semibold">{t.dia || "Entrenamiento"}</p>
+                    {/* Encabezado tipo publicación: avatar, nombre y hace cuánto fue. */}
+                    <div className="mb-3 flex items-center gap-2.5">
+                      <SocioAvatar id={perfil.socioId} className="size-9 ring-1 ring-border" />
+                      <div className="min-w-0 leading-tight">
+                        <p className="truncate text-sm font-semibold">{perfil.nombre}</p>
+                        <time dateTime={t.fecha} title={fechaLarga(t.fecha)} className="text-xs text-muted-foreground">
+                          {haceDias(t.fecha)}
+                        </time>
+                      </div>
+                    </div>
+                    <p className="truncate text-lg font-semibold">{t.dia || "Entrenamiento"}</p>
                     {t.rutina && t.rutina !== t.dia && <p className="truncate text-sm text-muted-foreground">{t.rutina}</p>}
                     <dl className="mt-3 grid grid-cols-3 gap-2">
                       <div>

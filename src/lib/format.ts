@@ -1,4 +1,4 @@
-import { format, formatDistanceToNowStrict, parseISO } from "date-fns"
+import { differenceInCalendarDays, format, formatDistanceToNowStrict, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
 
 const ars = new Intl.NumberFormat("es-AR", {
@@ -58,6 +58,15 @@ export function fechaHora(d: string | Date) {
 
 export function hace(d: string | Date) {
   return formatDistanceToNowStrict(toDate(d), { locale: es, addSuffix: true })
+}
+
+/** Hoy · Ayer · Hace 3 días; pasados los 30 días, la fecha exacta (10/11/2026). */
+export function haceDias(d: string | Date) {
+  const dias = differenceInCalendarDays(new Date(), toDate(d))
+  if (dias <= 0) return "Hoy"
+  if (dias === 1) return "Ayer"
+  if (dias <= 30) return `Hace ${dias} días`
+  return fecha(d)
 }
 
 /** 30.123.456 */
