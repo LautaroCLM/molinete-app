@@ -34,6 +34,10 @@ export const AYUDA: SeccionAyuda[] = [
     resumen: "El resumen del día: quién vino, las clases de hoy, qué cuotas vencen, cumpleaños, socios en riesgo y las tareas del equipo.",
     temas: [
       {
+        pregunta: "¿Puedo elegir qué ver en Inicio?",
+        respuesta: "Sí. Tocá \"Personalizar\" arriba a la derecha: prendé o apagá cada bloque y ordenalos con las flechas. Es solo para vos; cada persona del equipo tiene el suyo. \"Volver a como viene\" lo deja como al principio.",
+      },
+      {
         pregunta: "¿Cómo pongo una meta del mes?",
         respuesta: "En Inicio, \"Poner meta\" (o \"Cambiar\" si ya tenés una): cuánto querés facturar y cuántos socios nuevos sumar. Vale para todos los meses hasta que la cambies. La barra muestra cuánto llevás y la rayita, dónde tendrías que estar hoy para llegar; abajo te dice cuánto falta por día. La ven quienes pueden ver Reportes.",
         soloDueno: true,

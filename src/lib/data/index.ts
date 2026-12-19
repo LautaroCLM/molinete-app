@@ -21,7 +21,7 @@ export { getCajaAbierta, getCajasAbiertas, getCajasCerradas, getMovimientos, get
 export type { ResumenCaja, MovimientoDetalle, Totales } from "./caja"
 export { getProveedores, getCompras, getReposicion } from "./compras"
 export type { Proveedor, Compra, CompraItem, Reposicion } from "./compras"
-export { getDashboard, getFinanzas, getMeta, getReportes } from "./reportes"
+export { getDashboard, getFinanzas, getMeta, getPreferenciasInicio, getReportes } from "./reportes"
 export type { Gym } from "@/types/domain"
 export type { EstadoSocio } from "@/lib/domain/cuota"
 export { getMensajes } from "./mensajes"

@@ -6,7 +6,7 @@ import { getSesion } from "@/lib/data"
 import { qrSvg, urlIngreso } from "@/lib/qr"
 import { armarAviso, emailConfigurado, enviarEmail } from "@/lib/email"
 import { armarMensaje, PLANTILLA_POR_VENCER } from "@/lib/whatsapp"
-import { aumentoSchema, gimnasioSchema, marcaSchema, mensajesWhatsAppSchema, planSchema, reglasSchema, descuentoSchema, metaSchema, type ResultadoAccion } from "@/lib/schemas"
+import { aumentoSchema, gimnasioSchema, marcaSchema, mensajesWhatsAppSchema, planSchema, reglasSchema, descuentoSchema, metaSchema, inicioSchema, type ResultadoAccion } from "@/lib/schemas"
 import { ERRORES, traducir, invalido, exigir, refrescar } from "./comun"
 
 // ---------- Configuración ----------
@@ -419,6 +419,17 @@ export async function guardarMeta(datos: unknown): Promise<ResultadoAccion> {
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }
+  refrescar()
+  return { ok: true }
+}
+
+/** Personalizar inicio: las preferencias de quien lo usa (null = volver a como viene). */
+export async function guardarInicio(datos: unknown): Promise<ResultadoAccion> {
+  const r = inicioSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  const sb = await supabaseServer()
+  const { error } = await sb.rpc("guardar_inicio", { p_orden: (r.data?.orden ?? null) as string[], p_ocultas: (r.data?.ocultas ?? null) as string[] })
+  if (error) return { ok: false, error: traducir(error) }
   refrescar()
   return { ok: true }
 }

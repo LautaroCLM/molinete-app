@@ -2,7 +2,7 @@ import { BotonAvisar } from "@/features/avisos/boton-avisar"
 import { aAviso } from "@/features/avisos/a-aviso"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
-import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck, LockKeyhole } from "lucide-react"
+import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck, LockKeyhole, SlidersHorizontal } from "lucide-react"
 import { redirect } from "next/navigation"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador, Variacion } from "@/components/shared/tablero"
@@ -10,13 +10,16 @@ import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getClasesDelDia, getMeta, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getClasesDelDia, getMeta, getPreferenciasInicio, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
 import { TareasPanel } from "@/features/tareas/tareas-panel"
 import { CumpleanosPanel } from "@/features/socios/cumpleanos-panel"
 import { PrimerosPasos } from "@/features/dashboard/primeros-pasos"
 import { ClasesHoy } from "@/features/dashboard/clases-hoy"
 import { AhoraEnGimnasio, MINUTOS_ADENTRO } from "@/features/dashboard/ahora-gimnasio"
 import { MetaMes } from "@/features/dashboard/meta-mes"
+import { PersonalizarInicio } from "@/features/dashboard/personalizar-inicio"
+import { SECCIONES_INICIO, type SeccionInicio } from "@/lib/inicio"
+import { cn } from "@/lib/utils"
 import { format, getDaysInMonth, subMinutes } from "date-fns"
 import { pantallaInicial, puede } from "@/lib/permissions"
 import { fechaLarga, hora, num, pesos, fechaHora } from "@/lib/format"
@@ -50,7 +53,7 @@ export default async function DashboardPage() {
   const esDueno = puede(usuario, "configuracion.ver")
   const hoy = format(new Date(), "yyyy-MM-dd")
   const verLlegadas = puede(usuario, "asistencias.ver")
-  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos, clasesHoy, adentro, meta] = await Promise.all([
+  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos, clasesHoy, adentro, meta, prefs] = await Promise.all([
     getDashboard(),
     getAsistencias({ limite: 8 }),
     getCajaAbierta(usuario.id),
@@ -63,6 +66,7 @@ export default async function DashboardPage() {
     puede(usuario, "clases.ver") ? getClasesDelDia(hoy) : [],
     verLlegadas ? getAsistencias({ desde: subMinutes(new Date(), MINUTOS_ADENTRO), limite: 300 }) : [],
     puede(usuario, "reportes.ver") ? getMeta() : null,
+    getPreferenciasInicio(),
   ])
   const ahora = new Date()
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
@@ -76,6 +80,10 @@ export default async function DashboardPage() {
   const mesNombre = new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date())
   const cmp = d.comparacion
   const vsMesAnt = `vs. ${cmp.mesAnterior} a esta altura`
+  // Bloques que esta persona puede ver según su rol (los que elige en Personalizar).
+  const disponibles = SECCIONES_INICIO.map((x) => x.id as SeccionInicio).filter(
+    (id) => !(["meta", "ingresos"].includes(id) && !verTotales) && !(["ahora", "llegadas"].includes(id) && !verLlegadas) && !(id === "clases" && !puede(usuario, "clases.ver")),
+  )
 
   return (
     <>
@@ -83,203 +91,215 @@ export default async function DashboardPage() {
         titulo={`${saludo()}, ${usuario.nombre}`}
         descripcion={<span className="first-letter:uppercase inline-block">{fechaLarga(new Date())}</span>}
         acciones={
-          <BotonAccion accion={{ tipo: "llegada" }} size="lg">
-            <DoorOpen /> Registrar llegada
-          </BotonAccion>
+          <>
+            <PersonalizarInicio disponibles={disponibles} prefs={prefs} />
+            <BotonAccion accion={{ tipo: "llegada" }} size="lg">
+              <DoorOpen /> Registrar llegada
+            </BotonAccion>
+          </>
         }
       />
 
       {pasos && <PrimerosPasos pasos={pasos} gymId={gym.id} />}
 
-      {(cajasViejas.length > 0 || stockBajo.length > 0 || enRiesgo > 0 || nuevosQr > 0) && (
-        <div className="mb-6 grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
-          {nuevosQr > 0 && (
-            <Link
-              href="/clientes?filtro=nuevos"
-              className="group flex flex-1 items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm"
-            >
-              <UserCheck className="size-5 shrink-0 text-primary" />
-              <span className="flex-1">
-                <strong className="font-semibold text-primary">
-                  {nuevosQr === 1 ? "1 socio nuevo se registró por QR." : `${nuevosQr} socios nuevos se registraron por QR.`}
-                </strong>{" "}
-                Aprobalos cobrándoles el plan.
-              </span>
-              <ChevronRight className="size-4 text-primary transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          )}
-          {cajasViejas.map((c) => (
-            <Link
-              key={c.caja.id}
-              href="/caja"
-              className="group flex flex-1 items-center gap-3 rounded-xl border border-bad/25 bg-bad-soft px-4 py-3 text-sm"
-            >
-              <Wallet className="size-5 shrink-0 text-bad" />
-              <span className="flex-1">
-                <strong className="font-semibold text-bad">Caja sin cerrar.</strong>{" "}
-                La caja de {c.usuario?.nombre} {c.usuario?.apellido} está abierta desde el {fechaHora(c.caja.apertura)}.
-              </span>
-              <ChevronRight className="size-4 text-bad transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          ))}
-          {stockBajo.length > 0 && (
-            <Link
-              href="/inventario?filtro=bajo"
-              className="group flex flex-1 items-center gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm"
-            >
-              <PackageOpen className="size-5 shrink-0 text-warn" />
-              <span className="flex-1">
-                <strong className="font-semibold text-warn">Stock bajo en {stockBajo.length} productos:</strong>{" "}
-                {stockBajo
-                  .slice(0, 3)
-                  .map((p) => p.nombre)
-                  .join(", ")}
-                {stockBajo.length > 3 && " y más"}.
-              </span>
-              <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          )}
-          {enRiesgo > 0 && (
-            <Link href="/clientes/riesgo" className="group flex flex-1 items-center gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm">
-              <HeartHandshake className="size-5 shrink-0 text-warn" />
-              <span className="flex-1">
-                <strong className="font-semibold text-warn">
-                  {enRiesgo === 1 ? "1 socio en riesgo de irse." : `${enRiesgo} socios en riesgo de irse.`}
-                </strong>{" "}
-                Un mensaje a tiempo puede evitar la baja.
-              </span>
-              <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          )}
-        </div>
-      )}
-
-      <Tablero className="mb-6 sm:grid-cols-3">
-        {verTotales ? (
-          <>
-            <Indicador destacado className="sm:row-span-1" etiqueta="Ingresos de hoy" valor={pesos(d.ingresos.dia)} detalle={resumenMedios(d.ingresos.diaPorMedio)} />
-            <Indicador
-              etiqueta={`Ingresos de ${mesNombre}`}
-              valor={pesos(d.ingresos.mes)}
-              detalle={cmp.ingresos.anterior > 0 ? <Variacion actual={cmp.ingresos.actual} anterior={cmp.ingresos.anterior} sufijo={vsMesAnt} /> : `Sin ingresos en ${cmp.mesAnterior} para comparar`}
-            />
-            <Indicador
-              etiqueta={`Ganancia de ${mesNombre}`}
-              valor={pesos(d.ingresos.mes - d.ingresos.mesEgresos)}
-              tono={d.ingresos.mes - d.ingresos.mesEgresos >= 0 ? "ok" : "bad"}
-              detalle={`Ingresos menos egresos (${pesos(d.ingresos.mesEgresos)})`}
-            />
-            <Indicador
-              etiqueta="En caja ahora"
-              valor={pesos(d.efectivoEnCaja)}
-              detalle={d.cantidadCajasAbiertas === 0 ? "No hay cajas abiertas" : `Efectivo de ${d.cantidadCajasAbiertas} ${d.cantidadCajasAbiertas === 1 ? "caja abierta" : "cajas abiertas"}`}
-            />
-            <Indicador etiqueta="Ingresos totales" valor={pesos(d.ingresos.total)} detalle="Desde que usás Molinete" />
-          </>
-        ) : (
-          <Indicador
-            destacado
-            etiqueta="Tu caja"
-            valor={miCaja ? pesos(miCaja.ingresos) : "Cerrada"}
-            detalle={miCaja ? `${miCaja.cantidad} movimientos en este turno` : "Abrila para empezar a cobrar"}
-          />
-        )}
-        <Indicador
-          etiqueta="Asistencias hoy"
-          valor={num(d.asistenciasHoy)}
-          detalle={
-            <>
-              {dif === 0 ? "Igual que ayer" : `${dif > 0 ? "+" : ""}${dif} vs. ayer`}
-              {cmp.asistencias.anterior > 0 && (
-                <>
-                  {" · "}
-                  <Variacion actual={cmp.asistencias.actual} anterior={cmp.asistencias.anterior} sufijo="en el mes" />
-                </>
+      {(() => {
+        // Cada bloque de Inicio (null si no aplica o no hay nada para mostrar), en el orden que eligió la persona.
+        const bloques: Record<SeccionInicio, React.ReactNode> = {
+          avisos: ((cajasViejas.length > 0 || stockBajo.length > 0 || enRiesgo > 0 || nuevosQr > 0) && (
+            <div className="grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
+              {nuevosQr > 0 && (
+                <Link
+                  href="/clientes?filtro=nuevos"
+                  className="group flex flex-1 items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm"
+                >
+                  <UserCheck className="size-5 shrink-0 text-primary" />
+                  <span className="flex-1">
+                    <strong className="font-semibold text-primary">
+                      {nuevosQr === 1 ? "1 socio nuevo se registró por QR." : `${nuevosQr} socios nuevos se registraron por QR.`}
+                    </strong>{" "}
+                    Aprobalos cobrándoles el plan.
+                  </span>
+                  <ChevronRight className="size-4 text-primary transition-transform group-hover:translate-x-0.5" />
+                </Link>
               )}
-            </>
-          }
-        />
-        <Indicador
-          etiqueta="Socios activos"
-          valor={num(d.sociosActivos)}
-          detalle={`${cmp.altas.actual === 0 ? "Sin altas" : `+${cmp.altas.actual} ${cmp.altas.actual === 1 ? "alta" : "altas"}`} en ${mesNombre} · ${cmp.altas.anterior} en ${cmp.mesAnterior} a esta altura`}
-        />
-        <Indicador etiqueta="Vencen en 7 días" valor={num(d.porVencer.length)} tono="warn" />
-        <Indicador
-          etiqueta="Cuotas vencidas"
-          valor={num(d.vencidos.length)}
-          tono="bad"
-          detalle={cmp.vencieronSinRenovar > 0 ? `${cmp.vencieronSinRenovar} vencieron en ${mesNombre} sin renovar` : `Ninguna venció en ${mesNombre} sin renovar`}
-        />
-      </Tablero>
-
-      {verTotales && (
-        <div className="mb-6">
-          <MetaMes
-            meta={meta}
-            ingresos={d.ingresos.mes}
-            altas={cmp.altas.actual}
-            dia={ahora.getDate()}
-            diasMes={getDaysInMonth(ahora)}
-            mes={mesNombre}
-            puedeEditar={esDueno}
-          />
-        </div>
-      )}
-
-      {(verLlegadas || clasesHoy.length > 0) && (
-        <div className={`mb-6 grid gap-6 ${verLlegadas && clasesHoy.length > 0 ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}>
-          {verLlegadas && <AhoraEnGimnasio llegadas={adentro} ancho={clasesHoy.length === 0} />}
-          {clasesHoy.length > 0 && <ClasesHoy clases={clasesHoy} dia={hoy} />}
-        </div>
-      )}
-
-      <div className="stagger mb-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        {verTotales ? (
-          <Panel titulo={`Ingresos de ${mesNombre}`} descripcion="Por día. La barra más oscura es hoy.">
-            <GraficoIngresosMes datos={d.ingresosPorDia} />
-          </Panel>
-        ) : (
-          <UltimasLlegadas llegadas={llegadas} />
-        )}
-        <Panel titulo="Asistencias por horario" descripcion="Hoy comparado con el promedio de este mismo día.">
-          <GraficoAsistenciasHora datos={d.porHora} />
-        </Panel>
-      </div>
-
-      <div className="stagger grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-        <TareasPanel tareas={tareas} equipo={equipo} className={verTotales ? (cumples.length ? "lg:col-span-2" : "lg:col-span-2 xl:col-span-3") : undefined} />
-        {cumples.length > 0 && <CumpleanosPanel cumples={cumples} gimnasio={gym.nombre} />}
-        <Panel
-          titulo="Cuotas por vencer"
-          descripcion="Próximos 7 días"
-          accion={
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/clientes?filtro=por_vencer">Ver todas</Link>
-            </Button>
-          }
-          contenidoClassName="px-2 pb-2"
-        >
-          <ListaSocios socios={d.porVencer.slice(0, 7)} accion="Cobrar" ultimos={ultimos} />
-        </Panel>
-        <Panel
-          titulo="Cuotas vencidas"
-          descripcion="Incluye a quienes están en días de gracia"
-          accion={
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/clientes?filtro=vencidos">Ver todas</Link>
-            </Button>
-          }
-          contenidoClassName="px-2 pb-2"
-        >
-          <ListaSocios
-            socios={d.vencidos.sort((a, b) => (b.estado.dias ?? -999) - (a.estado.dias ?? -999)).slice(0, 7)}
-            accion="Cobrar"
-            ultimos={ultimos}
-          />
-        </Panel>
-        {verTotales ? <UltimasLlegadas llegadas={llegadas} /> : null}
-      </div>
+              {cajasViejas.map((c) => (
+                <Link
+                  key={c.caja.id}
+                  href="/caja"
+                  className="group flex flex-1 items-center gap-3 rounded-xl border border-bad/25 bg-bad-soft px-4 py-3 text-sm"
+                >
+                  <Wallet className="size-5 shrink-0 text-bad" />
+                  <span className="flex-1">
+                    <strong className="font-semibold text-bad">Caja sin cerrar.</strong>{" "}
+                    La caja de {c.usuario?.nombre} {c.usuario?.apellido} está abierta desde el {fechaHora(c.caja.apertura)}.
+                  </span>
+                  <ChevronRight className="size-4 text-bad transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              ))}
+              {stockBajo.length > 0 && (
+                <Link
+                  href="/inventario?filtro=bajo"
+                  className="group flex flex-1 items-center gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm"
+                >
+                  <PackageOpen className="size-5 shrink-0 text-warn" />
+                  <span className="flex-1">
+                    <strong className="font-semibold text-warn">Stock bajo en {stockBajo.length} productos:</strong>{" "}
+                    {stockBajo
+                      .slice(0, 3)
+                      .map((p) => p.nombre)
+                      .join(", ")}
+                    {stockBajo.length > 3 && " y más"}.
+                  </span>
+                  <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              )}
+              {enRiesgo > 0 && (
+                <Link href="/clientes/riesgo" className="group flex flex-1 items-center gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm">
+                  <HeartHandshake className="size-5 shrink-0 text-warn" />
+                  <span className="flex-1">
+                    <strong className="font-semibold text-warn">
+                      {enRiesgo === 1 ? "1 socio en riesgo de irse." : `${enRiesgo} socios en riesgo de irse.`}
+                    </strong>{" "}
+                    Un mensaje a tiempo puede evitar la baja.
+                  </span>
+                  <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              )}
+            </div>
+          )) || null,
+          indicadores: (
+            <Tablero className="sm:grid-cols-3">
+              {verTotales ? (
+                <>
+                  <Indicador destacado className="sm:row-span-1" etiqueta="Ingresos de hoy" valor={pesos(d.ingresos.dia)} detalle={resumenMedios(d.ingresos.diaPorMedio)} />
+                  <Indicador
+                    etiqueta={`Ingresos de ${mesNombre}`}
+                    valor={pesos(d.ingresos.mes)}
+                    detalle={cmp.ingresos.anterior > 0 ? <Variacion actual={cmp.ingresos.actual} anterior={cmp.ingresos.anterior} sufijo={vsMesAnt} /> : `Sin ingresos en ${cmp.mesAnterior} para comparar`}
+                  />
+                  <Indicador
+                    etiqueta={`Ganancia de ${mesNombre}`}
+                    valor={pesos(d.ingresos.mes - d.ingresos.mesEgresos)}
+                    tono={d.ingresos.mes - d.ingresos.mesEgresos >= 0 ? "ok" : "bad"}
+                    detalle={`Ingresos menos egresos (${pesos(d.ingresos.mesEgresos)})`}
+                  />
+                  <Indicador
+                    etiqueta="En caja ahora"
+                    valor={pesos(d.efectivoEnCaja)}
+                    detalle={d.cantidadCajasAbiertas === 0 ? "No hay cajas abiertas" : `Efectivo de ${d.cantidadCajasAbiertas} ${d.cantidadCajasAbiertas === 1 ? "caja abierta" : "cajas abiertas"}`}
+                  />
+                  <Indicador etiqueta="Ingresos totales" valor={pesos(d.ingresos.total)} detalle="Desde que usás Molinete" />
+                </>
+              ) : (
+                <Indicador
+                  destacado
+                  etiqueta="Tu caja"
+                  valor={miCaja ? pesos(miCaja.ingresos) : "Cerrada"}
+                  detalle={miCaja ? `${miCaja.cantidad} movimientos en este turno` : "Abrila para empezar a cobrar"}
+                />
+              )}
+              <Indicador
+                etiqueta="Asistencias hoy"
+                valor={num(d.asistenciasHoy)}
+                detalle={
+                  <>
+                    {dif === 0 ? "Igual que ayer" : `${dif > 0 ? "+" : ""}${dif} vs. ayer`}
+                    {cmp.asistencias.anterior > 0 && (
+                      <>
+                        {" · "}
+                        <Variacion actual={cmp.asistencias.actual} anterior={cmp.asistencias.anterior} sufijo="en el mes" />
+                      </>
+                    )}
+                  </>
+                }
+              />
+              <Indicador
+                etiqueta="Socios activos"
+                valor={num(d.sociosActivos)}
+                detalle={`${cmp.altas.actual === 0 ? "Sin altas" : `+${cmp.altas.actual} ${cmp.altas.actual === 1 ? "alta" : "altas"}`} en ${mesNombre} · ${cmp.altas.anterior} en ${cmp.mesAnterior} a esta altura`}
+              />
+              <Indicador etiqueta="Vencen en 7 días" valor={num(d.porVencer.length)} tono="warn" />
+              <Indicador
+                etiqueta="Cuotas vencidas"
+                valor={num(d.vencidos.length)}
+                tono="bad"
+                detalle={cmp.vencieronSinRenovar > 0 ? `${cmp.vencieronSinRenovar} vencieron en ${mesNombre} sin renovar` : `Ninguna venció en ${mesNombre} sin renovar`}
+              />
+            </Tablero>
+          ),
+          meta: verTotales ? (
+            <MetaMes
+              meta={meta}
+              ingresos={d.ingresos.mes}
+              altas={cmp.altas.actual}
+              dia={ahora.getDate()}
+              diasMes={getDaysInMonth(ahora)}
+              mes={mesNombre}
+              puedeEditar={esDueno}
+            />
+          ) : null,
+          clases: clasesHoy.length > 0 ? <ClasesHoy clases={clasesHoy} dia={hoy} /> : null,
+          ahora: verLlegadas ? <AhoraEnGimnasio llegadas={adentro} /> : null,
+          llegadas: verLlegadas ? <UltimasLlegadas llegadas={llegadas} /> : null,
+          ingresos: verTotales ? (
+            <Panel titulo={`Ingresos de ${mesNombre}`} descripcion="Por día. La barra más oscura es hoy.">
+              <GraficoIngresosMes datos={d.ingresosPorDia} />
+            </Panel>
+          ) : null,
+          asistencias: (
+            <Panel titulo="Asistencias por horario" descripcion="Hoy comparado con el promedio de este mismo día.">
+              <GraficoAsistenciasHora datos={d.porHora} />
+            </Panel>
+          ),
+          tareas: <TareasPanel tareas={tareas} equipo={equipo} />,
+          cumpleanos: cumples.length > 0 ? <CumpleanosPanel cumples={cumples} gimnasio={gym.nombre} /> : null,
+          por_vencer: (
+            <Panel
+              titulo="Cuotas por vencer"
+              descripcion="Próximos 7 días"
+              accion={
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/clientes?filtro=por_vencer">Ver todas</Link>
+                </Button>
+              }
+              contenidoClassName="px-2 pb-2"
+            >
+              <ListaSocios socios={d.porVencer.slice(0, 7)} accion="Cobrar" ultimos={ultimos} />
+            </Panel>
+          ),
+          vencidas: (
+            <Panel
+              titulo="Cuotas vencidas"
+              descripcion="Incluye a quienes están en días de gracia"
+              accion={
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/clientes?filtro=vencidos">Ver todas</Link>
+                </Button>
+              }
+              contenidoClassName="px-2 pb-2"
+            >
+              <ListaSocios
+                socios={d.vencidos.sort((a, b) => (b.estado.dias ?? -999) - (a.estado.dias ?? -999)).slice(0, 7)}
+                accion="Cobrar"
+                ultimos={ultimos}
+              />
+            </Panel>
+          ),
+        }
+        const ancho = new Map(SECCIONES_INICIO.map((x) => [x.id as SeccionInicio, x.ancho]))
+        const visibles = prefs.orden.filter((id) => !prefs.ocultas.includes(id) && bloques[id])
+        if (visibles.length === 0)
+          return <EmptyState icono={<SlidersHorizontal />} titulo="Ocultaste todo" descripcion="Con “Personalizar” volvés a elegir qué ver en Inicio." />
+        return (
+          <div className="stagger grid grid-flow-row-dense gap-6 lg:grid-cols-2">
+            {visibles.map((id) => (
+              <div key={id} className={cn("min-w-0 [&>*]:h-full", ancho.get(id) && "lg:col-span-2")}>
+                {bloques[id]}
+              </div>
+            ))}
+          </div>
+        )
+      })()}
     </>
   )
 }

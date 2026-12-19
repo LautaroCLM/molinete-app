@@ -254,6 +254,10 @@ export const ajusteStockSchema = z.object({
   nota: z.string().trim().min(3, "Contá el motivo."),
 })
 
+export const inicioSchema = z
+  .object({ orden: z.array(z.string().regex(/^[a-z_]{1,30}$/)).max(40), ocultas: z.array(z.string().regex(/^[a-z_]{1,30}$/)).max(40) })
+  .nullable()
+
 /** Vacío = sin meta. */
 const metaOpcional = (max: number, msg: string) =>
   z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), z.coerce.number({ error: msg }).int("Usá números enteros.").positive(msg).max(max, "Es demasiado.").nullable())

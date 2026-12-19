@@ -913,14 +913,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"rol_id": string | null,"sede_actual": string | null,"sede_id": string | null,"ultimo_acceso": string | null,"_da_clases": boolean | null
+                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"inicio": Json | null,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"rol_id": string | null,"sede_actual": string | null,"sede_id": string | null,"ultimo_acceso": string | null,"_da_clases": boolean | null
                   }
                   ComputedFields: "_da_clases"
                   Insert: {
-                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente"?: boolean,"nombre": string,"rol": string,"rol_id"?: string | null,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
+                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email": string,"gym_id": string,"id": string,"inicio"?: Json | null,"invitacion_pendiente"?: boolean,"nombre": string,"rol": string,"rol_id"?: string | null,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
                   }
                   Update: {
-                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"invitacion_pendiente"?: boolean,"nombre"?: string,"rol"?: string,"rol_id"?: string | null,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
+                    "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"inicio"?: Json | null,"invitacion_pendiente"?: boolean,"nombre"?: string,"rol"?: string,"rol_id"?: string | null,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
                   }
                   Relationships: [
                     {
@@ -1596,6 +1596,7 @@ isOneToOne: false
 "email": string,
 "gym_id": string,
 "id": string,
+"inicio": Json | null,
 "invitacion_pendiente": boolean,
 "nombre": string,
 "rol": string,
@@ -1748,6 +1749,9 @@ isOneToOne: false
                            },
 "guardar_horario_clase":
 { Args: { "p_horario": Json }; Returns: string
+                           },
+"guardar_inicio":
+{ Args: { "p_ocultas": (string)[],"p_orden": (string)[] }; Returns: undefined
                            },
 "guardar_link_pago_online":
 { Args: { "p_id": string,"p_link": string,"p_preference": string }; Returns: undefined

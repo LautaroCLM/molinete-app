@@ -4,6 +4,7 @@ import { addMonths, differenceInCalendarDays, format, getDay, parseISO, startOfD
 import { cobrosEsperados, renovacionPorMes } from "@/lib/domain/finanzas"
 import { db, todas, chequear, getSesion } from "./base"
 import { puede } from "@/lib/permissions"
+import { normalizarInicio, type PreferenciasInicio } from "@/lib/inicio"
 import { getPlanes, getSedes, sedeFiltro } from "./config"
 import { getSociosBase } from "./socios"
 import { contarAsistencias } from "./asistencias"
@@ -98,6 +99,14 @@ export async function getDashboard() {
       vencieronSinRenovar: vencidos.filter((s) => s.vencimiento && s.vencimiento >= desdeMes).length,
     },
   }
+}
+
+/** Bloques de Inicio que eligió ver la persona y en qué orden. */
+export async function getPreferenciasInicio(): Promise<PreferenciasInicio> {
+  const sb = await db()
+  const { usuario } = await getSesion()
+  const { data } = await sb.from("perfiles").select("inicio").eq("id", usuario.id).maybeSingle()
+  return normalizarInicio(data?.inicio)
 }
 
 /** Meta del mes del gimnasio (null si no hay o si no ve Reportes). */

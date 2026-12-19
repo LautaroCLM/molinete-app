@@ -1929,6 +1929,24 @@ async function main() {
     }
   }
 
+  console.log("\nInicio a medida")
+  {
+    const duenoId = (await dueno.auth.getUser()).data.user!.id
+    const previas = (await admin.from("perfiles").select("id, inicio").in("id", [duenoId, sofiaId])).data ?? []
+    try {
+      const guarda = await sofia.rpc("guardar_inicio", { p_orden: ["tareas", "avisos"], p_ocultas: ["vencidas"] })
+      const filas = (await admin.from("perfiles").select("id, inicio").in("id", [duenoId, sofiaId])).data ?? []
+      const deSofia = filas.find((f) => f.id === sofiaId)?.inicio as { orden?: string[] } | null
+      const delDueno = filas.find((f) => f.id === duenoId)?.inicio
+      const antesDueno = previas.find((f) => f.id === duenoId)?.inicio
+      chequeo("cada uno guarda solo su inicio", !guarda.error && deSofia?.orden?.[0] === "tareas" && JSON.stringify(delDueno) === JSON.stringify(antesDueno), guarda.error?.message)
+      const rara = await sofia.rpc("guardar_inicio", { p_orden: ["<script>"], p_ocultas: [] })
+      chequeo("no acepta bloques con nombres raros", !!rara.error && rara.error.message.includes("PREFERENCIAS_INVALIDAS"))
+    } finally {
+      for (const f of previas) await admin.from("perfiles").update({ inicio: f.inicio }).eq("id", f.id)
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)
