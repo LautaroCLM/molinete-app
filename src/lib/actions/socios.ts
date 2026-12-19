@@ -3,7 +3,7 @@
 import { supabaseServer } from "@/lib/supabase/server"
 import { buscarSociosIndice, getIndiceOffline, getSesion, getSocioIndice, type IndiceOffline, type SocioIndice } from "@/lib/data"
 import { analizarArchivo, type AnalisisImportacion } from "@/lib/importar-socios"
-import { importacionSchema, congelarSchema, tareaSchema, medicionSchema, socioSchema, aptoSchema, type ResultadoAccion } from "@/lib/schemas"
+import { importacionSchema, congelarSchema, tareaSchema, medicionSchema, socioSchema, aptoSchema, masivoSchema, type ResultadoAccion } from "@/lib/schemas"
 import { traducir, invalido, exigir, refrescar } from "./comun"
 
 // ---------- Búsqueda rápida de socios (lectura) ----------
@@ -305,4 +305,20 @@ export async function guardarApto(datos: unknown): Promise<ResultadoAccion> {
   }
   refrescar()
   return { ok: true }
+}
+
+/** Lista de Socios: cambiar el plan, dar de baja o reactivar a varios a la vez. Devuelve cuántos cambiaron. */
+export async function accionMasivaSocios(datos: unknown): Promise<ResultadoAccion<{ cambiados: number }>> {
+  const r = masivoSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    await exigir("socios.editar")
+    const sb = await supabaseServer()
+    const { data, error } = await sb.rpc("socios_masivo", { p_socios: r.data.ids, p_accion: r.data.accion, p_plan: r.data.planId as string })
+    if (error) return { ok: false, error: traducir(error) }
+    refrescar()
+    return { ok: true, data: { cambiados: data ?? 0 } }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
 }

@@ -280,7 +280,7 @@ function Vistazo({ titulo, cuerpo, vacio }: { titulo: string; cuerpo: string; va
 function Enviados({ mensajes, edita }: { mensajes: MensajeEnviado[]; edita: boolean }) {
   const [borrando, setBorrando] = useState<MensajeEnviado | null>(null)
   const [pendiente, start] = useTransition()
-  const publico = (m: MensajeEnviado) => (m.publico === "plan" ? `Plan ${m.planNombre}` : PUBLICOS.find((p) => p.valor === m.publico)?.label)
+  const publico = (m: MensajeEnviado) => (m.publico === "plan" ? `Plan ${m.planNombre}` : m.publico === "elegidos" ? "Socios elegidos" : PUBLICOS.find((p) => p.valor === m.publico)?.label)
 
   return (
     <Panel titulo="Enviados" descripcion="Los últimos 30. Los socios ven los de los últimos 60 días." contenidoClassName={mensajes.length ? "px-0 pb-0" : undefined}>

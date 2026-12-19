@@ -40,7 +40,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
   if (!puede(usuario, "exportar")) return new Response("No tenés permiso para exportar.", { status: 403 })
 
   const url = new URL(req.url)
-  const hoy = format(new Date(), "yyyy-MM-dd")
   let nombre = ""
   let hojas: HojaExcel[]
 
@@ -49,43 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
     const filtro = FILTROS.includes(filtroParam) ? filtroParam : "todos"
     const socios = await getSocios(filtro)
     nombre = `socios-${filtro}`
-    hojas = [
-      {
-        nombre: "Socios",
-        columnas: [
-          { titulo: "Apellido" },
-          { titulo: "Nombre" },
-          { titulo: "DNI", ancho: 13 },
-          { titulo: "Teléfono", ancho: 16 },
-          { titulo: "Email", ancho: 28 },
-          { titulo: "Plan" },
-          { titulo: "Estado", ancho: 18 },
-          { titulo: "Vence", tipo: "fecha" },
-          { titulo: "Clases restantes", tipo: "numero" },
-          { titulo: "Alta", tipo: "fecha" },
-          { titulo: "Última asistencia", tipo: "fechaHora" },
-          { titulo: "Contacto de emergencia", ancho: 24 },
-          { titulo: "Teléfono de emergencia", ancho: 18 },
-          { titulo: "Apto físico vence", tipo: "fecha" },
-        ],
-        filas: socios.map((s) => [
-          s.apellido,
-          s.nombre,
-          s.dni,
-          s.telefono,
-          s.email,
-          s.plan?.nombre ?? "Sin plan",
-          ESTADOS_CUOTA[s.estado.estado],
-          aFechaExcel(s.vencimiento),
-          s.clasesRestantes,
-          aFechaExcel(s.fechaAlta),
-          aFechaExcel(s.ultimaAsistencia, true),
-          s.emergenciaNombre ?? "",
-          s.emergenciaTelefono ?? "",
-          aFechaExcel(s.aptoVence ?? null),
-        ]),
-      },
-    ]
+    hojas = hojaSocios(socios)
   } else if (tipo === "caja") {
     const r = rango(url.searchParams.get("rango"))
     const movs = await getMovimientos({ desde: r.desde, hasta: r.hasta, completo: true })
@@ -189,8 +152,54 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
   }
 
   const buffer = await armarLibro(`${gym.nombre} · ${nombre}`, hojas)
-  const archivo = `${slug(gym.nombre)}-${nombre}-${hoy}.xlsx`
-  return new Response(new Uint8Array(buffer), {
+  return descarga(buffer, gym.nombre, nombre)
+}
+
+type SocioExport = Awaited<ReturnType<typeof getSocios>>[number]
+
+function hojaSocios(socios: SocioExport[]): HojaExcel[] {
+  return [
+    {
+      nombre: "Socios",
+      columnas: [
+        { titulo: "Apellido" },
+        { titulo: "Nombre" },
+        { titulo: "DNI", ancho: 13 },
+        { titulo: "Teléfono", ancho: 16 },
+        { titulo: "Email", ancho: 28 },
+        { titulo: "Plan" },
+        { titulo: "Estado", ancho: 18 },
+        { titulo: "Vence", tipo: "fecha" },
+        { titulo: "Clases restantes", tipo: "numero" },
+        { titulo: "Alta", tipo: "fecha" },
+        { titulo: "Última asistencia", tipo: "fechaHora" },
+        { titulo: "Contacto de emergencia", ancho: 24 },
+        { titulo: "Teléfono de emergencia", ancho: 18 },
+        { titulo: "Apto físico vence", tipo: "fecha" },
+      ],
+      filas: socios.map((s) => [
+        s.apellido,
+        s.nombre,
+        s.dni,
+        s.telefono,
+        s.email,
+        s.plan?.nombre ?? "Sin plan",
+        ESTADOS_CUOTA[s.estado.estado],
+        aFechaExcel(s.vencimiento),
+        s.clasesRestantes,
+        aFechaExcel(s.fechaAlta),
+        aFechaExcel(s.ultimaAsistencia, true),
+        s.emergenciaNombre ?? "",
+        s.emergenciaTelefono ?? "",
+        aFechaExcel(s.aptoVence ?? null),
+      ]),
+    },
+  ]
+}
+
+function descarga(buffer: Buffer | ArrayBuffer | Uint8Array, gymNombre: string, nombre: string) {
+  const archivo = `${slug(gymNombre)}-${nombre}-${format(new Date(), "yyyy-MM-dd")}.xlsx`
+  return new Response(new Uint8Array(buffer as ArrayBuffer), {
     headers: {
       "Content-Type": XLSX,
       "Content-Disposition": `attachment; filename="${archivo}"`,
@@ -198,3 +207,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
     },
   })
 }
+
+/** Socios elegidos en la lista (los ids van en el cuerpo: en la URL no entran cientos). */
+export async function POST(req: Request, { params }: { params: Promise<{ tipo: string }> }) {
+  const { tipo } = await params
+  if (tipo !== "socios") return new Response("Exportación desconocida.", { status: 404 })
+  const { usuario, gym } = await getSesion()
+  if (!puede(usuario, "exportar")) return new Response("No tenés permiso para exportar.", { status: 403 })
+  const form = await req.formData()
+  const ids = new Set(String(form.get("ids") ?? "").split(",").filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 5000))
+  if (ids.size === 0) return new Response("Elegí al menos un socio.", { status: 400 })
+  const socios = (await getSocios("todos")).filter((s) => ids.has(s.id))
+  const buffer = await armarLibro(`${gym.nombre} · socios elegidos`, hojaSocios(socios))
+  return descarga(buffer, gym.nombre, "socios-elegidos")
+}
+

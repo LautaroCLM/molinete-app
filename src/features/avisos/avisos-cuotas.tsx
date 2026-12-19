@@ -15,7 +15,7 @@ export interface SocioParaAvisar extends SocioAviso {
 }
 
 /** Lista de cuotas por vencer y vencidas para avisar por WhatsApp una por una (cada aviso queda registrado). */
-export function AvisosCuotas({ socios, ultimos }: { socios: SocioParaAvisar[]; ultimos: Record<string, string> }) {
+export function AvisosCuotas({ socios, ultimos, compacto }: { socios: SocioParaAvisar[]; ultimos: Record<string, string>; compacto?: boolean }) {
   const { aplica } = useAvisar()
   const [tab, setTab] = useState<"por_vencer" | "vencida">("por_vencer")
   const candidatos = socios.flatMap((s) => {
@@ -35,8 +35,8 @@ export function AvisosCuotas({ socios, ultimos }: { socios: SocioParaAvisar[]; u
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="lg">
-          <BellRing /> Avisar cuotas
+        <Button variant="outline" size={compacto ? "sm" : "lg"}>
+          <BellRing /> {compacto ? "Avisar cuota" : "Avisar cuotas"}
         </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-xl">

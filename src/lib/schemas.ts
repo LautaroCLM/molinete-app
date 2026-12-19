@@ -163,12 +163,24 @@ export const mensajeSchema = z
   .object({
     titulo: z.string().trim().min(1, "Escribí un título.").max(80, "El título es muy largo (máximo 80 letras)."),
     cuerpo: z.string().trim().min(1, "Escribí el mensaje.").max(1000, "El mensaje es muy largo (máximo 1000 letras)."),
-    publico: z.enum(["activos", "al_dia", "vencidos", "plan"]),
+    publico: z.enum(["activos", "al_dia", "vencidos", "plan", "elegidos"]),
     planId: z.string().uuid().nullable(),
     push: z.boolean(),
     email: z.boolean(),
+    /** Solo para "elegidos": los socios que se marcaron en la lista. */
+    socios: z.array(z.uuid()).max(2000, "Elegí hasta 2000 socios.").optional(),
   })
   .refine((m) => (m.publico === "plan") === !!m.planId, { message: "Elegí el plan.", path: ["planId"] })
+  .refine((m) => m.publico !== "elegidos" || !!m.socios?.length, { message: "Elegí al menos un socio.", path: ["socios"] })
+
+/** Acción sobre varios socios elegidos en la lista. */
+export const masivoSchema = z
+  .object({
+    ids: z.array(z.uuid()).min(1, "Elegí al menos un socio.").max(500, "Elegí hasta 500 socios por vez."),
+    accion: z.enum(["plan", "baja", "alta"]),
+    planId: z.uuid().nullable().default(null),
+  })
+  .refine((m) => (m.accion === "plan") === !!m.planId, { message: "Elegí el plan.", path: ["planId"] })
 export type MensajeInput = z.input<typeof mensajeSchema>
 
 /** Medición corporal: todos los campos opcionales (al menos uno), con los mismos rangos que la base. */

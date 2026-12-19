@@ -46,6 +46,7 @@ export const ERRORES: Record<string, string> = {
   PROVEEDOR_REPETIDO: "Ya hay un proveedor con ese nombre.",
   MOTIVO_REQUERIDO: "Escribí el motivo.",
   PREFERENCIAS_INVALIDAS: "No se pudieron guardar tus preferencias.",
+  MASIVO_INVALIDO: "Revisá los socios elegidos y la acción.",
   META_INVALIDA: "Revisá la meta: tiene que ser mayor a cero.",
   RUTINA_INEXISTENTE: "La rutina no existe o está archivada.",
   ANULAR_ANTES_EL_ULTIMO_COBRO: "Ese socio tiene un cobro posterior. Anulá primero el último cobro y después este.",

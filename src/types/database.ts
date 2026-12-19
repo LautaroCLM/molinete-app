@@ -1966,6 +1966,9 @@ isOneToOne: false
 "socio_tiene_pin":
 { Args: { "p_socio": string }; Returns: boolean
                            },
+"socios_masivo":
+{ Args: { "p_accion": string,"p_plan": string,"p_socios": (string)[] }; Returns: number
+                           },
 "terminar_congelamiento":
 { Args: { "p_socio": string }; Returns: undefined
                            },

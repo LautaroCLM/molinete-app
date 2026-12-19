@@ -1,9 +1,10 @@
 /** Mensajes a socios: a quiénes llega cada público. Lo usan la vista previa del panel y el servidor al enviar. */
 import type { EstadoCuota } from "@/types/domain"
 
-export type PublicoMensaje = "activos" | "al_dia" | "vencidos" | "plan"
+export type PublicoMensaje = "activos" | "al_dia" | "vencidos" | "plan" | "elegidos"
 
-export const PUBLICOS: { valor: PublicoMensaje; label: string; descripcion: string }[] = [
+/** Los públicos que se eligen en Mensajes ("elegidos" sale de la lista de Socios). */
+export const PUBLICOS: { valor: Exclude<PublicoMensaje, "elegidos">; label: string; descripcion: string }[] = [
   { valor: "activos", label: "Todos los socios activos", descripcion: "Todos los que no están dados de baja." },
   { valor: "al_dia", label: "Con la cuota al día", descripcion: "Al día, por vencer o con clases disponibles." },
   { valor: "vencidos", label: "Con la cuota vencida", descripcion: "Vencidos o en los días de gracia." },
@@ -31,6 +32,8 @@ export function correspondeA(s: SocioPublico, publico: PublicoMensaje, planId: s
       return VENCIDOS.has(s.estado)
     case "plan":
       return !!planId && s.planId === planId
+    case "elegidos":
+      return true
   }
 }
 

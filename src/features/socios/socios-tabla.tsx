@@ -16,6 +16,10 @@ import {
 } from "@tanstack/react-table"
 import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, Snowflake, X, UserCheck } from "lucide-react"
 import { congelamiento } from "@/lib/domain/cuota"
+import { differenceInCalendarDays, parseISO, startOfMonth, subMonths, subYears } from "date-fns"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { BarraMasiva } from "./socios-masivo"
 import { estadoApto, sinApto } from "@/lib/domain/apto"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -43,6 +47,43 @@ export interface FilaSocio extends SocioParaAvisar {
   congeladoHasta: string | null
   altaQr: boolean
   aptoVence: string | null
+  planId: string
+  fechaAlta: string
+}
+
+type FiltroPlan = "todos" | "sin_plan" | (string & {})
+type FiltroVisita = "todas" | "semana" | "15" | "30" | "60" | "nunca"
+type FiltroAlta = "todas" | "mes" | "3m" | "1a"
+
+const VISITAS: { id: FiltroVisita; label: string }[] = [
+  { id: "todas", label: "Cualquier última visita" },
+  { id: "semana", label: "Vino en los últimos 7 días" },
+  { id: "15", label: "No viene hace más de 15 días" },
+  { id: "30", label: "No viene hace más de 30 días" },
+  { id: "60", label: "No viene hace más de 60 días" },
+  { id: "nunca", label: "Nunca vino" },
+]
+const ALTAS: { id: FiltroAlta; label: string }[] = [
+  { id: "todas", label: "Cualquier antigüedad" },
+  { id: "mes", label: "Se sumaron este mes" },
+  { id: "3m", label: "Hace menos de 3 meses" },
+  { id: "1a", label: "Hace más de 1 año" },
+]
+
+/** Filtros extra (plan, última visita, antigüedad), combinables con la pestaña. */
+function pasaExtra(s: FilaSocio, plan: FiltroPlan, visita: FiltroVisita, alta: FiltroAlta, hoy: Date) {
+  if (plan === "sin_plan" ? !!s.planTipo : plan !== "todos" && s.planId !== plan) return false
+  if (visita !== "todas") {
+    const dias = s.ultimaAsistencia ? differenceInCalendarDays(hoy, parseISO(s.ultimaAsistencia)) : null
+    if (visita === "nunca" ? dias !== null : dias === null || (visita === "semana" ? dias > 7 : dias <= Number(visita))) return false
+  }
+  if (alta !== "todas") {
+    const f = parseISO(s.fechaAlta)
+    if (alta === "mes" && f < startOfMonth(hoy)) return false
+    if (alta === "3m" && f < subMonths(hoy, 3)) return false
+    if (alta === "1a" && f > subYears(hoy, 1)) return false
+  }
+  return true
 }
 
 /** Filtros de la tabla: los del servidor más "nuevos" (se registraron solos por el QR y todavía no tienen plan). */
@@ -74,11 +115,28 @@ function pasaFiltro(s: FilaSocio, f: FiltroTabla) {
   return true
 }
 
-export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: FilaSocio[]; filtroInicial: FiltroTabla; exigirApto: boolean }) {
+export function SociosTabla({
+  socios,
+  filtroInicial,
+  exigirApto,
+  ultimos,
+}: {
+  socios: FilaSocio[]
+  filtroInicial: FiltroTabla
+  exigirApto: boolean
+  ultimos: Record<string, string>
+}) {
   const [filtro, setFiltro] = useState<FiltroTabla>(filtroInicial)
   const [q, setQ] = useState("")
   const [sorting, setSorting] = useState<SortingState>([])
-  const { abrir, puede } = usePanel()
+  const [plan, setPlan] = useState<FiltroPlan>("todos")
+  const [visita, setVisita] = useState<FiltroVisita>("todas")
+  const [alta, setAlta] = useState<FiltroAlta>("todas")
+  const [elegidos, setElegidos] = useState<Set<string>>(() => new Set())
+  const { abrir, puede, planes } = usePanel()
+  const hayExtra = plan !== "todos" || visita !== "todas" || alta !== "todas"
+  // La casilla para elegir varios aparece si hay alguna acción masiva para hacer.
+  const masivas = puede("socios.editar") || puede("exportar") || puede("mensajes.editar")
   // Cada acción depende de su módulo: llegada (Asistencias), cobro (Caja), edición y aviso de cuota (Socios).
   const llega = puede("asistencias.editar")
   const cobra = puede("caja.editar")
@@ -86,21 +144,44 @@ export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: Fil
   const router = useRouter()
   const { aplica, avisar } = useAvisar()
 
+  // Los conteos de las pestañas respetan los filtros extra.
+  const base = useMemo(() => {
+    const hoy = new Date()
+    return socios.filter((s) => pasaExtra(s, plan, visita, alta, hoy))
+  }, [socios, plan, visita, alta])
   const conteos = useMemo(
-    () => Object.fromEntries(FILTROS.map((f) => [f.id, socios.filter((s) => pasaFiltro(s, f.id)).length])) as Record<FiltroTabla, number>,
-    [socios],
+    () => Object.fromEntries(FILTROS.map((f) => [f.id, base.filter((s) => pasaFiltro(s, f.id)).length])) as Record<FiltroTabla, number>,
+    [base],
   )
 
   const datos = useMemo(() => {
     const n = normalizar(q)
     // Los nuevos por QR van primero (hasta que se ordene por una columna): son los que esperan aprobación.
-    return socios
+    return base
       .filter((s) => pasaFiltro(s, filtro) && (!n || normalizar(`${s.nombre} ${s.apellido} ${s.apellido} ${s.nombre} ${s.dni}`).includes(n)))
       .sort((a, b) => Number(esNuevoQr(b)) - Number(esNuevoQr(a)))
-  }, [socios, filtro, q])
+  }, [base, filtro, q])
+  const todosElegidos = datos.length > 0 && datos.every((s) => elegidos.has(s.id))
+  const algunoElegido = datos.some((s) => elegidos.has(s.id))
+  const filasElegidas = useMemo(() => socios.filter((s) => elegidos.has(s.id)), [socios, elegidos])
+  const alternar = (id: string, v: boolean) =>
+    setElegidos((xs) => {
+      const n = new Set(xs)
+      if (v) n.add(id)
+      else n.delete(id)
+      return n
+    })
 
   const columnas = useMemo<ColumnDef<FilaSocio>[]>(
     () => [
+      {
+        id: "elegir",
+        enableSorting: false,
+        header: () => null,
+        cell: ({ row: { original: s } }) => (
+          <Checkbox checked={elegidos.has(s.id)} onCheckedChange={(v) => alternar(s.id, v === true)} aria-label={`Elegir a ${s.nombre} ${s.apellido}`} />
+        ),
+      },
       {
         id: "socio",
         accessorFn: (s) => `${s.apellido} ${s.nombre}`,
@@ -226,14 +307,14 @@ export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: Fil
         ),
       },
     ],
-    [abrir, router, aplica, avisar, llega, cobra, edita],
+    [abrir, router, aplica, avisar, llega, cobra, edita, elegidos],
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const tabla = useReactTable({
     data: datos,
     columns: columnas,
-    state: { sorting },
+    state: { sorting, columnVisibility: { elegir: masivas } },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -296,6 +377,61 @@ export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: Fil
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+        <Select value={plan} onValueChange={(v) => setPlan(v)}>
+          <SelectTrigger size="sm" className="w-full sm:w-auto" aria-label="Filtrar por plan">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos los planes</SelectItem>
+            {planes.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.nombre}
+                {!p.activo && " (archivado)"}
+              </SelectItem>
+            ))}
+            <SelectItem value="sin_plan">Sin plan</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={visita} onValueChange={(v) => setVisita(v as FiltroVisita)}>
+          <SelectTrigger size="sm" className="w-full sm:w-auto" aria-label="Filtrar por última visita">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {VISITAS.map((v) => (
+              <SelectItem key={v.id} value={v.id}>
+                {v.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={alta} onValueChange={(v) => setAlta(v as FiltroAlta)}>
+          <SelectTrigger size="sm" className="w-full sm:w-auto" aria-label="Filtrar por antigüedad">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ALTAS.map((a) => (
+              <SelectItem key={a.id} value={a.id}>
+                {a.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {hayExtra && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setPlan("todos")
+              setVisita("todas")
+              setAlta("todas")
+            }}
+          >
+            <X /> Limpiar filtros
+          </Button>
+        )}
+      </div>
+
       <Table>
         <TableHeader>
           {tabla.getHeaderGroups().map((hg) => (
@@ -305,11 +441,27 @@ export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: Fil
                   key={h.id}
                   className={cn(
                     "h-10 text-xs text-muted-foreground first:pl-4 last:pr-4",
+                    h.column.id === "elegir" && "w-10 pr-0",
                     (h.column.id === "telefono" || h.column.id === "ultima") && "hidden xl:table-cell",
                     h.column.id === "plan" && "hidden md:table-cell",
                   )}
                 >
-                  {h.column.getCanSort() ? (
+                  {h.column.id === "elegir" ? (
+                    <Checkbox
+                      checked={todosElegidos ? true : algunoElegido ? "indeterminate" : false}
+                      onCheckedChange={(v) =>
+                        setElegidos((xs) => {
+                          const n = new Set(xs)
+                          for (const s of datos) {
+                            if (v === true) n.add(s.id)
+                            else n.delete(s.id)
+                          }
+                          return n
+                        })
+                      }
+                      aria-label={todosElegidos ? "Quitar a todos los de la lista" : `Elegir a los ${datos.length} de la lista`}
+                    />
+                  ) : h.column.getCanSort() ? (
                     <button onClick={h.column.getToggleSortingHandler()} className="inline-flex items-center gap-1 hover:text-foreground">
                       {flexRender(h.column.columnDef.header, h.getContext())}
                       <ArrowDownUp className={cn("size-3", h.column.getIsSorted() ? "opacity-100" : "opacity-40")} />
@@ -331,12 +483,13 @@ export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: Fil
             </TableRow>
           ) : (
             tabla.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} className={cn(!row.original.activo && "opacity-60")}>
+              <TableRow key={row.id} data-state={elegidos.has(row.original.id) ? "selected" : undefined} className={cn(!row.original.activo && "opacity-60")}>
                 {row.getVisibleCells().map((c) => (
                   <TableCell
                     key={c.id}
                     className={cn(
                       "py-2.5 first:pl-4 last:pr-4",
+                      c.column.id === "elegir" && "w-10 pr-0",
                       (c.column.id === "telefono" || c.column.id === "ultima") && "hidden xl:table-cell",
                       c.column.id === "plan" && "hidden md:table-cell",
                     )}
@@ -349,6 +502,8 @@ export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: Fil
           )}
         </TableBody>
       </Table>
+
+      {filasElegidas.length > 0 && <BarraMasiva elegidos={filasElegidas} limpiar={() => setElegidos(new Set())} ultimos={ultimos} />}
 
       <div className="flex items-center justify-between border-t px-4 py-3 text-sm text-muted-foreground">
         <span>

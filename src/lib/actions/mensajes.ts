@@ -27,8 +27,9 @@ export async function enviarMensaje(datos: unknown): Promise<ResultadoAccion<Env
   try {
     await exigir("mensajes.editar")
     const socios = await getSociosBase()
+    const elegidos = m.publico === "elegidos" ? new Set(m.socios) : null
     const ids = socios
-      .filter((s) => correspondeA({ activo: s.activo, anonimizado: s.anonimizado, estado: s.estado.estado, planId: s.planId ?? null }, m.publico, m.planId))
+      .filter((s) => (!elegidos || elegidos.has(s.id)) && correspondeA({ activo: s.activo, anonimizado: s.anonimizado, estado: s.estado.estado, planId: s.planId ?? null }, m.publico, m.planId))
       .map((s) => s.id)
     if (!ids.length) return { ok: false, error: "No hay socios para ese público." }
 

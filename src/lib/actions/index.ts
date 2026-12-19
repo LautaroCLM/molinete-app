@@ -4,7 +4,7 @@
  * (caja abierta, permisos, auditoría) viven en funciones de la base, así que no se pueden saltear
  * llamando a la API directamente. Las pantallas importan desde acá ("@/lib/actions").
  */
-export { buscarSocios, indiceSociosOffline, socioParaAccion, guardarSocio, cambiarEstadoSocio, analizarImportacion, confirmarImportacion, borrarDatosSocio, generarCodigoApp, registrarAviso, crearTarea, marcarTarea, borrarTarea, guardarMedicion, borrarMedicion, congelarCuota, terminarCongelamiento, registrarContactoRiesgo, guardarApto } from "./socios"
+export { buscarSocios, indiceSociosOffline, socioParaAccion, guardarSocio, cambiarEstadoSocio, analizarImportacion, confirmarImportacion, borrarDatosSocio, generarCodigoApp, registrarAviso, crearTarea, marcarTarea, borrarTarea, guardarMedicion, borrarMedicion, congelarCuota, terminarCongelamiento, registrarContactoRiesgo, guardarApto, accionMasivaSocios } from "./socios"
 export { iniciarSesion, recuperarContrasena, definirContrasena, cerrarSesion } from "./auth"
 export { crearInvitacion, cancelarInvitacion, unirseConCodigo } from "./invitaciones"
 export { guardarRol, borrarRol } from "./roles"

@@ -1948,6 +1948,37 @@ async function main() {
     }
   }
 
+  console.log("\nAcciones masivas en Socios")
+  {
+    const filas = (await admin.from("socios").select("id, plan_id, activo").eq("gym_id", gymDemo.id).eq("activo", true).is("anonimizado_en", null).not("plan_id", "is", null).limit(2)).data!
+    const ids = filas.map((f) => f.id)
+    const otroPlan = (await admin.from("planes").select("id").eq("gym_id", gymDemo.id).eq("activo", true).neq("id", filas[0].plan_id!).limit(1).single()).data!
+    const planAjeno = (await admin.from("planes").select("id").neq("gym_id", gymDemo.id).limit(1).single()).data
+    const inicio = new Date().toISOString()
+    try {
+      const baja = await sofia.rpc("socios_masivo", { p_socios: ids, p_accion: "baja", p_plan: null as never })
+      const tras = (await admin.from("socios").select("activo").in("id", ids)).data ?? []
+      chequeo("recepción da de baja a varios", !baja.error && baja.data === 2 && tras.every((t) => !t.activo), baja.error?.message)
+      const alta = await sofia.rpc("socios_masivo", { p_socios: ids, p_accion: "alta", p_plan: null as never })
+      chequeo("y los reactiva", !alta.error && alta.data === 2, alta.error?.message)
+      const plan = await sofia.rpc("socios_masivo", { p_socios: ids, p_accion: "plan", p_plan: otroPlan.id })
+      chequeo("cambia el plan de varios", !plan.error && (plan.data ?? 0) >= 1, plan.error?.message)
+      if (planAjeno) {
+        const ajeno = await sofia.rpc("socios_masivo", { p_socios: ids, p_accion: "plan", p_plan: planAjeno.id })
+        chequeo("no acepta un plan de otro gimnasio", !!ajeno.error && ajeno.error.message.includes("MASIVO_INVALIDO"))
+      }
+      const deOtro = await otro.rpc("socios_masivo", { p_socios: ids, p_accion: "baja", p_plan: null as never })
+      chequeo("otro gimnasio no toca estos socios", !deOtro.error && deOtro.data === 0, deOtro.error?.message)
+      const msg = await dueno.rpc("enviar_mensaje", { p_titulo: "Prueba masiva", p_cuerpo: "Hola", p_publico: "elegidos", p_plan: null as never, p_push: false, p_email: false, p_socios: ids })
+      const dest = msg.data ? ((await admin.from("mensajes_destinatarios").select("socio_id").eq("mensaje_id", (msg.data as { id: string }).id)).data ?? []) : []
+      chequeo("mensaje solo a los socios elegidos", !msg.error && dest.length === 2, msg.error?.message)
+    } finally {
+      for (const f of filas) await admin.from("socios").update({ plan_id: f.plan_id, activo: f.activo }).eq("id", f.id)
+      await admin.from("mensajes").delete().eq("gym_id", gymDemo.id).eq("titulo", "Prueba masiva")
+      await admin.from("auditoria").delete().eq("gym_id", gymDemo.id).gte("fecha", inicio).in("accion", ["Dio de baja a varios socios", "Reactivó a varios socios", "Cambió el plan de varios socios", "Mandó un mensaje a los socios"])
+    }
+  }
+
   console.log("\nInicio a medida")
   {
     const duenoId = (await dueno.auth.getUser()).data.user!.id
