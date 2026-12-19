@@ -10,10 +10,12 @@ import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getClasesDelDia, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
 import { TareasPanel } from "@/features/tareas/tareas-panel"
 import { CumpleanosPanel } from "@/features/socios/cumpleanos-panel"
 import { PrimerosPasos } from "@/features/dashboard/primeros-pasos"
+import { ClasesHoy } from "@/features/dashboard/clases-hoy"
+import { format } from "date-fns"
 import { pantallaInicial, puede } from "@/lib/permissions"
 import { fechaLarga, hora, num, pesos, fechaHora } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
@@ -44,7 +46,8 @@ export default async function DashboardPage() {
     )
   }
   const esDueno = puede(usuario, "configuracion.ver")
-  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos] = await Promise.all([
+  const hoy = format(new Date(), "yyyy-MM-dd")
+  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos, clasesHoy] = await Promise.all([
     getDashboard(),
     getAsistencias({ limite: 8 }),
     getCajaAbierta(usuario.id),
@@ -54,6 +57,7 @@ export default async function DashboardPage() {
     getUsuarios(),
     getCumpleanos(),
     esDueno ? getPrimerosPasos() : null,
+    puede(usuario, "clases.ver") ? getClasesDelDia(hoy) : [],
   ])
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   // Cada aviso, solo para quien puede hacer algo con él.
@@ -177,6 +181,12 @@ export default async function DashboardPage() {
         <Indicador etiqueta="Vencen en 7 días" valor={num(d.porVencer.length)} tono="warn" />
         <Indicador etiqueta="Cuotas vencidas" valor={num(d.vencidos.length)} tono="bad" />
       </Tablero>
+
+      {clasesHoy.length > 0 && (
+        <div className="mb-6">
+          <ClasesHoy clases={clasesHoy} dia={hoy} />
+        </div>
+      )}
 
       <div className="stagger mb-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         {verTotales ? (

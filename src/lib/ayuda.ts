@@ -31,8 +31,12 @@ export const AYUDA: SeccionAyuda[] = [
   {
     ruta: "/",
     titulo: "Inicio",
-    resumen: "El resumen del día: quién vino, qué cuotas vencen, cumpleaños, socios en riesgo y las tareas del equipo.",
+    resumen: "El resumen del día: quién vino, las clases de hoy, qué cuotas vencen, cumpleaños, socios en riesgo y las tareas del equipo.",
     temas: [
+      {
+        pregunta: "¿Qué muestra \"Clases de hoy\"?",
+        respuesta: "La clase en curso o la próxima (cuánto falta, lugares ocupados y lista de espera) y el resto de las clases del día. En las que ya terminaron ves cuántos vinieron de los anotados. Tocá una para ir directo a esa clase. Aparece si tenés clases ese día y tu rol puede ver Clases.",
+      },
       {
         pregunta: "¿Cómo registro que llegó un socio?",
         respuesta: "Con \"Registrar llegada\" arriba a la derecha (o F2): buscás por nombre o DNI y ves al instante si tiene la cuota al día. Si el gimnasio tiene el QR activo, el socio también puede registrarse solo escaneándolo.",

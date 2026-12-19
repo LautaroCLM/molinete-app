@@ -10,13 +10,9 @@ import { EmptyState } from "@/components/shared/page-header"
 import { SocioPicker } from "@/features/socios/socio-picker"
 import { cancelarReserva, marcarAsistenciaClase, quitarDeEspera, reservarClase } from "@/lib/actions"
 import type { ClaseDelDia } from "@/lib/data"
+import { horaFin } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const horaFin = (hora: string, min: number) => {
-  const [h, m] = hora.split(":").map(Number)
-  const t = h * 60 + m + min
-  return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`
-}
 
 /**
  * Clases de un día: cupo ocupado, quiénes reservaron, anotar y sacar socios.
@@ -90,7 +86,7 @@ export function ClasesDelDia({
           const vinieron = c.reservas.filter((r) => r.asistencia === "presente").length
           const sinMarcar = c.reservas.filter((r) => !r.asistencia)
           return (
-            <section key={c.id} className="flex flex-col rounded-xl border bg-card p-4">
+            <section key={c.id} id={`clase-${c.id}`} className="flex scroll-mt-20 flex-col rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground tabular-nums">

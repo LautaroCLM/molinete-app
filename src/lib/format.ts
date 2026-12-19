@@ -91,3 +91,10 @@ export function normalizar(texto: string) {
     .replace(/\./g, "")
     .trim()
 }
+
+/** Hora de fin de una clase ("HH:MM" + minutos). */
+export function horaFin(hora: string, minutos: number) {
+  const [h, m] = hora.split(":").map(Number)
+  const t = h * 60 + m + minutos
+  return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`
+}
