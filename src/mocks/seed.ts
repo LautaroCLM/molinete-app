@@ -72,6 +72,7 @@ export const gym: Gym = {
     vencimiento: { tipo: "dias_desde_pago", dias: 30 },
     diasGracia: 5,
     diasInactividad: 15,
+    exigirApto: false,
   },
 }
 

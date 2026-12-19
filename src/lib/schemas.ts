@@ -44,6 +44,13 @@ function emergenciaCompleta(d: { emergenciaNombre: string; emergenciaTelefono: s
   if (d.emergenciaNombre && !d.emergenciaTelefono) ctx.addIssue({ code: "custom", path: ["emergenciaTelefono"], message: "Falta el teléfono de emergencia." })
 }
 
+/** Vencimiento del apto físico: vacío = no lo trajo. */
+const fechaApto = z
+  .string()
+  .optional()
+  .default("")
+  .refine((v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= "2000-01-01" && v <= "2099-12-31"), "Revisá la fecha de vencimiento del apto.")
+
 export const socioSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresá el nombre."),
   apellido: z.string().trim().min(2, "Ingresá el apellido."),
@@ -62,10 +69,13 @@ export const socioSchema = z.object({
     .optional()
     .default("")
     .refine((v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= "1900-01-01" && v <= new Date().toISOString().slice(0, 10)), "Revisá la fecha de nacimiento."),
+  aptoVence: fechaApto,
   ...contactoEmergencia,
 })
   .superRefine(emergenciaCompleta)
 export type SocioInput = z.input<typeof socioSchema>
+
+export const aptoSchema = z.object({ socioId: z.uuid(), vence: fechaApto })
 
 /** Horario semanal de una clase con cupo. */
 export const horarioClaseSchema = z.object({
@@ -334,6 +344,7 @@ export const reglasSchema = z
     vencDia: z.coerce.number().int().min(1).max(28, "Elegí un día entre 1 y 28."),
     diasGracia: z.coerce.number().int().min(0, "No puede ser negativo.").max(60, "Máximo 60 días."),
     diasInactividad: z.coerce.number().int().min(1, "Mínimo 1 día.").max(365, "Máximo 365 días."),
+    exigirApto: z.boolean().default(false),
   })
 
 const password = z.string().min(8, "La contraseña tiene que tener al menos 8 caracteres.")

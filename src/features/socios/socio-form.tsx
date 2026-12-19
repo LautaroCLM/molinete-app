@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { format, parseISO } from "date-fns"
+import { addYears, format, parseISO } from "date-fns"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -37,6 +37,7 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
     fechaNacimiento: socio?.fechaNacimiento ?? "",
     emergenciaNombre: socio?.emergenciaNombre ?? "",
     emergenciaTelefono: socio?.emergenciaTelefono ?? "",
+    aptoVence: socio?.aptoVence ?? "",
   })
   const set = (k: keyof SocioInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDatos((d) => ({ ...d, [k]: e.target.value }))
@@ -90,9 +91,21 @@ export function SocioForm({ planes, socio }: { planes: Plan[]; socio?: Socio }) 
             <Field label="Email" htmlFor="email" error={errores.email} hint="Opcional.">
               <Input id="email" type="email" value={datos.email} onChange={set("email")} placeholder="nombre@gmail.com" />
             </Field>
-            <Field label="Observaciones" htmlFor="obs" className="sm:col-span-2" hint="Lesiones, apto médico, preferencias. Lo ve todo el equipo.">
+            <Field label="Observaciones" htmlFor="obs" className="sm:col-span-2" hint="Lesiones, preferencias. Lo ve todo el equipo.">
               <Textarea id="obs" rows={3} value={datos.observaciones} onChange={set("observaciones")} />
             </Field>
+          </div>
+        </Panel>
+        <Panel titulo="Apto físico" descripcion="Certificado médico. Opcional, salvo que el gimnasio lo pida.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Vence el" htmlFor="aptoVence" error={errores.aptoVence} hint="Vacío si todavía no lo trajo.">
+              <Input id="aptoVence" type="date" value={datos.aptoVence} onChange={set("aptoVence")} min="2000-01-01" max="2099-12-31" />
+            </Field>
+            <div className="flex items-end">
+              <Button type="button" variant="outline" className="w-full" onClick={() => setDatos((d) => ({ ...d, aptoVence: format(addYears(new Date(), 1), "yyyy-MM-dd") }))}>
+                Lo trajo hoy: vence en 1 año
+              </Button>
+            </div>
           </div>
         </Panel>
         <Panel titulo="Contacto de emergencia" descripcion="Opcional. A quién llamar si le pasa algo en el gimnasio.">

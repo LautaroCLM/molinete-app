@@ -39,6 +39,7 @@ export const mapGym = (g: Fila<"gyms">): Gym => ({
       g.venc_tipo === "dia_fijo" ? { tipo: "dia_fijo", dia: g.venc_dia } : { tipo: "dias_desde_pago", dias: g.venc_dias },
     diasGracia: g.dias_gracia,
     diasInactividad: g.dias_inactividad,
+    exigirApto: g.exigir_apto,
   },
 })
 
@@ -97,6 +98,7 @@ export const mapSocio = (s: Fila<"socios">): Socio => ({
   altaQr: !!s.alta_qr_en,
   emergenciaNombre: s.emergencia_nombre ?? "",
   emergenciaTelefono: s.emergencia_telefono ?? "",
+  aptoVence: s.apto_vence,
 })
 
 export const mapDescuento = (d: Fila<"descuentos">): Descuento => ({

@@ -19,6 +19,8 @@ export interface GymConfig {
   diasGracia: number
   /** Días sin asistencias para considerar que un socio "dejó de venir". */
   diasInactividad: number
+  /** El gimnasio pide apto físico: se avisa al registrar la llegada de quien no lo tiene vigente. */
+  exigirApto: boolean
 }
 
 export interface Gym {
@@ -107,6 +109,8 @@ export interface Socio {
   /** Contacto de emergencia (opcional): nombre y vínculo, y teléfono. Vacíos si no lo dejó. */
   emergenciaNombre?: string
   emergenciaTelefono?: string
+  /** Vencimiento del apto físico (YYYY-MM-DD, vale hasta ese día); null si no lo trajo. */
+  aptoVence?: string | null
 }
 
 /** Descuento o promoción que define el dueño y recepción aplica al cobrar. */

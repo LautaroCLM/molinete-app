@@ -7,13 +7,14 @@ import { puede } from "@/lib/permissions"
 import { normalizarInicio, type PreferenciasInicio } from "@/lib/inicio"
 import { getPlanes, getSedes, sedeFiltro } from "./config"
 import { getSociosBase } from "./socios"
+import { estadoApto, sinApto } from "@/lib/domain/apto"
 import { contarAsistencias } from "./asistencias"
 import { type ResumenCaja, medioCero, getCajasAbiertas, type Totales, getTotales, getProductos } from "./caja"
 
 // ---------- Dashboard ----------
 export async function getDashboard() {
   const sb = await db()
-  const { usuario } = await getSesion()
+  const { usuario, gym } = await getSesion()
   // Los totales de plata, para quien ve Reportes.
   const esDueno = puede(usuario, "reportes.ver")
   const ahora = new Date()
@@ -78,6 +79,8 @@ export async function getDashboard() {
     sociosActivos: socios.filter((s) => s.activo).length,
     // Se registraron solos desde el QR y nadie les cobró: esperan que recepción los "apruebe" (mismo criterio que esNuevoQr en la tabla).
     nuevosQr: socios.filter((s) => s.altaQr && s.activo && !s.plan).length,
+    /** Activos sin apto físico vigente (0 si el gimnasio no lo pide). */
+    sinApto: gym.config.exigirApto ? socios.filter((s) => s.activo && sinApto(estadoApto(s.aptoVence, ahora))).length : 0,
     porVencer,
     vencidos,
     ingresosPorDia,

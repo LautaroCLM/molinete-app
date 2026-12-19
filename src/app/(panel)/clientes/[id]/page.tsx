@@ -7,6 +7,7 @@ import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ContactoEmergencia } from "@/features/socios/contacto-emergencia"
+import { AptoFisico } from "@/features/socios/apto-fisico"
 import { ArrowLeft, Banknote, DoorOpen, Pencil, Phone, Mail, CalendarDays, IdCard, StickyNote, Cake } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -50,7 +51,7 @@ export default async function SocioPage({
   if (!data) notFound()
   const { socio, pagos, asistencias, ultimos30, congelamientos, linea, clases } = data
   const congelada = congelamiento(socio)
-  const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), exigirPermiso("socios.ver")])
+  const [tienePin, rutinasAsignadas, rutinasTodas, entrenamientos, ultimosAvisos, { usuario, gym }] = await Promise.all([socioTienePin(id), getRutinasDeSocio(id), getRutinas(), getEntrenamientosSocio(id), getUltimosAvisos(), exigirPermiso("socios.ver")])
   const [mpConectado, tareas, usuarios, mediciones] = await Promise.all([getMpConectado(), getTareas(id), getUsuarios(), getMediciones(id)])
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   const borrado = !!socio.anonimizado
@@ -128,6 +129,8 @@ export default async function SocioPage({
               <CongelarCuota socioId={socio.id} nombre={socio.nombre} vencimiento={socio.vencimiento} actual={congelada} historial={congelamientos} />
             )}
           </section>
+
+          {!borrado && (gym.config.exigirApto || socio.aptoVence) && <AptoFisico socioId={socio.id} vence={socio.aptoVence ?? null} edita={edita} />}
 
           {!borrado && (edita || socio.emergenciaTelefono) && <ContactoEmergencia socioId={socio.id} nombre={socio.emergenciaNombre ?? ""} telefono={socio.emergenciaTelefono ?? ""} />}
 

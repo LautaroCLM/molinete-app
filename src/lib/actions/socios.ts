@@ -3,7 +3,7 @@
 import { supabaseServer } from "@/lib/supabase/server"
 import { buscarSociosIndice, getIndiceOffline, getSesion, getSocioIndice, type IndiceOffline, type SocioIndice } from "@/lib/data"
 import { analizarArchivo, type AnalisisImportacion } from "@/lib/importar-socios"
-import { importacionSchema, congelarSchema, tareaSchema, medicionSchema, socioSchema, type ResultadoAccion } from "@/lib/schemas"
+import { importacionSchema, congelarSchema, tareaSchema, medicionSchema, socioSchema, aptoSchema, type ResultadoAccion } from "@/lib/schemas"
 import { traducir, invalido, exigir, refrescar } from "./comun"
 
 // ---------- Búsqueda rápida de socios (lectura) ----------
@@ -54,6 +54,7 @@ export async function guardarSocio(datos: unknown, id?: string): Promise<Resulta
     fecha_nacimiento: r.data.fechaNacimiento || null,
     emergencia_nombre: r.data.emergenciaNombre,
     emergencia_telefono: r.data.emergenciaTelefono,
+    apto_vence: r.data.aptoVence || null,
   }
   const res = id
     ? await sb.from("socios").update(fila).eq("id", id).select("id").single()
@@ -282,6 +283,23 @@ export async function registrarContactoRiesgo(socioId: string, canal: "whatsapp"
     const sb = await supabaseServer()
     const { error } = await sb.rpc("registrar_contacto_riesgo", { p_socio: socioId, p_canal: canal })
     if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
+/** Ficha del socio: actualizar el vencimiento del apto físico (vacío = sacarlo). */
+export async function guardarApto(datos: unknown): Promise<ResultadoAccion> {
+  const r = aptoSchema.safeParse(datos)
+  if (!r.success) return invalido(r)!
+  try {
+    await exigir("socios.editar")
+    const sb = await supabaseServer()
+    const { data, error } = await sb.from("socios").update({ apto_vence: r.data.vence || null }).eq("id", r.data.socioId).is("anonimizado_en", null).select("id")
+    if (error) return { ok: false, error: traducir(error) }
+    if (!data?.length) return { ok: false, error: "No se encontró al socio." }
   } catch (e) {
     return { ok: false, error: traducir(e as Error) }
   }

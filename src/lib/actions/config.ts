@@ -338,6 +338,7 @@ export async function guardarReglas(datos: unknown): Promise<ResultadoAccion> {
         venc_dia: r.data.vencDia,
         dias_gracia: r.data.diasGracia,
         dias_inactividad: r.data.diasInactividad,
+        exigir_apto: r.data.exigirApto,
       })
       .eq("id", gym.id)
     if (error) return { ok: false, error: traducir(error) }

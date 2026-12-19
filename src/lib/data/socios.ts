@@ -64,6 +64,8 @@ export interface SocioIndice {
   vinoHoy: boolean
   vencimiento: string | null
   descuentoId: string | null
+  /** Solo si el gimnasio pide apto físico: hasta cuándo vale el del socio (null = no lo trajo). */
+  apto?: { vence: string | null }
 }
 
 type FilaSocio = Parameters<typeof mapSocio>[0]
@@ -92,6 +94,7 @@ async function aIndice(filas: FilaSocio[]): Promise<SocioIndice[]> {
       vinoHoy: !!s.ultimaAsistencia && parseISO(s.ultimaAsistencia) >= hoy,
       vencimiento: s.vencimiento,
       descuentoId: s.descuentoId ?? null,
+      ...(gym.config.exigirApto ? { apto: { vence: s.aptoVence ?? null } } : {}),
     }
   })
 }

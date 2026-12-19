@@ -4,7 +4,9 @@ import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { ArrowLeft, Check, Banknote, CircleAlert, CloudUpload } from "lucide-react"
+import { ArrowLeft, Check, Banknote, CircleAlert, CloudUpload, FileHeart } from "lucide-react"
+import { textoApto } from "@/features/socios/apto-fisico"
+import { estadoApto } from "@/lib/domain/apto"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { ESTILO_ESTADO, Disco } from "@/components/shared/estado-badge"
@@ -146,6 +148,23 @@ function Ficha({
           {socio.vencimiento && !porClase && ` · ${debe ? "venció" : "vence"} el ${fecha(socio.vencimiento)}`}
         </p>
       </div>
+
+      {socio.apto && estadoApto(socio.apto.vence).estado !== "vigente" && (
+        <p
+          className={cn(
+            "flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm",
+            estadoApto(socio.apto.vence).estado === "por_vencer" ? "bg-warn-soft text-warn" : "bg-bad-soft font-medium text-bad",
+          )}
+        >
+          <FileHeart className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            {textoApto(socio.apto.vence)}{" "}
+            <Link href={`/clientes/${socio.id}`} className="underline underline-offset-4">
+              {socio.apto.vence ? "Actualizarlo" : "Cargarlo"}
+            </Link>
+          </span>
+        </p>
+      )}
 
       {socio.vinoHoy && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">

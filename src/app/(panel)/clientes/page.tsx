@@ -12,17 +12,17 @@ import { puede } from "@/lib/permissions"
 
 export const metadata = { title: "Socios" }
 
-const VALIDOS: FiltroTabla[] = ["nuevos", "todos", "activos", "por_vencer", "vencidos", "inactivos"]
+const VALIDOS: FiltroTabla[] = ["nuevos", "todos", "activos", "por_vencer", "vencidos", "inactivos", "sin_apto"]
 
 export default async function ClientesPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   const { filtro } = await searchParams
   const inicial = VALIDOS.includes(filtro as FiltroTabla) ? (filtro as FiltroTabla) : "todos"
   const socios = await getSocios("todos")
-  const { usuario } = await exigirPermiso("socios.ver")
+  const { usuario, gym } = await exigirPermiso("socios.ver")
   const ultimos = await getUltimosAvisos()
   // Al navegador va solo lo que usa la tabla; los avisos, solo de quienes tienen la cuota por vencer o vencida.
   const avisos = socios.map(aAviso)
-  const filas = socios.map((s, i) => ({ ...avisos[i], dni: s.dni, activo: s.activo, ultimaAsistencia: s.ultimaAsistencia ?? null, congeladoDesde: s.congeladoDesde ?? null, congeladoHasta: s.congeladoHasta ?? null, altaQr: !!s.altaQr }))
+  const filas = socios.map((s, i) => ({ ...avisos[i], dni: s.dni, activo: s.activo, ultimaAsistencia: s.ultimaAsistencia ?? null, congeladoDesde: s.congeladoDesde ?? null, congeladoHasta: s.congeladoHasta ?? null, altaQr: !!s.altaQr, aptoVence: s.aptoVence ?? null }))
   const paraAvisar = avisos.filter((a) => cuandoCuota({ estado: a.estado, dias: a.dias, vencimiento: a.vencimiento, planTipo: a.planTipo, clases: a.clases }))
 
 
@@ -70,7 +70,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
-      <SociosTabla socios={filas} filtroInicial={inicial} />
+      <SociosTabla socios={filas} filtroInicial={inicial} exigirApto={gym.config.exigirApto} />
     </>
   )
 }

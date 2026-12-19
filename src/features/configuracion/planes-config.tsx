@@ -179,6 +179,7 @@ export function ReglasVencimiento({ config }: { config: GymConfig }) {
   const [dia, setDia] = useState(String(config.vencimiento.tipo === "dia_fijo" ? config.vencimiento.dia : 10))
   const [gracia, setGracia] = useState(String(config.diasGracia))
   const [inactividad, setInactividad] = useState(String(config.diasInactividad))
+  const [apto, setApto] = useState(config.exigirApto)
   const [pendiente, start] = useTransition()
 
   const ejemplo =
@@ -243,13 +244,22 @@ export function ReglasVencimiento({ config }: { config: GymConfig }) {
         <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">
           {ejemplo} Después tiene {gracia || 0} días de gracia antes de figurar como vencido.
         </p>
+        <div className="flex items-start gap-3 rounded-lg border p-3">
+          <Switch id="r-apto" checked={apto} onCheckedChange={setApto} aria-describedby="r-apto-desc" className="mt-0.5" />
+          <label htmlFor="r-apto" className="cursor-pointer text-sm">
+            <span className="block font-semibold">Pedir apto físico</span>
+            <span id="r-apto-desc" className="text-muted-foreground">
+              Al registrar la llegada se avisa si el socio no trajo el certificado médico o se le venció. En Socios aparece el filtro &quot;Sin apto&quot;.
+            </span>
+          </label>
+        </div>
         <div className="flex justify-end">
           <Button
             disabled={pendiente}
             onClick={() =>
               start(async () => {
-                const r = await guardarReglas({ vencTipo: regla, vencDias: dias, vencDia: dia, diasGracia: gracia, diasInactividad: inactividad })
-                if (r.ok) toast.success("Reglas de vencimiento guardadas.")
+                const r = await guardarReglas({ vencTipo: regla, vencDias: dias, vencDia: dia, diasGracia: gracia, diasInactividad: inactividad, exigirApto: apto })
+                if (r.ok) toast.success("Reglas guardadas.")
                 else toast.error(r.error)
               })
             }

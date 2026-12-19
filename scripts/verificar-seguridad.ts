@@ -1929,6 +1929,25 @@ async function main() {
     }
   }
 
+  console.log("\nApto físico")
+  {
+    const s = (await admin.from("socios").select("id, apto_vence").eq("gym_id", gymDemo.id).is("anonimizado_en", null).limit(1).single()).data!
+    const gymPrev = (await admin.from("gyms").select("exigir_apto").eq("id", gymDemo.id).single()).data!
+    try {
+      const carga = await sofia.from("socios").update({ apto_vence: "2027-12-31" }).eq("id", s.id).select("apto_vence")
+      chequeo("recepción carga el apto de un socio", !carga.error && carga.data?.[0]?.apto_vence === "2027-12-31", carga.error?.message)
+      const ajeno = await otro.from("socios").update({ apto_vence: "2030-01-01" }).eq("id", s.id).select("id")
+      chequeo("otro gimnasio no lo toca", (ajeno.data ?? []).length === 0)
+      const regla = await sofia.from("gyms").update({ exigir_apto: true }).eq("id", gymDemo.id).select("id")
+      chequeo("recepción no cambia si se pide apto", !!regla.error || (regla.data ?? []).length === 0)
+      const reglaDueno = await dueno.from("gyms").update({ exigir_apto: true }).eq("id", gymDemo.id).select("exigir_apto")
+      chequeo("el dueño elige pedir apto", !reglaDueno.error && reglaDueno.data?.[0]?.exigir_apto === true, reglaDueno.error?.message)
+    } finally {
+      await admin.from("socios").update({ apto_vence: s.apto_vence }).eq("id", s.id)
+      await admin.from("gyms").update(gymPrev).eq("id", gymDemo.id)
+    }
+  }
+
   console.log("\nInicio a medida")
   {
     const duenoId = (await dueno.auth.getUser()).data.user!.id

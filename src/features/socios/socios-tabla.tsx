@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-table"
 import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, Snowflake, X, UserCheck } from "lucide-react"
 import { congelamiento } from "@/lib/domain/cuota"
+import { estadoApto, sinApto } from "@/lib/domain/apto"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -41,10 +42,11 @@ export interface FilaSocio extends SocioParaAvisar {
   congeladoDesde: string | null
   congeladoHasta: string | null
   altaQr: boolean
+  aptoVence: string | null
 }
 
 /** Filtros de la tabla: los del servidor más "nuevos" (se registraron solos por el QR y todavía no tienen plan). */
-export type FiltroTabla = FiltroSocios | "nuevos"
+export type FiltroTabla = FiltroSocios | "nuevos" | "sin_apto"
 
 /** Se registró desde el QR y nadie le cobró todavía: recepción tiene que "aprobarlo" cobrándole el plan. */
 export function esNuevoQr(s: Pick<FilaSocio, "altaQr" | "activo" | "planTipo">) {
@@ -58,6 +60,7 @@ const FILTROS: { id: FiltroTabla; label: string }[] = [
   { id: "por_vencer", label: "Por vencer" },
   { id: "vencidos", label: "Vencidos" },
   { id: "inactivos", label: "Inactivos" },
+  { id: "sin_apto", label: "Sin apto" },
 ]
 
 function pasaFiltro(s: FilaSocio, f: FiltroTabla) {
@@ -67,10 +70,11 @@ function pasaFiltro(s: FilaSocio, f: FiltroTabla) {
   if (f === "por_vencer") return e === "por_vencer"
   if (f === "vencidos") return e === "vencido" || e === "en_gracia"
   if (f === "inactivos") return !s.activo
+  if (f === "sin_apto") return s.activo && sinApto(estadoApto(s.aptoVence))
   return true
 }
 
-export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; filtroInicial: FiltroTabla }) {
+export function SociosTabla({ socios, filtroInicial, exigirApto }: { socios: FilaSocio[]; filtroInicial: FiltroTabla; exigirApto: boolean }) {
   const [filtro, setFiltro] = useState<FiltroTabla>(filtroInicial)
   const [q, setQ] = useState("")
   const [sorting, setSorting] = useState<SortingState>([])
@@ -254,7 +258,7 @@ export function SociosTabla({ socios, filtroInicial }: { socios: FilaSocio[]; fi
     <div className="rounded-xl border bg-card">
       <div className="flex flex-col gap-3 border-b p-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Filtrar socios" className="flex gap-1 overflow-x-auto">
-          {FILTROS.filter((f) => f.id !== "nuevos" || conteos.nuevos > 0 || filtro === "nuevos").map((f) => (
+          {FILTROS.filter((f) => (f.id !== "nuevos" || conteos.nuevos > 0 || filtro === "nuevos") && (f.id !== "sin_apto" || exigirApto || filtro === "sin_apto")).map((f) => (
             <button
               key={f.id}
               role="tab"

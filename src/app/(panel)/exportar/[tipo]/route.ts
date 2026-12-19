@@ -66,6 +66,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
           { titulo: "Última asistencia", tipo: "fechaHora" },
           { titulo: "Contacto de emergencia", ancho: 24 },
           { titulo: "Teléfono de emergencia", ancho: 18 },
+          { titulo: "Apto físico vence", tipo: "fecha" },
         ],
         filas: socios.map((s) => [
           s.apellido,
@@ -81,6 +82,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
           aFechaExcel(s.ultimaAsistencia, true),
           s.emergenciaNombre ?? "",
           s.emergenciaTelefono ?? "",
+          aFechaExcel(s.aptoVence ?? null),
         ]),
       },
     ]

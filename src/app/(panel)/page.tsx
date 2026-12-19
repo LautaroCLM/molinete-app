@@ -2,7 +2,7 @@ import { BotonAvisar } from "@/features/avisos/boton-avisar"
 import { aAviso } from "@/features/avisos/a-aviso"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
-import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck, LockKeyhole, SlidersHorizontal } from "lucide-react"
+import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck, LockKeyhole, SlidersHorizontal, FileHeart } from "lucide-react"
 import { redirect } from "next/navigation"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador, Variacion } from "@/components/shared/tablero"
@@ -73,6 +73,7 @@ export default async function DashboardPage() {
   // Cada aviso, solo para quien puede hacer algo con él.
   const enRiesgo = puede(usuario, "socios.ver") ? riesgo.pendientes.length : 0
   const nuevosQr = puede(usuario, "caja.editar") ? d.nuevosQr : 0
+  const sinAptoFisico = puede(usuario, "socios.ver") ? d.sinApto : 0
   const cajasViejas = puede(usuario, "reportes.ver") ? d.cajasViejas : []
   const stockBajo = puede(usuario, "inventario.ver") ? d.stockBajo : []
   const verTotales = puede(usuario, "reportes.ver")
@@ -105,7 +106,7 @@ export default async function DashboardPage() {
       {(() => {
         // Cada bloque de Inicio (null si no aplica o no hay nada para mostrar), en el orden que eligió la persona.
         const bloques: Record<SeccionInicio, React.ReactNode> = {
-          avisos: ((cajasViejas.length > 0 || stockBajo.length > 0 || enRiesgo > 0 || nuevosQr > 0) && (
+          avisos: ((cajasViejas.length > 0 || stockBajo.length > 0 || enRiesgo > 0 || nuevosQr > 0 || sinAptoFisico > 0) && (
             <div className="grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
               {nuevosQr > 0 && (
                 <Link
@@ -149,6 +150,18 @@ export default async function DashboardPage() {
                       .map((p) => p.nombre)
                       .join(", ")}
                     {stockBajo.length > 3 && " y más"}.
+                  </span>
+                  <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              )}
+              {sinAptoFisico > 0 && (
+                <Link href="/clientes?filtro=sin_apto" className="group flex flex-1 items-center gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm">
+                  <FileHeart className="size-5 shrink-0 text-warn" />
+                  <span className="flex-1">
+                    <strong className="font-semibold text-warn">
+                      {sinAptoFisico === 1 ? "1 socio activo sin apto físico vigente." : `${sinAptoFisico} socios activos sin apto físico vigente.`}
+                    </strong>{" "}
+                    Pediles el certificado.
                   </span>
                   <ChevronRight className="size-4 text-warn transition-transform group-hover:translate-x-0.5" />
                 </Link>
