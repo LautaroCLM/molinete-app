@@ -18,6 +18,8 @@ const SOLO_DUENO = [
   "socios.importar",
   "productos.editar",
   "productos.ver_costos",
+  // Compras a proveedores: llevan costos.
+  "compras.gestionar",
   "caja.anular_movimiento",
   // Los Excel llevan montos, costos y datos personales de todos los socios.
   "exportar",

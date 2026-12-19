@@ -43,7 +43,8 @@ export const mapGym = (g: Fila<"gyms">): Gym => ({
 })
 
 /** Perfil con su rol (`rol_def`: nombre y permisos del rol asignado; null para el dueño). */
-type PerfilConRol = Fila<"perfiles"> & { rol_def?: { nombre: string; permisos: unknown } | null }
+// "_da_clases" es una función interna de la base (la ve el generador de tipos como campo calculado).
+type PerfilConRol = Omit<Fila<"perfiles">, "_da_clases"> & { rol_def?: { nombre: string; permisos: unknown } | null }
 
 export const mapUsuario = (p: PerfilConRol): Usuario => ({
   id: p.id,

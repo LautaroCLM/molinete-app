@@ -273,6 +273,88 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"compras": {
+                  Row: {
+                    "anulada_at": string | null,"anulada_por": string | null,"fecha": string,"gym_id": string,"id": string,"motivo_anulacion": string | null,"movimiento_id": string | null,"nota": string,"pago": string,"proveedor_id": string | null,"sede_id": string,"total": number,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anulada_at"?: string | null,"anulada_por"?: string | null,"fecha"?: string,"gym_id": string,"id"?: string,"motivo_anulacion"?: string | null,"movimiento_id"?: string | null,"nota"?: string,"pago": string,"proveedor_id"?: string | null,"sede_id": string,"total": number,"usuario_id": string
+                  }
+                  Update: {
+                    "anulada_at"?: string | null,"anulada_por"?: string | null,"fecha"?: string,"gym_id"?: string,"id"?: string,"motivo_anulacion"?: string | null,"movimiento_id"?: string | null,"nota"?: string,"pago"?: string,"proveedor_id"?: string | null,"sede_id"?: string,"total"?: number,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "compras_anulada_por_fkey"
+      columns: ["anulada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "compras_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "compras_movimiento_id_fkey"
+      columns: ["movimiento_id"]
+isOneToOne: false
+      referencedRelation: "movimientos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "compras_proveedor_id_fkey"
+      columns: ["proveedor_id"]
+isOneToOne: false
+      referencedRelation: "proveedores"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "compras_sede_id_fkey"
+      columns: ["sede_id"]
+isOneToOne: false
+      referencedRelation: "sedes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "compras_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"compras_items": {
+                  Row: {
+                    "cantidad": number,"compra_id": string,"costo": number,"costo_anterior": number,"gym_id": string,"id": string,"producto_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cantidad": number,"compra_id": string,"costo": number,"costo_anterior"?: number,"gym_id": string,"id"?: string,"producto_id": string
+                  }
+                  Update: {
+                    "cantidad"?: number,"compra_id"?: string,"costo"?: number,"costo_anterior"?: number,"gym_id"?: string,"id"?: string,"producto_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "compras_items_compra_id_fkey"
+      columns: ["compra_id"]
+isOneToOne: false
+      referencedRelation: "compras"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "compras_items_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "compras_items_producto_id_fkey"
+      columns: ["producto_id"]
+isOneToOne: false
+      referencedRelation: "productos"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"congelamientos": {
                   Row: {
                     "creado_en": string,"desde": string,"dias": number,"gym_id": string,"hasta": string,"id": string,"motivo": string,"socio_id": string,"terminado_en": string | null,"usuario_id": string | null
@@ -623,17 +705,23 @@ isOneToOne: false
                   ]
                 },"movimientos_stock": {
                   Row: {
-                    "cantidad": number,"fecha": string,"gym_id": string,"id": string,"movimiento_id": string | null,"nota": string,"producto_id": string,"sede_id": string,"tipo": string,"usuario_id": string
+                    "cantidad": number,"compra_id": string | null,"fecha": string,"gym_id": string,"id": string,"movimiento_id": string | null,"nota": string,"producto_id": string,"sede_id": string,"tipo": string,"usuario_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cantidad": number,"fecha"?: string,"gym_id": string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id": string,"sede_id": string,"tipo": string,"usuario_id": string
+                    "cantidad": number,"compra_id"?: string | null,"fecha"?: string,"gym_id": string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id": string,"sede_id": string,"tipo": string,"usuario_id": string
                   }
                   Update: {
-                    "cantidad"?: number,"fecha"?: string,"gym_id"?: string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id"?: string,"sede_id"?: string,"tipo"?: string,"usuario_id"?: string
+                    "cantidad"?: number,"compra_id"?: string | null,"fecha"?: string,"gym_id"?: string,"id"?: string,"movimiento_id"?: string | null,"nota"?: string,"producto_id"?: string,"sede_id"?: string,"tipo"?: string,"usuario_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "movimientos_stock_compra_id_fkey"
+      columns: ["compra_id"]
+isOneToOne: false
+      referencedRelation: "compras"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "movimientos_stock_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -799,9 +887,9 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"rol_id": string | null,"sede_actual": string | null,"sede_id": string | null,"ultimo_acceso": string | null
+                    "activo": boolean,"apellido": string,"created_at": string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente": boolean,"nombre": string,"rol": string,"rol_id": string | null,"sede_actual": string | null,"sede_id": string | null,"ultimo_acceso": string | null,"_da_clases": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "_da_clases"
                   Insert: {
                     "activo"?: boolean,"apellido"?: string,"created_at"?: string,"email": string,"gym_id": string,"id": string,"invitacion_pendiente"?: boolean,"nombre": string,"rol": string,"rol_id"?: string | null,"sede_actual"?: string | null,"sede_id"?: string | null,"ultimo_acceso"?: string | null
                   }
@@ -883,6 +971,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "productos_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"proveedores": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"cuit": string,"email": string,"gym_id": string,"id": string,"nombre": string,"notas": string,"telefono": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"cuit"?: string,"email"?: string,"gym_id": string,"id"?: string,"nombre": string,"notas"?: string,"telefono"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"cuit"?: string,"email"?: string,"gym_id"?: string,"id"?: string,"nombre"?: string,"notas"?: string,"telefono"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "proveedores_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
@@ -1362,6 +1470,9 @@ isOneToOne: false
 "_crear_roles_de_fabrica":
 { Args: { "p_gym": string }; Returns: undefined
                            },
+"_da_clases":
+{ Args: { "p_perfil": Omit<Database["public"]['Tables']["perfiles"]['Row'], Database["public"]['Tables']["perfiles"]['ComputedFields']> }; Returns: boolean
+                           },
 "_exigir_permiso":
 { Args: { "p_modulo": string }; Returns: undefined
                            },
@@ -1373,6 +1484,9 @@ isOneToOne: false
                            },
 "_hoy_gym":
 { Args: { "p_gym": string }; Returns: string
+                           },
+"_limpiar_profesores":
+{ Args: { "p_gym": string }; Returns: undefined
                            },
 "_modulos_permisos":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -1481,6 +1595,9 @@ isOneToOne: false
                            },
 "ajustar_stock":
 { Args: { "p_cantidad": number,"p_nota": string,"p_producto": string,"p_tipo": string }; Returns: number
+                           },
+"anular_compra":
+{ Args: { "p_compra": string,"p_motivo": string }; Returns: undefined
                            },
 "anular_movimiento":
 { Args: { "p_motivo": string,"p_movimiento": string }; Returns: undefined
@@ -1608,6 +1725,9 @@ isOneToOne: false
                            },
 "guardar_link_pago_online":
 { Args: { "p_id": string,"p_link": string,"p_preference": string }; Returns: undefined
+                           },
+"guardar_proveedor":
+{ Args: { "p_datos": Json,"p_id": string }; Returns: string
                            },
 "guardar_rol":
 { Args: { "p_id": string,"p_nombre": string,"p_permisos": Json }; Returns: string
@@ -1779,6 +1899,9 @@ isOneToOne: false
                            },
 "registrar_aviso":
 { Args: { "p_socio": string,"p_tipo": string }; Returns: undefined
+                           },
+"registrar_compra":
+{ Args: { "p_compra": Json }; Returns: string
                            },
 "registrar_contacto_riesgo":
 { Args: { "p_canal": string,"p_socio": string }; Returns: undefined

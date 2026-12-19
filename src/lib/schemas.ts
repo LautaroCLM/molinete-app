@@ -254,6 +254,39 @@ export const ajusteStockSchema = z.object({
   nota: z.string().trim().min(3, "Contá el motivo."),
 })
 
+export const proveedorSchema = z.object({
+  id: z.string().uuid().nullable(),
+  nombre: z.string().trim().min(2, "Ingresá el nombre.").max(80, "Hasta 80 letras."),
+  telefono: z.string().trim().max(30, "Demasiado largo."),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().email("El email no es válido.")]),
+  cuit: z.string().trim().max(20, "Demasiado largo."),
+  notas: z.string().trim().max(300, "Hasta 300 letras."),
+  activo: z.boolean(),
+})
+
+export const compraSchema = z.object({
+  proveedorId: z.string().uuid().nullable(),
+  items: z
+    .array(
+      z.object({
+        productoId: z.string().uuid("Elegí el producto."),
+        cantidad: z.coerce.number({ error: "Ingresá la cantidad." }).int("Usá números enteros.").min(1, "Mínimo 1.").max(100000, "Demasiado."),
+        costo: z.coerce.number({ error: "Ingresá el costo." }).min(0, "No puede ser negativo.").max(99999999, "Demasiado."),
+      }),
+    )
+    .min(1, "Agregá al menos un producto.")
+    .max(60, "Hasta 60 productos por compra.")
+    .refine((xs) => new Set(xs.map((x) => x.productoId)).size === xs.length, "Hay un producto repetido."),
+  pago: z.enum(["caja", "sin_caja", "ninguno"]),
+  medio,
+  nota: z.string().trim().max(200, "Hasta 200 letras."),
+})
+
+export const anularCompraSchema = z.object({
+  compraId: z.string().uuid(),
+  motivo: z.string().trim().min(5, "Contá brevemente por qué se anula.").max(200, "Hasta 200 letras."),
+})
+
 export const mensajesWhatsAppSchema = z.object({
   msgPorVencer: z.string().trim().max(500, "El mensaje es muy largo (hasta 500 letras).").default(""),
   msgVencida: z.string().trim().max(500, "El mensaje es muy largo (hasta 500 letras).").default(""),

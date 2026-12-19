@@ -43,6 +43,8 @@ export const ERRORES: Record<string, string> = {
   PLAN_INEXISTENTE: "El plan no existe o está desactivado.",
   PRODUCTO_INEXISTENTE: "El producto no existe o está desactivado.",
   YA_ANULADO: "Ese movimiento ya estaba anulado.",
+  PROVEEDOR_REPETIDO: "Ya hay un proveedor con ese nombre.",
+  MOTIVO_REQUERIDO: "Escribí el motivo.",
   RUTINA_INEXISTENTE: "La rutina no existe o está archivada.",
   ANULAR_ANTES_EL_ULTIMO_COBRO: "Ese socio tiene un cobro posterior. Anulá primero el último cobro y después este.",
   YA_TIENE_GIMNASIO: "Tu usuario ya pertenece a un gimnasio.",
@@ -81,7 +83,8 @@ export function traducir(error: { message?: string; code?: string; details?: str
     return "Ese dato ya existe."
   }
   if (error.code === "42501") return ERRORES.SIN_PERMISO
-  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO") || msg.includes("CLASE_INVALIDA") || msg.includes("RESERVA_") || msg.includes("SEDE_INVALIDA") || msg.includes("ELEGI_SEDE") || msg.includes("PAGO_ONLINE_INVALIDO") || msg.includes("MENSAJE_INVALIDO")) && error.details) return error.details
+  if ((msg.includes("RUTINA_INVALIDA") || msg.includes("EJERCICIO_INVALIDO") || msg.includes("IMPORTACION_INVALIDA") || msg.includes("AUMENTO_INVALIDO") || msg.includes("CLASE_INVALIDA") || msg.includes("RESERVA_") || msg.includes("SEDE_INVALIDA") || msg.includes("ELEGI_SEDE") || msg.includes("PAGO_ONLINE_INVALIDO") || msg.includes("MENSAJE_INVALIDO") || msg.includes("PROVEEDOR_INVALIDO") || msg.includes("COMPRA_INVALIDA")) && error.details) return error.details
+  if (msg.includes("COMPRA_SIN_STOCK")) return `No se puede anular: ya no queda stock suficiente de ${error.details ?? "un producto"} (se vendió o se ajustó después de la compra).`
   const clave = Object.keys(ERRORES).find((k) => msg.includes(k))
   if (clave === "SIN_STOCK" && error.details) return `${ERRORES.SIN_STOCK} de ${error.details}.`
   return clave ? ERRORES[clave] : "Algo salió mal. Probá de nuevo."

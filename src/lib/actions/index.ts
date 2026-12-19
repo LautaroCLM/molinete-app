@@ -8,6 +8,7 @@ export { buscarSocios, indiceSociosOffline, socioParaAccion, guardarSocio, cambi
 export { iniciarSesion, recuperarContrasena, definirContrasena, cerrarSesion } from "./auth"
 export { crearInvitacion, cancelarInvitacion, unirseConCodigo } from "./invitaciones"
 export { guardarRol, borrarRol } from "./roles"
+export { guardarProveedor, registrarCompra, anularCompra } from "./compras"
 export { enviarCobro, enviarLlegada, crearLinkPago, desconectarMercadoPago } from "./cobros"
 export type { LinkPago } from "./cobros"
 export { enviarVenta, guardarProducto, ajustarStock, abrirCaja, cerrarCaja, enviarMovimiento, anularMovimiento } from "./caja"

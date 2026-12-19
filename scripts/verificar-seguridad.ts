@@ -1841,6 +1841,74 @@ async function main() {
     }
   }
 
+  console.log("\nCompras a proveedores")
+  {
+    const sinPermiso = (r: { error: { message: string } | null }) => !!r.error && r.error.message.includes("SIN_PERMISO")
+    const codigoDe = (r: { error: { message: string } | null }, c: string) => !!r.error && r.error.message.includes(c)
+    const proveedores: string[] = []
+    const compras: string[] = []
+    const prod = (await admin.from("productos").select("id, nombre, costo").eq("gym_id", gymDemo.id).eq("activo", true).order("nombre").limit(1).single()).data!
+    const costoOriginal = Number(prod.costo)
+    const inicio = new Date().toISOString()
+    const stockDe = async (sede: string) => (await admin.from("stock_sedes").select("stock").eq("producto_id", prod.id).eq("sede_id", sede).maybeSingle()).data?.stock ?? 0
+    try {
+      const nombre = `Distribuidora E2E ${Date.now()}`
+      chequeo("recepción no carga proveedores", sinPermiso(await sofia.rpc("guardar_proveedor", { p_id: null as never, p_datos: { nombre: "Atajo" } })))
+      const pv = await dueno.rpc("guardar_proveedor", { p_id: null as never, p_datos: { nombre, telefono: "11 5555-0000", email: "ventas@ejemplo.com" } })
+      if (pv.data) proveedores.push(pv.data as string)
+      chequeo("el dueño carga un proveedor", !pv.error, pv.error?.message)
+      chequeo("no se repite el nombre", codigoDe(await dueno.rpc("guardar_proveedor", { p_id: null as never, p_datos: { nombre: nombre.toLowerCase() } }), "PROVEEDOR_REPETIDO"))
+      chequeo("ni con un email inválido", codigoDe(await dueno.rpc("guardar_proveedor", { p_id: null as never, p_datos: { nombre: `${nombre} 2`, email: "no-es-mail" } }), "PROVEEDOR_INVALIDO"))
+      chequeo("recepción no ve los proveedores", ((await sofia.from("proveedores").select("id")).data ?? []).length === 0)
+      chequeo("otro gimnasio tampoco", ((await otro.from("proveedores").select("id").eq("id", pv.data as string)).data ?? []).length === 0)
+
+      const item = (cantidad: number, costo: number) => ({ producto_id: prod.id, cantidad, costo })
+      chequeo("recepción no registra compras", sinPermiso(await sofia.rpc("registrar_compra", { p_compra: { items: [item(1, 100)], pago: "ninguno" } })))
+      chequeo("no acepta un producto repetido", codigoDe(await dueno.rpc("registrar_compra", { p_compra: { items: [item(1, 100), item(2, 100)], pago: "ninguno" } }), "COMPRA_INVALIDA"))
+      chequeo("ni cantidades en cero", codigoDe(await dueno.rpc("registrar_compra", { p_compra: { items: [item(0, 100)], pago: "ninguno" } }), "COMPRA_INVALIDA"))
+      chequeo("ni productos de otro gimnasio", codigoDe(await dueno.rpc("registrar_compra", { p_compra: { items: [{ producto_id: crypto.randomUUID(), cantidad: 1, costo: 1 }], pago: "ninguno" } }), "PRODUCTO_INEXISTENTE"))
+      const tieneCaja = ((await admin.from("cajas").select("id").eq("usuario_id", (await dueno.auth.getUser()).data.user!.id).is("cierre", null)).data ?? []).length > 0
+      if (!tieneCaja) chequeo("pagarla con la caja pide una caja abierta", codigoDe(await dueno.rpc("registrar_compra", { p_compra: { items: [item(1, 100)], pago: "caja" } }), "SIN_CAJA"))
+
+      const costoNuevo = costoOriginal + 123
+      const compra = await dueno.rpc("registrar_compra", { p_compra: { proveedor_id: pv.data, items: [item(6, costoNuevo)], pago: "sin_caja", medio: "transferencia", nota: "Factura E2E" } })
+      if (compra.data) compras.push(compra.data as string)
+      chequeo("el dueño registra una compra", !compra.error, compra.error?.message)
+      const fila = (await admin.from("compras").select("sede_id, total, movimiento_id").eq("id", compra.data as string).single()).data!
+      const stockTras = await stockDe(fila.sede_id)
+      const mov = (await admin.from("movimientos").select("tipo, categoria, monto, caja_id").eq("id", fila.movimiento_id!).single()).data
+      const costoTras = Number((await admin.from("productos").select("costo").eq("id", prod.id).single()).data!.costo)
+      chequeo("registra el egreso por fuera de la caja", mov?.tipo === "egreso" && mov.categoria === "compra_mercaderia" && Number(mov.monto) === 6 * costoNuevo && mov.caja_id === null)
+      chequeo("actualiza el costo del producto", costoTras === costoNuevo)
+      const entrada = (await admin.from("movimientos_stock").select("tipo, cantidad").eq("compra_id", compra.data as string).single()).data
+      chequeo("deja la entrada de stock", entrada?.tipo === "entrada" && entrada.cantidad === 6)
+      chequeo("recepción no ve las compras", ((await sofia.from("compras").select("id")).data ?? []).length === 0 && ((await sofia.from("compras_items").select("id")).data ?? []).length === 0)
+
+      chequeo("recepción no anula compras", sinPermiso(await sofia.rpc("anular_compra", { p_compra: compra.data as string, p_motivo: "Prueba" })))
+      // Si ya se vendió lo que entró, no se puede anular.
+      await admin.from("stock_sedes").update({ stock: 2 }).eq("producto_id", prod.id).eq("sede_id", fila.sede_id)
+      chequeo("no se anula si ya no queda ese stock", codigoDe(await dueno.rpc("anular_compra", { p_compra: compra.data as string, p_motivo: "Prueba E2E" }), "COMPRA_SIN_STOCK"))
+      await admin.from("stock_sedes").update({ stock: stockTras }).eq("producto_id", prod.id).eq("sede_id", fila.sede_id)
+      const anula = await dueno.rpc("anular_compra", { p_compra: compra.data as string, p_motivo: "Prueba E2E" })
+      const movAnulado = (await admin.from("movimientos").select("anulado_at").eq("id", fila.movimiento_id!).single()).data
+      const costoFinal = Number((await admin.from("productos").select("costo").eq("id", prod.id).single()).data!.costo)
+      chequeo("al anularla vuelven el stock, el costo y el egreso", !anula.error && (await stockDe(fila.sede_id)) === stockTras - 6 && costoFinal === costoOriginal && !!movAnulado?.anulado_at, anula.error?.message)
+      chequeo("no se anula dos veces", codigoDe(await dueno.rpc("anular_compra", { p_compra: compra.data as string, p_motivo: "Prueba E2E" }), "YA_ANULADO"))
+    } finally {
+      if (compras.length) {
+        const movs = ((await admin.from("compras").select("movimiento_id").in("id", compras)).data ?? []).map((c) => c.movimiento_id).filter((x): x is string => !!x)
+        await admin.from("movimientos_stock").delete().in("compra_id", compras)
+        await admin.from("compras").delete().in("id", compras)
+        if (movs.length) await admin.from("movimientos").delete().in("id", movs)
+      }
+      await admin.from("productos").update({ costo: costoOriginal }).eq("id", prod.id)
+      if (proveedores.length) await admin.from("proveedores").delete().in("id", proveedores)
+      await admin.from("auditoria").delete().in("accion", ["Proveedores", "Registró compra", "Anuló compra"]).or("detalle.like.%E2E%,detalle.like.%Distribuidora E2E%")
+      // El costo cambiado y restaurado deja registros automáticos del producto.
+      await admin.from("auditoria").delete().eq("accion", "Editó un producto").eq("detalle", prod.nombre).gte("fecha", inicio)
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

@@ -5,7 +5,9 @@ import { TabsLink } from "@/components/shared/tabs-link"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { MenuExportar } from "@/components/shared/menu-exportar"
 import { ProductosTabla } from "@/features/inventario/productos-tabla"
-import { getMovimientosStock, getProductos, exigirPermiso } from "@/lib/data"
+import { ComprasVista } from "@/features/inventario/compras"
+import { ProveedoresVista } from "@/features/inventario/proveedores"
+import { getCompras, getMovimientosStock, getProductos, getProveedores, getReposicion, exigirPermiso } from "@/lib/data"
 import { puede } from "@/lib/permissions"
 import { fechaHora } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -13,11 +15,15 @@ import { cn } from "@/lib/utils"
 export const metadata = { title: "Inventario" }
 
 const TIPO_LABEL = { entrada: "Entrada", venta: "Venta", ajuste: "Ajuste", anulacion: "Anulación" } as const
+const VISTAS = ["productos", "compras", "proveedores", "movimientos"] as const
 
 export default async function InventarioPage({ searchParams }: { searchParams: Promise<{ vista?: string; filtro?: string }> }) {
   const sp = await searchParams
   const { usuario } = await exigirPermiso("inventario.ver")
-  const vista = sp.vista === "movimientos" ? "movimientos" : "productos"
+  const compras = puede(usuario, "compras.gestionar")
+  const pedida = VISTAS.find((v) => v === sp.vista) ?? "productos"
+  // Compras y proveedores son del dueño (llevan costos).
+  const vista = !compras && (pedida === "compras" || pedida === "proveedores") ? "productos" : pedida
 
   return (
     <>
@@ -37,10 +43,20 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
         activo={vista}
         items={[
           { id: "productos", label: "Productos", href: "/inventario" },
+          ...(compras
+            ? [
+                { id: "compras", label: "Compras", href: "/inventario?vista=compras" },
+                { id: "proveedores", label: "Proveedores", href: "/inventario?vista=proveedores" },
+              ]
+            : []),
           { id: "movimientos", label: "Movimientos de stock", href: "/inventario?vista=movimientos" },
         ]}
       />
-      {vista === "productos" ? (
+      {vista === "compras" ? (
+        <Compras />
+      ) : vista === "proveedores" ? (
+        <ProveedoresVista proveedores={await getProveedores()} />
+      ) : vista === "productos" ? (
         <ProductosTabla
           productos={await getProductos()}
           verCostos={puede(usuario, "productos.ver_costos")}
@@ -53,6 +69,11 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
       )}
     </>
   )
+}
+
+async function Compras() {
+  const [compras, reposicion, proveedores, productos] = await Promise.all([getCompras(), getReposicion(), getProveedores(), getProductos()])
+  return <ComprasVista compras={compras} reposicion={reposicion} proveedores={proveedores} productos={productos} />
 }
 
 async function Movimientos() {
