@@ -16,7 +16,7 @@ import { DIAS_SEMANA } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 /** Grilla semanal de clases: alta, edición y archivo (solo el dueño). */
-type Profesor = { id: string; nombre: string }
+type Profesor = { id: string; nombre: string; rol: string }
 
 export function HorariosClases({ horarios, profesores }: { horarios: HorarioClase[]; profesores: Profesor[] }) {
   const [editando, setEditando] = useState<HorarioClase | "nuevo" | null>(null)
@@ -172,7 +172,7 @@ function Formulario({ horario, profesores, cerrar }: { horario: HorarioClase | n
         </Field>
       </div>
       {profesores.length > 0 && (
-        <Field label="Profesor a cargo" htmlFor="cl-prof" hint="Lo ve en su cuenta como una de sus clases.">
+        <Field label="Profesor a cargo" htmlFor="cl-prof" hint="Lo ve en su cuenta como una de sus clases. Aparecen quienes tienen un rol que puede editar Clases.">
           <Select
             value={d.profesorId || "ninguno"}
             onValueChange={(v) => {
@@ -192,7 +192,7 @@ function Formulario({ horario, profesores, cerrar }: { horario: HorarioClase | n
               <SelectItem value="ninguno">Sin asignar</SelectItem>
               {profesores.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
-                  {p.nombre}
+                  {p.nombre} <span className="text-muted-foreground">· {p.rol}</span>
                 </SelectItem>
               ))}
             </SelectContent>

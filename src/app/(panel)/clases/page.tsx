@@ -20,9 +20,9 @@ export default async function ClasesPage({ searchParams }: { searchParams: Promi
   const params = await searchParams
   const pedido = params.dia
   const dia = pedido && dias.includes(pedido) ? pedido : hoy
-  const [delDia, horarios] = await Promise.all([getClasesDelDia(dia), usuario.rol === "profesor" ? getHorariosClases() : []])
+  const [delDia, horarios] = await Promise.all([getClasesDelDia(dia), usuario.rol !== "dueno" ? getHorariosClases() : []])
   const esDueno = puede(usuario, "configuracion.ver")
-  // El profesor con clases asignadas arranca viendo solo las suyas; "Todas" muestra la grilla completa.
+  // Quien tiene clases a cargo (salvo el dueño) arranca viendo solo las suyas; "Todas" muestra la grilla completa.
   const tieneAsignadas = horarios.some((h) => h.activo && h.profesorId === usuario.id)
   const soloMias = tieneAsignadas && params.todas !== "1"
   const clases = soloMias ? delDia.filter((c) => c.profesorId === usuario.id) : delDia

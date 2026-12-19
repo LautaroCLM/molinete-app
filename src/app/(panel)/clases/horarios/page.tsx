@@ -12,10 +12,11 @@ export default async function HorariosPage() {
   const { usuario } = await getSesion()
   if (!puede(usuario, "configuracion.ver")) redirect("/clases")
   const [horarios, usuarios] = await Promise.all([getHorariosClases(), getUsuarios()])
-  // Profesores activos, más los inactivos que todavía tengan clases asignadas (para no perder el dato al editar).
+  // Pueden estar a cargo quienes pueden editar Clases (el dueño incluido): los activos, más los inactivos que
+  // todavía tengan clases asignadas (para no perder el dato al editar).
   const profesores = usuarios
-    .filter((u) => u.rol === "profesor" && (u.activo || horarios.some((h) => h.profesorId === u.id)))
-    .map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
+    .filter((u) => puede(u, "clases.editar") && (u.activo || horarios.some((h) => h.profesorId === u.id)))
+    .map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim(), rol: u.rolNombre }))
   return (
     <>
       <Link href="/clases" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">

@@ -1544,7 +1544,9 @@ async function main() {
       if (hor.data) horarios.push(hor.data as string)
       const conNombre = (await admin.from("clases_horarios").select("instructor, profesor_id").eq("id", hor.data as string).single()).data
       chequeo("sin instructor escrito, la clase toma el nombre del profesor", conNombre?.instructor === "Profe Prueba" && conNombre.profesor_id === profId)
-      chequeo("no se asigna como profesor a alguien de recepción", !!(await dueno.rpc("guardar_horario_clase", { p_horario: { actividad: "X", dia_semana: 1, hora: "10:00", cupo: 5, profesor_id: sofiaId } })).error)
+      const deRecepcion = await dueno.rpc("guardar_horario_clase", { p_horario: { actividad: "Clase de recepción E2E", dia_semana: 1, hora: "10:00", cupo: 5, profesor_id: sofiaId } })
+      if (deRecepcion.data) horarios.push(deRecepcion.data as string)
+      chequeo("recepción también puede estar a cargo (su rol edita Clases)", !deRecepcion.error, deRecepcion.error?.message)
       const res = (await admin.from("clases_reservas").insert({ gym_id: gymDemo.id, horario_id: hor.data as string, fecha: enDias(-1), socio_id: juan.id, origen: "personal" }).select("id").single()).data!
       const marca = await prof.rpc("marcar_asistencia_clase", { p_reservas: [res.id], p_estado: "presente" })
       chequeo("marca quién vino a la clase", !marca.error, marca.error?.message)
@@ -1557,7 +1559,7 @@ async function main() {
       const pasa = await dueno.rpc("cambiar_rol_usuario", { p_usuario: profId, p_rol: "recepcionista" })
       const ahora = (await admin.from("perfiles").select("rol").eq("id", profId).single()).data
       const clase = (await admin.from("clases_horarios").select("profesor_id").eq("id", hor.data as string).single()).data
-      chequeo("el dueño lo pasa a recepción y su clase queda sin profesor", !pasa.error && ahora?.rol === "recepcionista" && clase?.profesor_id === null, pasa.error?.message)
+      chequeo("el dueño lo pasa a recepción y sigue a cargo de su clase", !pasa.error && ahora?.rol === "recepcionista" && clase?.profesor_id === profId, pasa.error?.message)
       chequeo("nadie cambia el rol escribiendo la tabla", ((await dueno.from("perfiles").update({ rol: "dueno" } as never).eq("id", profId).select("id")).data ?? []).length === 0 && (await admin.from("perfiles").select("rol").eq("id", profId).single()).data?.rol === "recepcionista")
     } finally {
       if (horarios.length) {
@@ -1753,6 +1755,7 @@ async function main() {
     const permisos = { socios: "editar", caja: "ver", clases: "ver" }
     const roles: string[] = []
     const usuarios: string[] = []
+    const horariosRol: string[] = []
     try {
       chequeo("recepción no crea roles", sinPermiso(await sofia.rpc("guardar_rol", { p_id: null as never, p_nombre: "Atajo", p_permisos: permisos })))
       const creado = await dueno.rpc("guardar_rol", { p_id: null as never, p_nombre: nombre, p_permisos: permisos })
@@ -1783,6 +1786,19 @@ async function main() {
       const vuelve = await dueno.rpc("cambiar_rol_usuario", { p_usuario: uid, p_rol: fabrica.id })
       chequeo("se lo pasa a Recepción por id", !vuelve.error && (await admin.from("perfiles").select("rol").eq("id", uid).single()).data?.rol === "recepcionista", vuelve.error?.message)
 
+      // Profesor a cargo: cualquiera cuyo rol edite Clases
+      await dueno.rpc("cambiar_rol_usuario", { p_usuario: uid, p_rol: rolId })
+      const clase = { actividad: "Clase del encargado E2E", dia_semana: 2, hora: "09:00", cupo: 5, profesor_id: uid }
+      chequeo("con Clases en ver no queda a cargo de una clase", codigoDe(await dueno.rpc("guardar_horario_clase", { p_horario: clase }), "CLASE_INVALIDA"))
+      await dueno.rpc("guardar_rol", { p_id: rolId, p_nombre: nombre, p_permisos: { ...permisos, clases: "editar" } })
+      const aCargo = await dueno.rpc("guardar_horario_clase", { p_horario: clase })
+      if (aCargo.data) horariosRol.push(aCargo.data as string)
+      chequeo("con Clases en editar, un rol propio queda a cargo", !aCargo.error, aCargo.error?.message)
+      await dueno.rpc("guardar_rol", { p_id: rolId, p_nombre: nombre, p_permisos: permisos })
+      const despues = (await admin.from("clases_horarios").select("profesor_id").eq("id", aCargo.data as string).single()).data
+      chequeo("si el rol deja de editar Clases, la clase queda sin profesor", despues?.profesor_id === null)
+      await dueno.rpc("cambiar_rol_usuario", { p_usuario: uid, p_rol: fabrica.id })
+
       // Invitar con el rol propio
       const emailInv = `invitado.rol.${Date.now()}@ejemplo.com`
       const cod = await dueno.rpc("crear_invitacion", { p_email: emailInv, p_rol: rolId })
@@ -1806,6 +1822,7 @@ async function main() {
       if (!borra.error) roles.splice(roles.indexOf(rolId), 1)
       chequeo("y sus invitaciones pendientes dejan de servir", ((await admin.from("invitaciones").select("id").eq("email", emailPend).is("usada_en", null)).data ?? []).length === 0)
     } finally {
+      if (horariosRol.length) await admin.from("clases_horarios").delete().in("id", horariosRol)
       for (const u of usuarios) {
         await admin.from("auditoria").delete().eq("usuario_id", u)
         await admin.from("invitaciones").delete().eq("usuario_id", u)
