@@ -34,6 +34,10 @@ export const AYUDA: SeccionAyuda[] = [
     resumen: "El resumen del día: quién vino, las clases de hoy, qué cuotas vencen, cumpleaños, socios en riesgo y las tareas del equipo.",
     temas: [
       {
+        pregunta: "¿Qué es \"Ahora en el gimnasio\"?",
+        respuesta: "Quiénes registraron la llegada en la última hora y media: los que probablemente están entrenando (no se registra la salida, así que es una estimación). Arriba de todo aparecen los que tienen la cuota vencida, para que les cobres antes de que se vayan.",
+      },
+      {
         pregunta: "¿Contra qué se comparan los números de arriba?",
         respuesta: "Contra el mes pasado hasta el mismo día y hora: por ejemplo, el 18 a las 20 h se compara con el 1 al 18 del mes anterior hasta las 20 h. Así ves si el mes viene mejor o peor sin esperar a que termine. Verde es que sube; rojo, que baja. En Cuotas vencidas ves cuántas vencieron este mes y todavía no se renovaron.",
       },
