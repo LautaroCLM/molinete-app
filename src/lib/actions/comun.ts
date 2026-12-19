@@ -45,6 +45,7 @@ export const ERRORES: Record<string, string> = {
   YA_ANULADO: "Ese movimiento ya estaba anulado.",
   PROVEEDOR_REPETIDO: "Ya hay un proveedor con ese nombre.",
   MOTIVO_REQUERIDO: "Escribí el motivo.",
+  META_INVALIDA: "Revisá la meta: tiene que ser mayor a cero.",
   RUTINA_INEXISTENTE: "La rutina no existe o está archivada.",
   ANULAR_ANTES_EL_ULTIMO_COBRO: "Ese socio tiene un cobro posterior. Anulá primero el último cobro y después este.",
   YA_TIENE_GIMNASIO: "Tu usuario ya pertenece a un gimnasio.",

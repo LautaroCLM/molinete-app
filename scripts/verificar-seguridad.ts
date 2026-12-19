@@ -1909,6 +1909,26 @@ async function main() {
     }
   }
 
+  console.log("\nMeta del mes")
+  {
+    const previa = (await admin.from("metas_gimnasio").select("ingresos, altas").eq("gym_id", gymDemo.id).maybeSingle()).data
+    try {
+      const sinPermiso = await sofia.rpc("guardar_meta", { p_ingresos: 1000, p_altas: 1 })
+      chequeo("recepción no cambia la meta", !!sinPermiso.error && sinPermiso.error.message.includes("SIN_PERMISO"))
+      const guarda = await dueno.rpc("guardar_meta", { p_ingresos: 2500000, p_altas: 15 })
+      const leida = (await dueno.from("metas_gimnasio").select("ingresos, altas").single()).data
+      chequeo("el dueño la guarda y la lee", !guarda.error && Number(leida?.ingresos) === 2500000 && leida?.altas === 15, guarda.error?.message)
+      chequeo("recepción no la ve (son montos)", ((await sofia.from("metas_gimnasio").select("gym_id")).data ?? []).length === 0)
+      chequeo("otro gimnasio tampoco", ((await otro.from("metas_gimnasio").select("gym_id").eq("gym_id", gymDemo.id)).data ?? []).length === 0)
+      const invalida = await dueno.rpc("guardar_meta", { p_ingresos: 0, p_altas: null as never })
+      chequeo("no acepta una meta en cero", !!invalida.error && invalida.error.message.includes("META_INVALIDA"))
+    } finally {
+      if (previa) await admin.from("metas_gimnasio").update(previa).eq("gym_id", gymDemo.id)
+      else await admin.from("metas_gimnasio").delete().eq("gym_id", gymDemo.id)
+      await admin.from("auditoria").delete().eq("gym_id", gymDemo.id).eq("accion", "Cambió la meta del mes").like("detalle", "Ingresos $ 2500000%")
+    }
+  }
+
   console.log("\nMonitoreo de errores")
   const errAnon = await anon.rpc("registrar_error", { p_origen: "navegador", p_mensaje: "Error de prueba E2E", p_ruta: "/prueba" })
   chequeo("cualquiera puede reportar un error (socios sin sesión incluidos)", !errAnon.error, errAnon.error?.message)

@@ -254,6 +254,16 @@ export const ajusteStockSchema = z.object({
   nota: z.string().trim().min(3, "Contá el motivo."),
 })
 
+/** Vacío = sin meta. */
+const metaOpcional = (max: number, msg: string) =>
+  z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), z.coerce.number({ error: msg }).int("Usá números enteros.").positive(msg).max(max, "Es demasiado.").nullable())
+
+export const metaSchema = z
+  .object({
+    ingresos: metaOpcional(999_999_999_999, "Poné un monto mayor a cero o dejalo vacío."),
+    altas: metaOpcional(100_000, "Poné una cantidad mayor a cero o dejala vacía."),
+  })
+
 export const proveedorSchema = z.object({
   id: z.string().uuid().nullable(),
   nombre: z.string().trim().min(2, "Ingresá el nombre.").max(80, "Hasta 80 letras."),

@@ -659,6 +659,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"metas_gimnasio": {
+                  Row: {
+                    "altas": number | null,"gym_id": string,"ingresos": number | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "altas"?: number | null,"gym_id": string,"ingresos"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "altas"?: number | null,"gym_id"?: string,"ingresos"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "metas_gimnasio_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: true
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "metas_gimnasio_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"movimientos": {
                   Row: {
                     "anulado_at": string | null,"anulado_por": string | null,"caja_id": string | null,"categoria": string,"cliente_id": string | null,"descripcion": string,"fecha": string,"gym_id": string,"id": string,"medio": string,"monto": number,"motivo_anulacion": string | null,"sede_id": string | null,"tipo": string,"usuario_id": string
@@ -1725,6 +1751,9 @@ isOneToOne: false
                            },
 "guardar_link_pago_online":
 { Args: { "p_id": string,"p_link": string,"p_preference": string }; Returns: undefined
+                           },
+"guardar_meta":
+{ Args: { "p_altas": number,"p_ingresos": number }; Returns: undefined
                            },
 "guardar_proveedor":
 { Args: { "p_datos": Json,"p_id": string }; Returns: string

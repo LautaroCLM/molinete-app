@@ -34,6 +34,11 @@ export const AYUDA: SeccionAyuda[] = [
     resumen: "El resumen del día: quién vino, las clases de hoy, qué cuotas vencen, cumpleaños, socios en riesgo y las tareas del equipo.",
     temas: [
       {
+        pregunta: "¿Cómo pongo una meta del mes?",
+        respuesta: "En Inicio, \"Poner meta\" (o \"Cambiar\" si ya tenés una): cuánto querés facturar y cuántos socios nuevos sumar. Vale para todos los meses hasta que la cambies. La barra muestra cuánto llevás y la rayita, dónde tendrías que estar hoy para llegar; abajo te dice cuánto falta por día. La ven quienes pueden ver Reportes.",
+        soloDueno: true,
+      },
+      {
         pregunta: "¿Qué es \"Ahora en el gimnasio\"?",
         respuesta: "Quiénes registraron la llegada en la última hora y media: los que probablemente están entrenando (no se registra la salida, así que es una estimación). Arriba de todo aparecen los que tienen la cuota vencida, para que les cobres antes de que se vayan.",
       },

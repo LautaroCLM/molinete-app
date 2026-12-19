@@ -10,13 +10,14 @@ import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
 import { GraficoAsistenciasHora, GraficoIngresosMes } from "@/features/dashboard/graficos"
-import { getAsistencias, getCajaAbierta, getClasesDelDia, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
+import { getAsistencias, getCajaAbierta, getClasesDelDia, getMeta, getCumpleanos, getDashboard, getPrimerosPasos, getSesion, getSociosEnRiesgo, getTareas, getUltimosAvisos, getUsuarios } from "@/lib/data"
 import { TareasPanel } from "@/features/tareas/tareas-panel"
 import { CumpleanosPanel } from "@/features/socios/cumpleanos-panel"
 import { PrimerosPasos } from "@/features/dashboard/primeros-pasos"
 import { ClasesHoy } from "@/features/dashboard/clases-hoy"
 import { AhoraEnGimnasio, MINUTOS_ADENTRO } from "@/features/dashboard/ahora-gimnasio"
-import { format, subMinutes } from "date-fns"
+import { MetaMes } from "@/features/dashboard/meta-mes"
+import { format, getDaysInMonth, subMinutes } from "date-fns"
 import { pantallaInicial, puede } from "@/lib/permissions"
 import { fechaLarga, hora, num, pesos, fechaHora } from "@/lib/format"
 import { MEDIOS_PAGO } from "@/lib/labels"
@@ -49,7 +50,7 @@ export default async function DashboardPage() {
   const esDueno = puede(usuario, "configuracion.ver")
   const hoy = format(new Date(), "yyyy-MM-dd")
   const verLlegadas = puede(usuario, "asistencias.ver")
-  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos, clasesHoy, adentro] = await Promise.all([
+  const [d, llegadas, miCaja, ultimos, riesgo, tareas, usuarios, cumples, pasos, clasesHoy, adentro, meta] = await Promise.all([
     getDashboard(),
     getAsistencias({ limite: 8 }),
     getCajaAbierta(usuario.id),
@@ -61,7 +62,9 @@ export default async function DashboardPage() {
     esDueno ? getPrimerosPasos() : null,
     puede(usuario, "clases.ver") ? getClasesDelDia(hoy) : [],
     verLlegadas ? getAsistencias({ desde: subMinutes(new Date(), MINUTOS_ADENTRO), limite: 300 }) : [],
+    puede(usuario, "reportes.ver") ? getMeta() : null,
   ])
+  const ahora = new Date()
   const equipo = usuarios.filter((u) => u.activo).map((u) => ({ id: u.id, nombre: `${u.nombre} ${u.apellido}`.trim() }))
   // Cada aviso, solo para quien puede hacer algo con él.
   const enRiesgo = puede(usuario, "socios.ver") ? riesgo.pendientes.length : 0
@@ -209,6 +212,20 @@ export default async function DashboardPage() {
           detalle={cmp.vencieronSinRenovar > 0 ? `${cmp.vencieronSinRenovar} vencieron en ${mesNombre} sin renovar` : `Ninguna venció en ${mesNombre} sin renovar`}
         />
       </Tablero>
+
+      {verTotales && (
+        <div className="mb-6">
+          <MetaMes
+            meta={meta}
+            ingresos={d.ingresos.mes}
+            altas={cmp.altas.actual}
+            dia={ahora.getDate()}
+            diasMes={getDaysInMonth(ahora)}
+            mes={mesNombre}
+            puedeEditar={esDueno}
+          />
+        </div>
+      )}
 
       {(verLlegadas || clasesHoy.length > 0) && (
         <div className={`mb-6 grid gap-6 ${verLlegadas && clasesHoy.length > 0 ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}>

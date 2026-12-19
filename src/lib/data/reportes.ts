@@ -100,6 +100,14 @@ export async function getDashboard() {
   }
 }
 
+/** Meta del mes del gimnasio (null si no hay o si no ve Reportes). */
+export async function getMeta(): Promise<{ ingresos: number | null; altas: number | null } | null> {
+  const sb = await db()
+  const { data } = await sb.from("metas_gimnasio").select("ingresos, altas").maybeSingle()
+  if (!data || (data.ingresos === null && data.altas === null)) return null
+  return { ingresos: data.ingresos === null ? null : Number(data.ingresos), altas: data.altas }
+}
+
 // ---------- Reportes ----------
 export async function getReportes(dias = 30) {
   const sb = await db()
