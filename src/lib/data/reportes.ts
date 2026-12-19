@@ -19,9 +19,12 @@ export async function getDashboard() {
   const hoy = startOfDay(ahora)
   const inicioMes = startOfMonth(ahora)
   const hace28 = subDays(hoy, 28)
+  // El mes pasado hasta este mismo momento (date-fns ajusta el 31 al último día de un mes más corto).
+  const mismoMomentoAnt = subMonths(ahora, 1)
+  const inicioMesAnt = startOfMonth(mismoMomentoAnt)
 
   const vacio: Totales = { ingresos: 0, egresos: 0, porMedio: medioCero(), porCategoria: {} }
-  const [dia, mes, total, socios, asistHoy, asistAyer, porDiaR, ultimas4, productos, cajasAbiertas] = await Promise.all([
+  const [dia, mes, total, socios, asistHoy, asistAyer, porDiaR, ultimas4, productos, cajasAbiertas, mesAnt, asistMes, asistMesAnt] = await Promise.all([
     esDueno ? getTotales(hoy) : vacio,
     esDueno ? getTotales(inicioMes) : vacio,
     esDueno ? getTotales(new Date(0)) : vacio,
@@ -37,6 +40,9 @@ export async function getDashboard() {
     ),
     getProductos(),
     esDueno ? getCajasAbiertas() : Promise.resolve([] as ResumenCaja[]),
+    esDueno ? getTotales(inicioMesAnt, mismoMomentoAnt) : vacio,
+    contarAsistencias(inicioMes),
+    contarAsistencias(inicioMesAnt, mismoMomentoAnt),
   ])
 
   const porDiaMap = new Map((porDiaR ?? []).map((r) => [r.dia, Number(r.ingresos)]))
@@ -61,6 +67,8 @@ export async function getDashboard() {
     .filter((s) => s.estado.estado === "por_vencer" && s.estado.dias !== null)
     .sort((a, b) => (a.estado.dias ?? 0) - (b.estado.dias ?? 0))
   const vencidos = socios.filter((s) => s.estado.estado === "vencido" || s.estado.estado === "en_gracia")
+  const fmt = (d: Date) => format(d, "yyyy-MM-dd")
+  const desdeMes = fmt(inicioMes)
 
   return {
     ingresos: { dia: dia.ingresos, mes: mes.ingresos, total: total.ingresos, mesEgresos: mes.egresos, diaPorMedio: dia.porMedio },
@@ -77,6 +85,18 @@ export async function getDashboard() {
     cajasViejas: cajasAbiertas.filter((c) => parseISO(c.caja.apertura) < hoy),
     efectivoEnCaja: cajasAbiertas.reduce((t, c) => t + c.efectivoEsperado, 0),
     cantidadCajasAbiertas: cajasAbiertas.length,
+    /** Este mes contra el mes pasado hasta el mismo día y hora. */
+    comparacion: {
+      mesAnterior: new Intl.DateTimeFormat("es-AR", { month: "long" }).format(mismoMomentoAnt),
+      ingresos: { actual: mes.ingresos, anterior: mesAnt.ingresos },
+      asistencias: { actual: asistMes, anterior: asistMesAnt },
+      altas: {
+        actual: socios.filter((s) => s.fechaAlta >= desdeMes).length,
+        anterior: socios.filter((s) => s.fechaAlta >= fmt(inicioMesAnt) && s.fechaAlta <= fmt(mismoMomentoAnt)).length,
+      },
+      /** Cuotas que vencieron este mes y todavía no se renovaron. */
+      vencieronSinRenovar: vencidos.filter((s) => s.vencimiento && s.vencimiento >= desdeMes).length,
+    },
   }
 }
 

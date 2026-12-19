@@ -34,6 +34,10 @@ export const AYUDA: SeccionAyuda[] = [
     resumen: "El resumen del día: quién vino, las clases de hoy, qué cuotas vencen, cumpleaños, socios en riesgo y las tareas del equipo.",
     temas: [
       {
+        pregunta: "¿Contra qué se comparan los números de arriba?",
+        respuesta: "Contra el mes pasado hasta el mismo día y hora: por ejemplo, el 18 a las 20 h se compara con el 1 al 18 del mes anterior hasta las 20 h. Así ves si el mes viene mejor o peor sin esperar a que termine. Verde es que sube; rojo, que baja. En Cuotas vencidas ves cuántas vencieron este mes y todavía no se renovaron.",
+      },
+      {
         pregunta: "¿Qué muestra \"Clases de hoy\"?",
         respuesta: "La clase en curso o la próxima (cuánto falta, lugares ocupados y lista de espera) y el resto de las clases del día. En las que ya terminaron ves cuántos vinieron de los anotados. Tocá una para ir directo a esa clase. Aparece si tenés clases ese día y tu rol puede ver Clases.",
       },

@@ -61,3 +61,21 @@ export function Indicador({
     </div>
   )
 }
+
+/**
+ * Variación porcentual contra un período anterior ("▲ 12 %"), en verde si mejora y en rojo si empeora.
+ * Sin dato anterior no hay con qué comparar: no muestra nada.
+ */
+export function Variacion({ actual, anterior, sufijo }: { actual: number; anterior: number; sufijo?: string }) {
+  if (anterior <= 0) return null
+  const pct = Math.round(((actual - anterior) / anterior) * 100)
+  const sube = pct > 0
+  return (
+    <span>
+      <span className={cn("font-semibold", pct === 0 ? "" : sube ? "text-ok" : "text-bad")}>
+        {pct === 0 ? "=" : sube ? "▲" : "▼"} {pct === 0 ? "igual" : `${Math.abs(pct)} %`}
+      </span>
+      {sufijo && ` ${sufijo}`}
+    </span>
+  )
+}

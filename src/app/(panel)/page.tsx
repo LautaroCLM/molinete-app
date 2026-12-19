@@ -5,7 +5,7 @@ import Link from "next/link"
 import { PackageOpen, Wallet, DoorOpen, ChevronRight, HeartHandshake, UserCheck, LockKeyhole } from "lucide-react"
 import { redirect } from "next/navigation"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
-import { Tablero, Indicador } from "@/components/shared/tablero"
+import { Tablero, Indicador, Variacion } from "@/components/shared/tablero"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { BotonAccion } from "@/components/shared/boton-accion"
 import { Button } from "@/components/ui/button"
@@ -68,6 +68,8 @@ export default async function DashboardPage() {
   const verTotales = puede(usuario, "reportes.ver")
   const dif = d.asistenciasHoy - d.asistenciasAyer
   const mesNombre = new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date())
+  const cmp = d.comparacion
+  const vsMesAnt = `vs. ${cmp.mesAnterior} a esta altura`
 
   return (
     <>
@@ -150,12 +152,16 @@ export default async function DashboardPage() {
         {verTotales ? (
           <>
             <Indicador destacado className="sm:row-span-1" etiqueta="Ingresos de hoy" valor={pesos(d.ingresos.dia)} detalle={resumenMedios(d.ingresos.diaPorMedio)} />
-            <Indicador etiqueta={`Ingresos de ${mesNombre}`} valor={pesos(d.ingresos.mes)} detalle={`Egresos: ${pesos(d.ingresos.mesEgresos)}`} />
+            <Indicador
+              etiqueta={`Ingresos de ${mesNombre}`}
+              valor={pesos(d.ingresos.mes)}
+              detalle={cmp.ingresos.anterior > 0 ? <Variacion actual={cmp.ingresos.actual} anterior={cmp.ingresos.anterior} sufijo={vsMesAnt} /> : `Sin ingresos en ${cmp.mesAnterior} para comparar`}
+            />
             <Indicador
               etiqueta={`Ganancia de ${mesNombre}`}
               valor={pesos(d.ingresos.mes - d.ingresos.mesEgresos)}
               tono={d.ingresos.mes - d.ingresos.mesEgresos >= 0 ? "ok" : "bad"}
-              detalle="Ingresos menos egresos"
+              detalle={`Ingresos menos egresos (${pesos(d.ingresos.mesEgresos)})`}
             />
             <Indicador
               etiqueta="En caja ahora"
@@ -175,11 +181,30 @@ export default async function DashboardPage() {
         <Indicador
           etiqueta="Asistencias hoy"
           valor={num(d.asistenciasHoy)}
-          detalle={dif === 0 ? "Igual que ayer a esta hora" : `${dif > 0 ? "+" : ""}${dif} vs. ayer a esta hora`}
+          detalle={
+            <>
+              {dif === 0 ? "Igual que ayer" : `${dif > 0 ? "+" : ""}${dif} vs. ayer`}
+              {cmp.asistencias.anterior > 0 && (
+                <>
+                  {" · "}
+                  <Variacion actual={cmp.asistencias.actual} anterior={cmp.asistencias.anterior} sufijo="en el mes" />
+                </>
+              )}
+            </>
+          }
         />
-        <Indicador etiqueta="Socios activos" valor={num(d.sociosActivos)} />
+        <Indicador
+          etiqueta="Socios activos"
+          valor={num(d.sociosActivos)}
+          detalle={`${cmp.altas.actual === 0 ? "Sin altas" : `+${cmp.altas.actual} ${cmp.altas.actual === 1 ? "alta" : "altas"}`} en ${mesNombre} · ${cmp.altas.anterior} en ${cmp.mesAnterior} a esta altura`}
+        />
         <Indicador etiqueta="Vencen en 7 días" valor={num(d.porVencer.length)} tono="warn" />
-        <Indicador etiqueta="Cuotas vencidas" valor={num(d.vencidos.length)} tono="bad" />
+        <Indicador
+          etiqueta="Cuotas vencidas"
+          valor={num(d.vencidos.length)}
+          tono="bad"
+          detalle={cmp.vencieronSinRenovar > 0 ? `${cmp.vencieronSinRenovar} vencieron en ${mesNombre} sin renovar` : `Ninguna venció en ${mesNombre} sin renovar`}
+        />
       </Tablero>
 
       {clasesHoy.length > 0 && (
