@@ -176,6 +176,7 @@ async function Resumen({ periodo }: { periodo: Periodo }) {
 
 function CategoriasTabla({ t }: { t: Totales }) {
   const filas = (Object.entries(t.porCategoria) as [CategoriaMovimiento, number][]).sort((a, b) => b[1] - a[1])
+  if (filas.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Sin movimientos en este período.</p>
   return (
     <Table>
       <TableBody>

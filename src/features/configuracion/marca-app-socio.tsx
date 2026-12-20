@@ -61,7 +61,7 @@ export function MarcaAppSocio({ gym }: { gym: Gym }) {
               value={valido ? color : "#15803d"}
               onChange={(e) => setColor(e.target.value)}
               aria-label="Elegir otro color"
-              className="h-10 w-14 cursor-pointer rounded-md border bg-transparent p-0.5"
+              className="size-10 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 ring-1 ring-foreground/20 outline-offset-2 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
             />
             {color && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setColor("")}>

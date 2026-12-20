@@ -412,6 +412,18 @@
   }
   html {
     @apply font-sans;
+    /* Controles nativos (barras de scroll, selector de fecha y color) del mismo modo que la app. */
+    color-scheme: light;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 40%, transparent) transparent;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  * {
+    scrollbar-width: thin;
+  }
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 30%, transparent);
   }
 }
 

@@ -55,7 +55,7 @@ export function Header() {
           <Menu />
         </Button>
 
-        <div className="hidden min-w-0 items-center gap-2.5 md:flex">
+        <div className="hidden max-w-52 min-w-0 shrink-0 items-center gap-2.5 md:flex">
           <GymAvatar nombre={gym.nombre} logoUrl={gym.logoUrl} className="size-7 rounded-md text-[0.65rem]" />
           <div className="flex min-w-0 flex-col leading-tight">
             <span className="truncate text-[0.95rem] font-semibold">{gym.nombre}</span>
@@ -66,7 +66,7 @@ export function Header() {
 
         <button
           onClick={abrirBusqueda}
-          className="ml-auto hidden h-10 w-full max-w-md items-center sm:flex gap-2.5 rounded-lg border bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:border-ring/50 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:ml-6"
+          className="ml-auto hidden h-10 w-full max-w-md min-w-0 items-center sm:flex gap-2.5 rounded-lg border bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:border-ring/50 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:ml-6"
         >
           <Search className="size-4 shrink-0" />
           <span className="flex-1 truncate">Buscar socio por nombre o DNI</span>

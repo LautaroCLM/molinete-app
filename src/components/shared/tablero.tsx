@@ -10,6 +10,8 @@ export function Tablero({ children, className }: { children: React.ReactNode; cl
       className={cn(
         "surface stagger grid grid-cols-2 overflow-hidden rounded-xl border bg-card",
         "[&>*]:border-b [&>*]:border-r [&>*]:-mb-px [&>*]:-mr-px",
+        // En dos columnas, un último indicador impar ocupa la fila entera (sin celda vacía).
+        "max-sm:[&>*:last-child:nth-child(odd)]:col-span-2",
         className,
       )}
     >
