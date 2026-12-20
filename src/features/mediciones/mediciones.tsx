@@ -57,7 +57,8 @@ export function Mediciones({
     <div className="flex flex-col gap-4">
       {mediciones.length === 0 ? (
         <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
-          <Ruler className="size-5" aria-hidden />
+          {/* En la app del socio el ícono ya está en el título de la sección. */}
+          {!paraSocio && <Ruler className="size-5" aria-hidden />}
           {paraSocio ? "Todavía no hay mediciones. Cargá tu peso y tu altura y seguí tu evolución." : "Todavía no tiene mediciones. Cargá peso, % de grasa o perímetros para seguir su evolución."}
         </div>
       ) : (

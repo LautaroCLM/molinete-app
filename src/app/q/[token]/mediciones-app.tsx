@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { Ruler } from "lucide-react"
 import { Mediciones } from "@/features/mediciones/mediciones"
 import type { ResultadoMediciones, ResultadoSimple } from "@/lib/actions/qr"
 import type { Medicion } from "@/lib/domain/mediciones"
@@ -36,8 +37,14 @@ export function MedicionesApp({ acciones }: { acciones: AccionesMediciones }) {
   if (lista === "error") return null
   return (
     <section className="surface rounded-2xl border bg-card p-5" aria-busy={lista === null}>
-      <h2 className="font-semibold">Tus mediciones</h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">Tu peso y tu altura: los que cargues vos y los que te tome el gimnasio.</p>
+      {/* Mismo encabezado con ícono que el resto de las secciones del perfil. */}
+      <h2 className="flex items-center gap-2.5 font-semibold">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary" aria-hidden>
+          <Ruler className="size-4" />
+        </span>
+        Tus mediciones
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">Tu peso y tu altura: los que cargues vos y los que te tome el gimnasio.</p>
       <div className="mt-4">
         {lista === null ? (
           <div className="carga-brillo h-24 rounded-xl" />

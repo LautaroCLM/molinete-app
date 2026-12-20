@@ -99,7 +99,10 @@ export function ClasesSocio({
           {estado.mensaje}
         </p>}
       {estado.tipo === "listo" && clases.length === 0 && (
-        <p className="rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm text-muted-foreground">El gimnasio no tiene clases con reserva esta semana.</p>
+        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+          <CalendarX2 className="size-7" aria-hidden />
+          <p>El gimnasio no tiene clases con reserva esta semana.</p>
+        </div>
       )}
 
       {mias.length > 0 && (
