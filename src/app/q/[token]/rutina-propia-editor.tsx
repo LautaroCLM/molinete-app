@@ -146,7 +146,7 @@ export function RutinaPropiaEditor({
       )}
 
       {!vacia && dias.map((dia, di) => (
-        <section key={dia.key} className="rounded-2xl border bg-card p-4">
+        <section key={dia.key} className="surface rounded-2xl border bg-card p-4">
           {dias.length > 1 && <div className="flex items-center gap-2">
             <Input aria-label={`Nombre del día ${di + 1}`} value={dia.nombre} onChange={(e) => cambiarDia(di, { nombre: e.target.value })} placeholder="Ej.: Día A · Pecho" maxLength={60} className="h-11 font-semibold" />
             <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Quitar el día" disabled={dias.length === 1} onClick={() => setDias((ds) => ds.filter((_, i) => i !== di))}>

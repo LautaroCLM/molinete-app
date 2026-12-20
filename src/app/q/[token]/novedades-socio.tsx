@@ -46,7 +46,7 @@ export function NovedadesSocio({ socioId, onCargar }: { socioId: string; onCarga
   const [ultimo, ...anteriores] = mensajes
 
   return (
-    <section aria-labelledby="novedades" className="enter-fade rounded-2xl border bg-card p-5">
+    <section aria-labelledby="novedades" className="enter-fade surface rounded-2xl border bg-card p-5">
       <h2 id="novedades" className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-primary uppercase">
         <Megaphone className="size-4" aria-hidden /> Novedades
       </h2>

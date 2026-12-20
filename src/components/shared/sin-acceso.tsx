@@ -5,7 +5,7 @@ import { EmptyState } from "./page-header"
 
 export function SinAcceso({ seccion }: { seccion: string }) {
   return (
-    <div className="rounded-xl border bg-card">
+    <div className="surface rounded-xl border bg-card">
       <EmptyState
         icono={<Lock />}
         titulo={`${seccion} es solo para el dueño`}

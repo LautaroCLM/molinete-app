@@ -35,7 +35,7 @@ export function MedicionesApp({ acciones }: { acciones: AccionesMediciones }) {
 
   if (lista === "error") return null
   return (
-    <section className="rounded-2xl border bg-card p-5" aria-busy={lista === null}>
+    <section className="surface rounded-2xl border bg-card p-5" aria-busy={lista === null}>
       <h2 className="font-semibold">Tus mediciones</h2>
       <p className="mt-0.5 text-sm text-muted-foreground">Tu peso y tu altura: los que cargues vos y los que te tome el gimnasio.</p>
       <div className="mt-4">

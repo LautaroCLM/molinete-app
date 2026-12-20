@@ -40,7 +40,7 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
   if (t === "error") return null
   if (t === null)
     return (
-      <section className="rounded-2xl border bg-card p-5" aria-busy="true" aria-label="Cargando tu progreso">
+      <section className="surface rounded-2xl border bg-card p-5" aria-busy="true" aria-label="Cargando tu progreso">
         <div className="carga-brillo h-5 w-32 rounded" />
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="carga-brillo h-16 rounded-xl" />
@@ -77,7 +77,7 @@ export function MiProgreso({ onCargar, rachaActual }: { onCargar: () => Promise<
   const visibles = verTodos ? logrados : logrados.slice(0, 6)
 
   return (
-    <section className="enter rounded-2xl border bg-card p-5">
+    <section className="enter surface rounded-2xl border bg-card p-5">
       <h2 className="flex items-center gap-2.5 font-semibold">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary" aria-hidden>
           <TrendingUp className="size-4" />

@@ -144,7 +144,7 @@ export function ClasesSocio({
               const clave = `${c.horarioId}|${c.fecha}`
               const cargando = pendiente && enCurso === clave
               return (
-                <article key={clave} className={cn("flex items-center gap-3 rounded-2xl border bg-card p-4", c.reservada && "border-primary")}>
+                <article key={clave} className={cn("flex items-center gap-3 surface rounded-2xl border bg-card p-4", c.reservada && "border-primary")}>
                   <span className="num-display w-14 shrink-0 text-2xl tabular-nums">{c.hora}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{c.actividad}</span>

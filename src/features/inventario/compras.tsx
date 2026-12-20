@@ -107,7 +107,7 @@ export function ComprasVista({
         </Panel>
       )}
 
-      <div className="rounded-xl border bg-card">
+      <div className="surface rounded-xl border bg-card">
         <div className="flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

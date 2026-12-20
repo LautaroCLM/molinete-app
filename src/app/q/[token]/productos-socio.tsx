@@ -70,7 +70,7 @@ function ElegirLugar({ productos, onElegir }: { productos: ProductoSocio[]; onEl
             key={u}
             onClick={() => onElegir(u)}
             disabled={cant === 0}
-            className="flex min-h-56 min-w-0 flex-col items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-center transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-[0.97] disabled:opacity-50"
+            className="flex min-h-56 min-w-0 flex-col items-center justify-between gap-3 surface rounded-2xl border bg-card p-4 text-center transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-none hover:bg-muted active:scale-[0.97] disabled:opacity-50"
           >
             {u === "heladera" ? <IconoHeladera className="h-36 max-w-full" /> : <IconoMostrador className="h-36 max-w-full" />}
             <span>

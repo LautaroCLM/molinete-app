@@ -336,7 +336,7 @@ export function SociosTabla({
   const hasta = Math.min(datos.length, (pagina.pageIndex + 1) * pagina.pageSize)
 
   return (
-    <div className="rounded-xl border bg-card">
+    <div className="surface rounded-xl border bg-card">
       <div className="flex flex-col gap-3 border-b p-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Filtrar socios" className="flex gap-1 overflow-x-auto">
           {FILTROS.filter((f) => (f.id !== "nuevos" || conteos.nuevos > 0 || filtro === "nuevos") && (f.id !== "sin_apto" || exigirApto || filtro === "sin_apto")).map((f) => (

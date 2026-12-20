@@ -86,7 +86,7 @@ export function ClasesDelDia({
           const vinieron = c.reservas.filter((r) => r.asistencia === "presente").length
           const sinMarcar = c.reservas.filter((r) => !r.asistencia)
           return (
-            <section key={c.id} id={`clase-${c.id}`} className="flex scroll-mt-20 flex-col rounded-xl border bg-card p-4">
+            <section key={c.id} id={`clase-${c.id}`} className="surface flex scroll-mt-20 flex-col rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground tabular-nums">

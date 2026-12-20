@@ -376,6 +376,24 @@
   --logo-sidebar: var(--tinte-menu);
 }
 
+/* Bisel de las tarjetas (.surface): filo de luz arriba a la izquierda y sombra abajo. */
+:root {
+  --bisel-luz: rgb(255 255 255 / 0.9);
+  --bisel-filo: rgb(255 255 255 / 0.95);
+  --bisel-filo-bajo: rgb(16 20 18 / 0.07);
+  --bisel-sombra-int: rgb(16 20 18 / 0.04);
+  --bisel-sombra-cerca: rgb(16 20 18 / 0.06);
+  --bisel-sombra-lejos: rgb(16 20 18 / 0.2);
+}
+.dark {
+  --bisel-luz: rgb(255 255 255 / 0.05);
+  --bisel-filo: rgb(255 255 255 / 0.2);
+  --bisel-filo-bajo: rgb(255 255 255 / 0.06);
+  --bisel-sombra-int: rgb(0 0 0 / 0.45);
+  --bisel-sombra-cerca: rgb(0 0 0 / 0.5);
+  --bisel-sombra-lejos: rgb(0 0 0 / 0.9);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -405,9 +423,28 @@
   .glow-brand {
     box-shadow: 0 8px 24px -8px var(--brand-glow);
   }
-  /* Superficie de tarjeta con degradado suave */
+  /* Superficie de tarjeta: degradado suave + borde biselado (luz desde arriba a la izquierda). */
   .surface {
+    position: relative;
     background-image: linear-gradient(160deg, var(--card-hi), var(--card) 65%);
+    box-shadow:
+      inset 0 1px 0 var(--bisel-luz),
+      inset 0 -1px 0 var(--bisel-sombra-int),
+      0 1px 2px var(--bisel-sombra-cerca),
+      0 16px 30px -18px var(--bisel-sombra-lejos);
+  }
+  .surface::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--bisel-filo), transparent 38%, transparent 70%, var(--bisel-filo-bajo));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
   }
   /* Números grandes tipo tablero de gimnasio */
   .num-display {

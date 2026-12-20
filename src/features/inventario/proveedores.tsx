@@ -22,7 +22,7 @@ export function ProveedoresVista({ proveedores }: { proveedores: Proveedor[] }) 
   const p = editando && editando !== "nuevo" ? editando : null
 
   return (
-    <div className="rounded-xl border bg-card">
+    <div className="surface rounded-xl border bg-card">
       <div className="flex items-center justify-between gap-3 border-b p-3">
         <p className="pl-1 text-sm text-muted-foreground">A quién le comprás la mercadería. Elegís el proveedor al registrar cada compra.</p>
         <Button onClick={() => setEditando("nuevo")} className="shrink-0">

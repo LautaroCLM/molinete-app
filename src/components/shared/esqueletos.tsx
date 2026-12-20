@@ -46,7 +46,7 @@ export function EsqueletoEncabezado({ titulo, acciones = 1 }: { titulo?: string;
 /** Tira de indicadores (Tablero). */
 export function EsqueletoTablero({ celdas = 4, className }: { celdas?: number; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 overflow-hidden rounded-xl border bg-card sm:grid-cols-4", className)}>
+    <div className={cn("surface grid grid-cols-2 overflow-hidden rounded-xl border bg-card sm:grid-cols-4", className)}>
       {rango(celdas).map((i) => (
         <div key={i} className="-mr-px -mb-px flex flex-col gap-2.5 border-r border-b px-5 py-4">
           <Skeleton className="h-3.5 w-24" />
@@ -82,7 +82,7 @@ export function EsqueletoPanel({
   className?: string
 }) {
   return (
-    <section className={cn("rounded-xl border bg-card", className)}>
+    <section className={cn("surface rounded-xl border bg-card", className)}>
       {titulo && (
         <header className="flex flex-col gap-2 px-5 pt-4 pb-3">
           <Skeleton className="h-4 w-36" />
@@ -109,7 +109,7 @@ export function EsqueletoPanel({
 export function EsqueletoGrafico({ className }: { className?: string }) {
   const alturas = [40, 65, 50, 80, 55, 70, 35, 90, 60, 75, 45, 85]
   return (
-    <section className={cn("rounded-xl border bg-card px-5 pt-4 pb-5", className)}>
+    <section className={cn("surface rounded-xl border bg-card px-5 pt-4 pb-5", className)}>
       <div className="flex flex-col gap-2 pb-4">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-3 w-60 max-w-full" />
@@ -126,7 +126,7 @@ export function EsqueletoGrafico({ className }: { className?: string }) {
 /** Tabla con barra de filtros y buscador arriba. */
 export function EsqueletoTabla({ filas = 8, columnas = 5, filtros = true }: { filas?: number; columnas?: number; filtros?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
+    <section className="surface overflow-hidden rounded-xl border bg-card">
       {filtros && (
         <div className="flex flex-col gap-3 border-b p-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex gap-1.5">
@@ -167,7 +167,7 @@ export function EsqueletoTarjetas({ cantidad = 6, className }: { cantidad?: numb
   return (
     <div className={cn("grid gap-4 md:grid-cols-2 xl:grid-cols-3", className)}>
       {rango(cantidad).map((i) => (
-        <div key={i} className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+        <div key={i} className="surface flex flex-col gap-3 rounded-xl border bg-card p-5">
           <div className="flex items-center justify-between gap-3">
             <Skeleton className="h-5 w-2/5" />
             <Skeleton className="h-5 w-14 rounded-full" />
@@ -189,7 +189,7 @@ export function EsqueletoFormulario({ secciones = 2 }: { secciones?: number }) {
   return (
     <div className="flex flex-col gap-6">
       {rango(secciones).map((s) => (
-        <section key={s} className="flex flex-col gap-5 rounded-xl border bg-card p-5">
+        <section key={s} className="surface flex flex-col gap-5 rounded-xl border bg-card p-5">
           <div className="flex flex-col gap-2">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-3 w-72 max-w-full" />

@@ -144,7 +144,7 @@ function DetalleDialogo({ nombre, datos, historial, onCerrar }: { nombre: string
                     <h3 className="flex items-center gap-2 font-semibold">
                       <Trophy className="size-4 text-warn" /> Récords personales
                     </h3>
-                    <dl className="mt-2 divide-y rounded-2xl border bg-card">
+                    <dl className="mt-2 divide-y surface rounded-2xl border bg-card">
                       <Fila etiqueta="Mayor peso" valor={kg(record.mejorPeso)} detalle={`× ${record.repsMejorPeso ?? "—"} reps · ${fecha(record.fechaMejorPeso)}`} />
                       <Fila etiqueta="Mejor 1RM estimado" valor={kg(record.e1rm)} detalle={`${kg(record.pesoE1rm)} × ${record.repsE1rm ?? "—"} · ${fecha(record.fechaE1rm)}`} />
                       <Fila etiqueta="Sesiones" valor={String(record.sesiones)} detalle={record.records > 0 ? `${record.records} ${record.records === 1 ? "récord batido" : "récords batidos"}` : undefined} />
@@ -169,7 +169,7 @@ function DetalleDialogo({ nombre, datos, historial, onCerrar }: { nombre: string
                 {sesiones.length > 0 && (
                   <section>
                     <h3 className="font-semibold">Historial</h3>
-                    <ul className="mt-2 divide-y rounded-2xl border bg-card">
+                    <ul className="mt-2 divide-y surface rounded-2xl border bg-card">
                       {sesiones.slice(0, 12).map((p, i) => (
                         <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm tabular-nums">
                           <span className="text-muted-foreground">{fecha(p.fecha)}</span>

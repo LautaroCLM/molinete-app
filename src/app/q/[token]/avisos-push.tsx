@@ -112,7 +112,7 @@ export function AvisosPush({
   }[estado]
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4" aria-live="polite">
+    <section className="flex flex-col gap-3 surface rounded-2xl border bg-card p-4" aria-live="polite">
       <div className="flex items-start gap-3">
         <span className={estado === "activado" ? "grid size-10 shrink-0 place-items-center rounded-xl bg-ok/12 text-ok" : "grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"}>
           <Icono className="size-5" aria-hidden />

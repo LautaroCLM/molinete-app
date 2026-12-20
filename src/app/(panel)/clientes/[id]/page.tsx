@@ -193,7 +193,7 @@ export default async function SocioPage({
 
           {!borrado && verRutinas && <MedicionesSocio socioId={socio.id} mediciones={mediciones} />}
 
-          <Tabs defaultValue="linea" className="rounded-xl border bg-card">
+          <Tabs defaultValue="linea" className="surface rounded-xl border bg-card">
             <div className="flex items-center justify-between border-b px-4 pt-3 pb-3">
               <TabsList>
                 <TabsTrigger value="linea">Historia</TabsTrigger>

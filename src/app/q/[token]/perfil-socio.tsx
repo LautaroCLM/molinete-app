@@ -159,7 +159,7 @@ function Tecla({ children, onClick, disabled, etiqueta }: { children: React.Reac
       onClick={onClick}
       disabled={disabled}
       aria-label={etiqueta}
-      className="grid h-16 place-items-center rounded-2xl border bg-card text-2xl font-semibold tabular-nums transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-muted active:scale-95 disabled:opacity-50"
+      className="grid h-16 place-items-center surface rounded-2xl border bg-card text-2xl font-semibold tabular-nums transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-none hover:bg-muted active:scale-95 disabled:opacity-50"
     >
       {children}
     </button>
@@ -278,7 +278,7 @@ export function PerfilVista({
     </button>
   )
   const filaBoton =
-    "flex min-h-16 items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-(--ease-out) hover:border-foreground/20 hover:bg-muted active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+    "flex min-h-16 items-center justify-between gap-3 surface rounded-2xl border bg-card p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-(--ease-out) hover:border-foreground/20 hover:bg-none hover:bg-muted active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
   // Ícono de cada acceso dentro de una baldosa con el color del gimnasio.
   const baldosa = "grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"
 
@@ -289,7 +289,7 @@ export function PerfilVista({
       {pestana === "inicio" && (
         <div key="inicio" className={cn("cascada flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
           {bienvenida && (
-            <p className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm font-medium tracking-wide">
+            <p className="flex items-center gap-3 surface rounded-2xl border bg-card px-4 py-3 text-sm font-medium tracking-wide">
               <Megaphone className="size-5 shrink-0 text-primary" aria-hidden />
               {bienvenida}
             </p>
@@ -388,7 +388,7 @@ export function PerfilVista({
             ) : (
               <ul className="stagger mt-3 flex flex-col gap-3">
                 {perfil.entrenamientos.map((t, i) => (
-                  <li key={i} className="rounded-2xl border bg-card p-4">
+                  <li key={i} className="surface rounded-2xl border bg-card p-4">
                     {/* Encabezado tipo publicación: avatar, nombre y hace cuánto fue. */}
                     <div className="mb-3 flex items-center gap-2.5">
                       <SocioAvatar id={perfil.socioId} className="size-9 ring-1 ring-border" />
@@ -456,7 +456,7 @@ export function PerfilVista({
           {onMiProgreso && <MiProgreso onCargar={onMiProgreso} rachaActual={perfil.rachaSemanas} />}
 
           {(onProgresoMensual || onMiProgreso || (perfil.entrenamientos.length > 0 && (onRecords || onMusculos))) && (
-            <section className="rounded-2xl border bg-card p-5">
+            <section className="surface rounded-2xl border bg-card p-5">
               <TituloSeccion icono={ChartLine}>Tus estadísticas</TituloSeccion>
               {onProgresoMensual && <BotonProgresoMensual onCargar={onProgresoMensual} />}
               {onRecords && perfil.entrenamientos.length > 0 && <SeccionRecords onRecords={onRecords} />}
@@ -467,7 +467,7 @@ export function PerfilVista({
 
           {mediciones && <MedicionesApp acciones={mediciones} />}
 
-          <section className="rounded-2xl border bg-card p-5">
+          <section className="surface rounded-2xl border bg-card p-5">
             <TituloSeccion icono={CalendarCheck2}>Tus asistencias</TituloSeccion>
             <p className="mt-1 text-sm text-muted-foreground">
               {ultimos30 === 0 ? "No viniste en los últimos 30 días." : `${ultimos30} ${ultimos30 === 1 ? "vez" : "veces"} en los últimos 30 días.`}
@@ -477,7 +477,7 @@ export function PerfilVista({
             </div>
           </section>
 
-          <section className="rounded-2xl border bg-card p-5">
+          <section className="surface rounded-2xl border bg-card p-5">
             <TituloSeccion icono={CreditCard}>Tus pagos</TituloSeccion>
             {perfil.pagos.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">Todavía no hay pagos registrados.</p>
@@ -497,7 +497,7 @@ export function PerfilVista({
           </section>
 
           {datos.length > 0 && (
-            <section className="rounded-2xl border bg-card p-5">
+            <section className="surface rounded-2xl border bg-card p-5">
               <TituloSeccion icono={ShieldCheck}>Tus datos</TituloSeccion>
               <dl className="mt-3 flex flex-col gap-2.5 text-sm">
                 {datos.map((d) => (
@@ -668,7 +668,7 @@ function TarjetaRutina({
   const editable = rutina.propia && (onEditar || onEliminar)
 
   return (
-    <article className="rounded-2xl border bg-card p-4">
+    <article className="surface rounded-2xl border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold tracking-[0.12em] text-primary uppercase tabular-nums">

@@ -173,7 +173,7 @@ function VistaProgreso({ datos }: { datos: ProgresoMensual }) {
         </p>
       ) : (
         <>
-          <div className="rounded-2xl border bg-card p-4">
+          <div className="surface rounded-2xl border bg-card p-4">
             <GraficoMeses key={`${dato}:${ej}`} filas={filas} formato={formato} descripcion={`${nombreDato} por mes, últimos 12 meses`} />
           </div>
           <table key={`${dato}:${ej}`} className="enter w-full text-sm">

@@ -118,7 +118,7 @@ export function ElegirGimnasio({ gimnasios }: { gimnasios: GimnasioPublico[] }) 
   )
 }
 
-const FILA = "flex min-h-16 w-full items-center gap-3 rounded-xl border bg-card px-3 py-2.5 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+const FILA = "surface flex min-h-16 w-full items-center gap-3 rounded-xl border bg-card px-3 py-2.5 transition-colors hover:bg-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 
 function Pantalla({ children }: { children: React.ReactNode }) {
   return (

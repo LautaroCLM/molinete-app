@@ -506,7 +506,7 @@ export function EntrenamientoVista({
           </button>
         </div>
         {verMusculos && (
-          <section id="musculos-entrenamiento" className="mb-3 rounded-2xl border bg-card p-4" aria-label="Músculos de este entrenamiento">
+          <section id="musculos-entrenamiento" className="mb-3 surface rounded-2xl border bg-card p-4" aria-label="Músculos de este entrenamiento">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold">Músculos de este entrenamiento</h2>
               <BotonFigura className="-my-1.5" />
