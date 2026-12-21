@@ -359,7 +359,9 @@ export function IngresoQR({
       <header
         data-barra-socio=""
         data-scroll={conScroll ? "" : undefined}
-        className="pointer-events-none sticky top-0 z-40 flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1"
+        // La franja (before:) tapa la zona de la hora y la batería, donde también se dibuja la app: al hacer scroll,
+        // el contenido no pasa por detrás del reloj y esa barra queda del color del tema.
+        className="pointer-events-none sticky top-0 z-40 flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1 before:absolute before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top)] before:bg-background"
       >
         <div className="barra-pastilla surface pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-full border bg-card py-1.5 pr-4 pl-1.5">
           {marca.logoUrl ? (
