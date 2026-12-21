@@ -262,11 +262,8 @@ async function dibujar(t: Tarjeta, d: DatosTarjetas, recursos: Recursos): Promis
   const pieY = cy + ch - 92
   let xNombre = izq
   if (recursos.logo) {
+    // Sin fondo propio: un PNG transparente se ve tal cual sobre la tarjeta.
     ctx.save()
-    redondeado(ctx, izq, pieY - 40, 80, 80, 20)
-    ctx.fillStyle = "#ffffff"
-    ctx.fill()
-    ctx.clip()
     const lado = Math.max(recursos.logo.width, recursos.logo.height) || 1
     const lw = (recursos.logo.width / lado) * 80
     const lh = (recursos.logo.height / lado) * 80
