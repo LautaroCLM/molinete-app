@@ -123,9 +123,14 @@ const FILA = "surface flex min-h-16 w-full items-center gap-3 rounded-xl border 
 function Pantalla({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-svh flex-col bg-background">
-      <header className="flex items-center gap-2.5 bg-sidebar px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 text-white [--logo-hole:var(--sidebar)]">
-        <LogoMarca className="size-6" />
-        <span className="font-semibold">Mi gimnasio</span>
+      {/* Misma barra en pastilla que la app del socio (ingreso-qr.tsx). */}
+      <header className="pointer-events-none sticky top-0 z-40 flex px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1">
+        <div className="barra-pastilla surface pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-full border bg-card py-1.5 pr-4 pl-1.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar [--logo-hole:var(--sidebar)]">
+            <LogoMarca className="size-[1.1rem]" />
+          </span>
+          <span className="font-semibold">Mi gimnasio</span>
+        </div>
       </header>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">{children}</div>
     </main>

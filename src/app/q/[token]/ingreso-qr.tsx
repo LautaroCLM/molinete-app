@@ -335,6 +335,15 @@ export function IngresoQR({
     return () => document.removeEventListener("visibilitychange", alCambiar)
   }, [enPerfil])
 
+  // Al bajar, las pastillas de arriba toman sombra para separarse del contenido que pasa por debajo.
+  const [conScroll, setConScroll] = useState(false)
+  useEffect(() => {
+    const alScroll = () => setConScroll(window.scrollY > 4)
+    alScroll()
+    window.addEventListener("scroll", alScroll, { passive: true })
+    return () => window.removeEventListener("scroll", alScroll)
+  }, [])
+
   return (
     <main
       // overflow-x-clip: el contenido entra deslizándose 28 px al cambiar de pestaña; sin recortar, la página
@@ -344,16 +353,25 @@ export function IngresoQR({
       data-paleta={paleta === "gimnasio" ? undefined : paleta}
       style={paleta === "gimnasio" ? (estiloAcento(marca.color) as CSSProperties) : undefined}
     >
-      <header className="flex items-center gap-3 border-b border-sidebar-border bg-sidebar px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 text-white [--logo-hole:var(--sidebar)]">
-        {marca.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={marca.logoUrl} alt="" className="size-9 shrink-0 rounded-lg bg-white object-cover ring-1 ring-white/10" />
-        ) : (
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/5 ring-1 ring-white/10">
-            <LogoMarca className="size-5" />
-          </span>
-        )}
-        <span className="truncate font-display text-lg font-semibold tracking-wide uppercase">{gymNombre}</span>
+      {/* Barra superior: dos pastillas flotantes (marca del gimnasio y menú) que siguen el tema claro/oscuro; el logo no cambia.
+          Acompañan el scroll; con un encabezado propio arriba (entrenando, editando una rutina) suben con el contenido
+          (globals.css, "Barra del socio"). */}
+      <header
+        data-barra-socio=""
+        data-scroll={conScroll ? "" : undefined}
+        className="pointer-events-none sticky top-0 z-40 flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1"
+      >
+        <div className="barra-pastilla surface pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-full border bg-card py-1.5 pr-4 pl-1.5">
+          {marca.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={marca.logoUrl} alt="" className="size-8 shrink-0 rounded-full bg-white object-cover" />
+          ) : (
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar [--logo-hole:var(--sidebar)]">
+              <LogoMarca className="size-[1.1rem]" />
+            </span>
+          )}
+          <span className="truncate font-display text-base font-semibold tracking-wide uppercase">{gymNombre}</span>
+        </div>
         <MenuSocio
           modoApp={modoApp}
           paleta={paleta}

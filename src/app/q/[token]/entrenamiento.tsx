@@ -373,7 +373,7 @@ export function EntrenamientoVista({
   if (revision) {
     return (
       <div className="flex flex-1 flex-col gap-5 pb-6">
-        <header className="sticky top-0 z-30 -mx-5 -mt-8 grid grid-cols-[3rem_1fr_auto] items-center gap-2 border-b bg-background/95 px-5 py-3 backdrop-blur">
+        <header data-encabezado-propio="" className="sticky top-0 z-30 -mx-5 -mt-8 grid grid-cols-[3rem_1fr_auto] items-center gap-2 border-b bg-background/95 px-5 py-3 backdrop-blur">
           <Button type="button" variant="ghost" size="icon" className="-ml-2 size-11" aria-label="Volver al entrenamiento" onClick={() => setRevision(null)} disabled={pendiente}>
             <ArrowLeft className="size-6" />
           </Button>
@@ -455,7 +455,7 @@ export function EntrenamientoVista({
 
   return (
     <div className="flex flex-1 flex-col gap-6 pb-32">
-      <header className="sticky top-0 z-30 -mx-5 -mt-8 border-b bg-background/95 px-5 pt-3 backdrop-blur">
+      <header data-encabezado-propio="" className="sticky top-0 z-30 -mx-5 -mt-8 border-b bg-background/95 px-5 pt-3 backdrop-blur">
         <div className="flex min-h-12 items-center justify-between gap-3">
           <button onClick={onMinimizar} className="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-lg font-medium" aria-label="Minimizar el entrenamiento">
             <ChevronDown className="size-6" /> Entreno

@@ -48,7 +48,7 @@ export function MenuSocio({
         onClick={() => setAbierto(true)}
         aria-label="Abrir menú"
         aria-expanded={abierto}
-        className={cn("-mr-1.5 ml-auto grid size-10 shrink-0 place-items-center rounded-lg text-sidebar-foreground/80 transition-[color,background-color,border-color,scale] duration-150 hover:bg-white/5 hover:text-white", anillo)}
+        className={cn("barra-pastilla surface pointer-events-auto ml-auto grid size-11 shrink-0 place-items-center rounded-full border bg-card text-foreground hover:bg-none hover:bg-muted active:scale-95", anillo)}
       >
         <Menu className="size-5" />
       </button>

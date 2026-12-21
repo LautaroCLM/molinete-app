@@ -784,6 +784,18 @@
   }
 }
 
+/* Barra del socio (ingreso-qr.tsx): pastillas flotantes. Al bajar toman una sombra más marcada para despegarse
+   del contenido; si la pantalla tiene su propio encabezado fijo (entrenando, editando una rutina), suben con el scroll. */
+.barra-pastilla {
+  transition: box-shadow 200ms var(--ease-out), background-color 150ms ease, scale 150ms ease;
+}
+[data-barra-socio][data-scroll] .barra-pastilla {
+  box-shadow: inset 0 1px 0 var(--bisel-luz), inset 0 -1px 0 var(--bisel-sombra-int), 0 1px 2px var(--bisel-sombra-cerca), 0 10px 28px -10px var(--bisel-sombra-lejos);
+}
+[data-app-socio]:has([data-encabezado-propio]) [data-barra-socio] {
+  position: static;
+}
+
 /* Inicio de la app del socio (SplashGimnasio): sigue a la pantalla de carga de Android sin salto.
    1) el logo arranca del tamaño y lugar del ícono de Android, 2) se achica y se corre mientras el nombre
    sale de atrás, 3) la pantalla sube con el borde curvo y una franja del color del gimnasio detrás.

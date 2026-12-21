@@ -104,7 +104,7 @@ export function RutinaPropiaEditor({
 
   return (
     <div className="flex flex-1 flex-col gap-4 pb-10">
-      <div className="sticky top-0 z-20 -mx-5 -mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur">
+      <div data-encabezado-propio="" className="sticky top-0 z-20 -mx-5 -mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur">
         <button type="button" onClick={onCancelar} className="min-h-11 justify-self-start px-2 text-primary hover:underline">
           Cancelar
         </button>
