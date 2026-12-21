@@ -534,7 +534,7 @@ export function PerfilVista({
       )}
 
       {isla}
-      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)]">
         <ul className="relative mx-auto grid max-w-md grid-cols-3">
           <li aria-hidden className="pastilla-pestana pointer-events-none absolute top-2 left-0 flex h-8 w-1/3 justify-center" style={{ transform: `translateX(${indice * 100}%)` }}>
             <span className="h-8 w-14 rounded-full bg-primary/15" />

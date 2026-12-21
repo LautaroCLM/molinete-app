@@ -179,7 +179,7 @@ function Escena({ lugar, productos }: { lugar: UbicacionProducto; productos: Pro
         }}
         onPointerCancel={() => (inicioX.current = null)}
       >
-        <div className="flex items-center gap-2 rounded-2xl border bg-card/95 p-2 shadow-lg backdrop-blur" aria-live="polite">
+        <div className="flex items-center gap-2 rounded-2xl border bg-card/95 p-2 shadow-lg" aria-live="polite">
           <FlechaBoton etiqueta="Producto anterior" onClick={() => ir(-1)} disabled={total < 2}>
             <ChevronLeft className="size-6" />
           </FlechaBoton>
@@ -227,7 +227,7 @@ function Heladera({ children }: { children: React.ReactNode }) {
         {children}
         <div
           aria-hidden
-          className="puerta-abre pointer-events-none absolute -inset-[6px] rounded-[26px] border-[6px] border-primary bg-primary/20 backdrop-blur-[2px]"
+          className="puerta-abre pointer-events-none absolute -inset-[6px] rounded-[26px] border-[6px] border-primary bg-primary/20"
         >
           <span className="absolute top-1/2 right-3 h-16 w-2 -translate-y-1/2 rounded-full bg-primary" />
           <span className="absolute top-6 left-6 h-24 w-3 -rotate-12 rounded-full bg-white/15" />

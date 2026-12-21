@@ -33,7 +33,7 @@ export function Miniatura({ id, nombre, className }: { id?: string; nombre: stri
     <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-white text-sm font-bold text-neutral-500", className)}>
       {id && !falla ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={fotoEjercicio(id)} alt="" loading="lazy" onError={() => setFalla(true)} className="size-full object-cover" />
+        <img src={fotoEjercicio(id)} alt="" loading="lazy" decoding="async" onError={() => setFalla(true)} className="size-full object-cover" />
       ) : (
         nombre.charAt(0).toUpperCase()
       )}

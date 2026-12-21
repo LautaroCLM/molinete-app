@@ -400,11 +400,19 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "tnum" 1;
+  }
+  /* Resplandor de marca fijo detrás de todo. En una capa propia y no con background-attachment: fixed,
+     que en el celular obliga a repintar toda la página en cada cuadro de scroll o animación. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-image:
       radial-gradient(60rem 28rem at 85% -8%, color-mix(in srgb, var(--brand-from) 9%, transparent), transparent 70%),
       radial-gradient(40rem 24rem at -5% 0%, color-mix(in srgb, var(--brand-to) 7%, transparent), transparent 70%);
-    background-attachment: fixed;
-    font-feature-settings: "tnum" 1;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -508,8 +516,8 @@
   50% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--primary) 0%, transparent); }
 }
 @keyframes precio-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.97); filter: blur(3px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
 }
 
 /* Perfil del socio: cambio de pestaña, barra e isla */
@@ -563,8 +571,8 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes desenfoca {
-  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 /* Íconos vivos: un gesto breve, propio de cada ícono (las pesas se levantan, el engranaje gira…).
    Se disparan al pasar el mouse por el ítem del menú (.group) o al activar una pestaña del socio. */

@@ -39,7 +39,7 @@ export function IslaEntrenamiento({
 
   return (
     <div className="isla-entra fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 px-3">
-      <div role="region" aria-label="Entrenamiento en curso" className="mx-auto flex max-w-md items-center gap-3 rounded-[1.75rem] border bg-card/95 p-2 shadow-lg backdrop-blur">
+      <div role="region" aria-label="Entrenamiento en curso" className="mx-auto flex max-w-md items-center gap-3 rounded-[1.75rem] border bg-card/95 p-2 shadow-lg">
         {confirmando ? (
           <>
             <p className="enter-fade flex-1 pl-3 text-sm font-medium">¿Descartar el entrenamiento? No se guarda.</p>
