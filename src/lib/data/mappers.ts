@@ -32,6 +32,7 @@ export const mapGym = (g: Fila<"gyms">): Gym => ({
   logoUrl: g.logo_url,
   colorAcento: g.color_acento,
   msgBienvenida: g.msg_bienvenida,
+  comunidadActiva: g.comunidad_activa,
   msgPorVencer: g.msg_por_vencer,
   msgVencida: g.msg_vencida,
   config: {

@@ -66,6 +66,7 @@ export const gym: Gym = {
   logoUrl: null,
   colorAcento: null,
   msgBienvenida: null,
+  comunidadActiva: false,
   msgPorVencer: null,
   msgVencida: null,
   config: {

@@ -141,6 +141,20 @@ export async function cambiarAvisosEmail(activos: boolean): Promise<ResultadoAcc
   return { ok: true }
 }
 
+/** Comunidad del gimnasio en la app del socio: los socios que eligen mostrarse se ven entre ellos. */
+export async function cambiarComunidad(activa: boolean): Promise<ResultadoAccion> {
+  try {
+    const { gym } = await exigir("configuracion.ver")
+    const sb = await supabaseServer()
+    const { error } = await sb.from("gyms").update({ comunidad_activa: activa === true }).eq("id", gym.id)
+    if (error) return { ok: false, error: traducir(error) }
+  } catch (e) {
+    return { ok: false, error: traducir(e as Error) }
+  }
+  refrescar()
+  return { ok: true }
+}
+
 /** Le manda al dueño un aviso de ejemplo a su email, para ver cómo le llega a los socios. */
 export async function enviarMailPrueba(): Promise<ResultadoAccion<{ para: string }>> {
   try {

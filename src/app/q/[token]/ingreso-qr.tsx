@@ -48,6 +48,9 @@ import {
   cargarProgresoMensual,
   cargarMediciones,
   cargarNovedades,
+  cargarComunidad,
+  cargarPerfilComunidad,
+  cambiarVisibilidadComunidad,
   guardarMedicionSocio,
   borrarMedicionSocio,
   cargarMusculos,
@@ -537,6 +540,11 @@ export function IngresoQR({
                 await recargarPerfil(vista)
               }}
               novedades={<NovedadSinLeer novedades={novedades} />}
+              comunidad={{
+                cargar: () => conConexion(() => cargarComunidad(token, vista.dispositivo, vista.pin)),
+                perfil: (socioId) => conConexion(() => cargarPerfilComunidad(token, vista.dispositivo, vista.pin, socioId)),
+                visibilidad: (visible, mayor) => conConexion(() => cambiarVisibilidadComunidad(token, vista.dispositivo, vista.pin, visible, mayor)),
+              }}
               isla={<IslaEntrenamiento gymId={gymId} socioId={vista.perfil.socioId} rutinas={vista.perfil.rutinas} onAbrir={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)} />}
               pendiente={pendiente}
             />

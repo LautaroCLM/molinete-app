@@ -873,3 +873,89 @@ export async function borrarMedicionSocio(token: string, dispositivo: string, pi
   if (error || !r || !r.ok) return falloGeneral(error ? null : r)
   return { ok: true }
 }
+
+// ---------- Comunidad del gimnasio ----------
+// Solo datos públicos de socios del mismo gimnasio que eligieron mostrarse (ver la migración de comunidad).
+export type PerfilComunidadResumen = { id: string; nombre: string; claseComun: string | null; rachaSemanas: number; visitas30: number; socioDesde: string }
+export type EstadoComunidad = { activa: false } | { activa: true; visible: boolean; menor: boolean; edadConocida: boolean; perfiles: PerfilComunidadResumen[] }
+export type ResultadoComunidad = ({ ok: true } & EstadoComunidad) | { ok: false; codigo: string; mensaje: string }
+export type PerfilComunidad = {
+  id: string
+  nombre: string
+  socioDesde: string
+  rachaSemanas: number
+  visitasMes: number
+  entrenamientosMes: number
+  clases: string[]
+  marcas: { ejercicio: string; peso: number; reps: number | null }[]
+}
+export type ResultadoPerfilComunidad = { ok: true; perfil: PerfilComunidad } | { ok: false; codigo: string; mensaje: string }
+
+const MSG_COMUNIDAD: Record<string, string> = {
+  NO_DISPONIBLE: "Este perfil ya no está disponible.",
+  MENOR: "La comunidad es solo para mayores de 18 años.",
+  CONFIRMAR_MAYOR: "Confirmá que tenés 18 años o más.",
+}
+type CrudoComunidad = CrudoPerfil & Record<string, unknown>
+const falloComunidad = (r: CrudoComunidad | null) =>
+  r?.error && MSG_COMUNIDAD[r.error] ? { ok: false as const, codigo: r.error, mensaje: MSG_COMUNIDAD[r.error] } : falloGeneral(r)
+
+export async function cargarComunidad(token: string, dispositivo: string, pin: string): Promise<ResultadoComunidad> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_comunidad", { p_token: token, p_dispositivo: dispositivo, p_pin: pin })
+  const r = data as unknown as CrudoComunidad | null
+  if (error || !r || !r.ok) return falloComunidad(error ? null : r)
+  if (!r.activa) return { ok: true, activa: false }
+  return {
+    ok: true,
+    activa: true,
+    visible: r.visible === true,
+    menor: r.menor === true,
+    edadConocida: r.edad_conocida === true,
+    perfiles: ((r.perfiles as Record<string, unknown>[] | undefined) ?? []).map((p) => ({
+      id: String(p.id),
+      nombre: String(p.nombre),
+      claseComun: p.clase_comun ? String(p.clase_comun) : null,
+      rachaSemanas: Number(p.racha_semanas ?? 0),
+      visitas30: Number(p.visitas_30 ?? 0),
+      socioDesde: String(p.socio_desde),
+    })),
+  }
+}
+
+export async function cargarPerfilComunidad(token: string, dispositivo: string, pin: string, socioId: string): Promise<ResultadoPerfilComunidad> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  if (!esDispositivo(socioId)) return { ok: false, codigo: "NO_DISPONIBLE", mensaje: MSG_COMUNIDAD.NO_DISPONIBLE }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_comunidad_perfil", { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_socio: socioId })
+  const r = data as unknown as CrudoComunidad | null
+  if (error || !r || !r.ok) return falloComunidad(error ? null : r)
+  return {
+    ok: true,
+    perfil: {
+      id: String(r.id),
+      nombre: String(r.nombre),
+      socioDesde: String(r.socio_desde),
+      rachaSemanas: Number(r.racha_semanas ?? 0),
+      visitasMes: Number(r.visitas_mes ?? 0),
+      entrenamientosMes: Number(r.entrenamientos_mes ?? 0),
+      clases: ((r.clases as unknown[] | undefined) ?? []).map(String),
+      marcas: ((r.marcas as Record<string, unknown>[] | undefined) ?? []).map((m) => ({
+        ejercicio: String(m.ejercicio),
+        peso: Number(m.peso),
+        reps: m.reps === null || m.reps === undefined ? null : Number(m.reps),
+      })),
+    },
+  }
+}
+
+/** El socio elige aparecer (o no) en la comunidad de su gimnasio. Sin fecha de nacimiento, declara ser mayor. */
+export async function cambiarVisibilidadComunidad(token: string, dispositivo: string, pin: string, visible: boolean, mayor: boolean): Promise<ResultadoSimple> {
+  if (!esDispositivo(dispositivo) || !/^\d{4}$/.test(pin)) return { ok: false, codigo: "DISPOSITIVO_DESCONOCIDO", mensaje: MENSAJES.DISPOSITIVO_DESCONOCIDO }
+  const sb = await supabaseServer()
+  const { data, error } = await sb.rpc("qr_comunidad_visible", { p_token: token, p_dispositivo: dispositivo, p_pin: pin, p_visible: visible === true, p_mayor: mayor === true })
+  const r = data as unknown as CrudoComunidad | null
+  if (error || !r || !r.ok) return falloComunidad(error ? null : r)
+  return { ok: true }
+}

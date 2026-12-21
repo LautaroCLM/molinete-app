@@ -35,6 +35,8 @@ export interface Gym {
   colorAcento: string | null
   /** Frase de bienvenida de la app del socio; null = sin frase. */
   msgBienvenida: string | null
+  /** Comunidad del gimnasio en la app del socio (cada socio decide además si aparece). */
+  comunidadActiva: boolean
   /** Mensaje de WhatsApp para cuotas por vencer; null = texto por defecto. */
   msgPorVencer: string | null
   /** Mensaje de WhatsApp para cuotas vencidas; null = texto por defecto. */

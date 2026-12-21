@@ -4,7 +4,8 @@ import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Siren, Snowflake, Store, Trash2, Trophy, UserRound } from "@/components/iconos"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Siren, Snowflake, Store, Trash2, Trophy, UserRound, Users } from "@/components/iconos"
+import { ComunidadAjuste, ComunidadInicio, PerfilComunidadVista, useComunidad, type AccionesComunidad } from "./comunidad-socio"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -212,6 +213,7 @@ export function PerfilVista({
   onEditarRutina,
   onEliminarRutina,
   novedades,
+  comunidad: accionesComunidad,
   isla,
   pendiente = false,
 }: {
@@ -234,6 +236,8 @@ export function PerfilVista({
   onEliminarRutina?: (rutina: RutinaPerfil) => Promise<void>
   /** Último mensaje del gimnasio sin leer, debajo del saludo (el historial está en la campana de la barra). */
   novedades?: React.ReactNode
+  /** Comunidad del gimnasio: socios del mismo gimnasio que eligieron mostrarse. */
+  comunidad?: AccionesComunidad
   /** Isla flotante del entrenamiento minimizado, arriba de la barra de pestañas. */
   isla?: React.ReactNode
   pendiente?: boolean
@@ -243,6 +247,8 @@ export function PerfilVista({
   const [pestana, setPestana] = useState<Pestana>(leerPestana)
   // Hacia dónde se movió la última vez (para que el contenido entre desde ese lado).
   const [direccion, setDireccion] = useState<"der" | "izq" | null>(null)
+  const comunidad = useComunidad(accionesComunidad)
+  const [verSocio, setVerSocio] = useState<string | null>(null)
   const e = ESTILO_ESTADO[perfil.estado]
   const ultimos30 = perfil.ultimos30
   const datos = [
@@ -256,6 +262,17 @@ export function PerfilVista({
     },
   ].filter((d) => d.valor)
 
+  if (verSocio && accionesComunidad)
+    return (
+      <PerfilComunidadVista
+        socioId={verSocio}
+        onCargar={accionesComunidad.perfil}
+        onVolver={() => {
+          setVerSocio(null)
+          window.scrollTo({ top: 0 })
+        }}
+      />
+    )
   if (verProductos && onProductos) return <ProductosSocio onCargar={onProductos} onVolver={() => setVerProductos(false)} />
   if (verClases && onClases && onCambiarClase && onEsperarClase)
     return <ClasesSocio onCargar={onClases} onCambiar={onCambiarClase} onEsperar={onEsperarClase} onVolver={() => setVerClases(false)} />
@@ -352,6 +369,15 @@ export function PerfilVista({
               )}
             </div>
           )}
+
+          <ComunidadInicio
+            comunidad={comunidad}
+            titulo={<TituloSeccion icono={Users}>Tu comunidad</TituloSeccion>}
+            onAbrir={(id) => {
+              setVerSocio(id)
+              window.scrollTo({ top: 0 })
+            }}
+          />
 
           <section aria-labelledby="ultimos-entrenamientos">
             <TituloSeccion id="ultimos-entrenamientos" icono={Dumbbell}>
@@ -478,6 +504,8 @@ export function PerfilVista({
               </ul>
             )}
           </section>
+
+          <ComunidadAjuste comunidad={comunidad} titulo={<TituloSeccion icono={Users}>Comunidad del gimnasio</TituloSeccion>} />
 
           {datos.length > 0 && (
             <section className="surface rounded-2xl border bg-card p-5">
