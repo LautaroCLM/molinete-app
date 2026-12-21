@@ -299,7 +299,7 @@ interface Recursos {
 
 async function cargarRecursos(gymLogo: string | null): Promise<Recursos> {
   const display = fuente("--font-barlow-condensed", "sans-serif")
-  const sans = fuente("--font-barlow", "sans-serif")
+  const sans = fuente("--font-archivo", "sans-serif")
   await Promise.all([document.fonts.load(`700 100px ${display}`), document.fonts.load(`600 100px ${display}`), document.fonts.load(`500 40px ${sans}`), document.fonts.load(`600 40px ${sans}`)]).catch(() => {})
   const [simbolo, marca, logo] = await Promise.all([
     cargarImagen("/marca/simbolo-blanco.svg"),

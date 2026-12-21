@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Barlow, Barlow_Condensed } from "next/font/google"
+import { Archivo, Barlow_Condensed } from "next/font/google"
 import { ThemeProvider } from "@/components/layout/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
@@ -7,8 +7,9 @@ import { RegistroPWA } from "@/components/layout/registro-pwa"
 import { SplashApp } from "@/components/layout/splash-app"
 import "./globals.css"
 
-const barlow = Barlow({
-  variable: "--font-barlow",
+// Texto común: Archivo (firme y legible en tablas y números chicos). Títulos y números grandes: Barlow Condensed.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 })
@@ -37,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="es-AR"
       suppressHydrationWarning
-      className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}
+      className={`${archivo.variable} ${barlowCondensed.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <SplashApp />
