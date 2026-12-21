@@ -4,7 +4,7 @@ import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, Megaphone, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Siren, Snowflake, Store, Trash2, Trophy, UserRound } from "@/components/iconos"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Siren, Snowflake, Store, Trash2, Trophy, UserRound } from "@/components/iconos"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -195,7 +195,6 @@ function guardarPestana(p: Pestana) {
 
 export function PerfilVista({
   perfil,
-  bienvenida,
   onVolver,
   etiquetaVolver = "Volver",
   onEmpezar,
@@ -212,13 +211,11 @@ export function PerfilVista({
   onCrearRutina,
   onEditarRutina,
   onEliminarRutina,
-  avisos,
   novedades,
   isla,
   pendiente = false,
 }: {
   perfil: PerfilSocio
-  bienvenida?: string | null
   onVolver: () => void
   etiquetaVolver?: string
   onEmpezar?: (rutina: RutinaPerfil, diaIdx: number) => void
@@ -235,9 +232,7 @@ export function PerfilVista({
   onCrearRutina?: () => void
   onEditarRutina?: (rutina: RutinaPerfil) => void
   onEliminarRutina?: (rutina: RutinaPerfil) => Promise<void>
-  /** Tarjeta para activar las notificaciones push en este celular. */
-  avisos?: React.ReactNode
-  /** Mensajes del gimnasio (Novedades), arriba en el inicio. */
+  /** Último mensaje del gimnasio sin leer, debajo del saludo (el historial está en la campana de la barra). */
   novedades?: React.ReactNode
   /** Isla flotante del entrenamiento minimizado, arriba de la barra de pestañas. */
   isla?: React.ReactNode
@@ -278,8 +273,8 @@ export function PerfilVista({
       <ArrowLeft className="size-4" /> {etiquetaVolver}
     </button>
   )
-  const filaBoton =
-    "flex min-h-16 items-center justify-between gap-3 surface rounded-2xl border bg-card p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-(--ease-out) hover:border-foreground/20 hover:bg-none hover:bg-muted active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+  const baldosaBoton =
+    "flex min-h-28 flex-col justify-between gap-4 surface rounded-2xl border bg-card p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-(--ease-out) hover:border-foreground/20 hover:bg-none hover:bg-muted active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
   // Ícono de cada acceso dentro de una baldosa con el color del gimnasio.
   const baldosa = "grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"
 
@@ -289,19 +284,12 @@ export function PerfilVista({
 
       {pestana === "inicio" && (
         <div key="inicio" className={cn("cascada flex flex-col gap-6", direccion === "der" ? "pestana-der" : direccion === "izq" ? "pestana-izq" : "enter-fade")}>
-          {bienvenida && (
-            <p className="flex items-center gap-3 surface rounded-2xl border bg-card px-4 py-3 text-sm font-medium tracking-wide">
-              <Megaphone className="size-5 shrink-0 text-primary" aria-hidden />
-              {bienvenida}
-            </p>
-          )}
-
-          <div className="flex items-center gap-3">
-            <SocioAvatar id={perfil.socioId} className="size-12 ring-1 ring-border" />
+          <div className="flex items-center gap-4">
+            <SocioAvatar id={perfil.socioId} className="size-16 ring-1 ring-border" />
             <div className="min-w-0">
-              <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight">Hola, {perfil.nombre.split(" ")[0]}</h1>
+              <h1 className="font-display text-[2.75rem] leading-[0.95] font-semibold tracking-tight text-balance break-words">Hola, {perfil.nombre.split(" ")[0]}</h1>
               {perfil.rachaSemanas > 0 && (
-                <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-warn tabular-nums">
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-1 text-sm font-semibold text-warn tabular-nums">
                   <Flame className="size-4 fill-current" aria-hidden /> {perfil.rachaSemanas} {perfil.rachaSemanas === 1 ? "semana seguida" : "semanas seguidas"}
                 </p>
               )}
@@ -339,37 +327,31 @@ export function PerfilVista({
           {perfil.recordatorio && <p className="rounded-xl border-2 border-dashed px-4 py-3 text-center font-semibold">{perfil.recordatorio}</p>}
           {onPagar && <BotonPagar onPagar={onPagar} />}
 
-          {onClases && (
-            <button onClick={() => setVerClases(true)} className={filaBoton}>
-              <span className="flex items-center gap-3">
-                <span className={baldosa}>
-                  <CalendarClock className="size-5" aria-hidden />
-                </span>
-                <span>
-                  <span className="block font-semibold leading-tight">Clases</span>
-                  <span className="mt-0.5 block text-sm text-pretty text-muted-foreground">Reservá tu lugar en las clases de la semana</span>
-                </span>
-              </span>
-              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            </button>
+          {(onClases || onProductos) && (
+            // Accesos lado a lado; si el gimnasio tiene uno solo, ocupa todo el ancho.
+            <div className="grid grid-cols-2 gap-3">
+              {onClases && (
+                <button onClick={() => setVerClases(true)} className={cn(baldosaBoton, !onProductos && "col-span-2")}>
+                  <span className={baldosa}>
+                    <CalendarClock className="size-5" aria-hidden />
+                  </span>
+                  <span className="flex items-center justify-between gap-2 font-semibold">
+                    Clases <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </span>
+                </button>
+              )}
+              {onProductos && (
+                <button onClick={() => setVerProductos(true)} className={cn(baldosaBoton, !onClases && "col-span-2")}>
+                  <span className={baldosa}>
+                    <Store className="size-5" aria-hidden />
+                  </span>
+                  <span className="flex items-center justify-between gap-2 font-semibold">
+                    Productos <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </span>
+                </button>
+              )}
+            </div>
           )}
-
-          {onProductos && (
-            <button onClick={() => setVerProductos(true)} className={filaBoton}>
-              <span className="flex items-center gap-3">
-                <span className={baldosa}>
-                  <Store className="size-5" aria-hidden />
-                </span>
-                <span>
-                  <span className="block font-semibold leading-tight">Productos</span>
-                  <span className="mt-0.5 block text-sm text-pretty text-muted-foreground">Mirá los precios de la heladera y el mostrador</span>
-                </span>
-              </span>
-              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            </button>
-          )}
-
-          {avisos}
 
           <section aria-labelledby="ultimos-entrenamientos">
             <TituloSeccion id="ultimos-entrenamientos" icono={Dumbbell}>

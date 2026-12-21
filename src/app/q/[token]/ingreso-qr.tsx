@@ -16,8 +16,8 @@ import { IslaEntrenamiento } from "./isla-entrenamiento"
 import { RutinaPropiaEditor } from "./rutina-propia-editor"
 import { DetalleEjercicioProvider } from "./detalle-ejercicio"
 import { PerfilVista, PinPantalla } from "./perfil-socio"
-import { AvisosPush } from "./avisos-push"
-import { NovedadesSocio } from "./novedades-socio"
+import { usePush } from "./avisos-push"
+import { CampanaSocio, NovedadSinLeer, useNovedades } from "./novedades-socio"
 import { RegistroSocio } from "./registro-socio"
 import { MenuSocio } from "./menu-socio"
 import { EstadoConexionSocio } from "./estado-conexion-socio"
@@ -309,6 +309,20 @@ export function IngresoQR({
   const sesion = vista.tipo === "perfil" || vista.tipo === "entrenando" || vista.tipo === "editando" ? vista : null
   const sesionDisp = sesion?.dispositivo ?? null
   const sesionPin = sesion?.pin ?? null
+
+  // Campana de la barra: mensajes del gimnasio y avisos push de este celular, mientras haya un perfil abierto.
+  const novedades = useNovedades(sesion?.perfil.socioId ?? null, () =>
+    sesion ? conCopia(gymId, "novedades", () => cargarNovedades(token, sesion.dispositivo, sesion.pin)) : Promise.resolve({ ok: true as const, mensajes: [] }),
+  )
+  const push = usePush(
+    sesion
+      ? {
+          onClave: () => clavePush().catch(() => null),
+          onActivar: (sub) => conConexion(() => activarPush(token, sesion.dispositivo, sesion.pin, sub)),
+          onDesactivar: (endpoint) => conConexion(() => desactivarPush(token, sesion.dispositivo, sesion.pin, endpoint)),
+        }
+      : null,
+  )
   useEffect(() => {
     fijarSesionSocio(sesionDisp && sesionPin ? { token, gymId, dispositivo: sesionDisp, pin: sesionPin } : null)
     return () => fijarSesionSocio(null)
@@ -374,14 +388,17 @@ export function IngresoQR({
           )}
           <span className="truncate font-display text-base font-semibold tracking-wide uppercase">{gymNombre}</span>
         </div>
-        <MenuSocio
-          modoApp={modoApp}
-          paleta={paleta}
-          onPaleta={setPaleta}
-          colorGimnasio={marca.color}
-          // Cerrar sesión: desvincula este celular (como el viejo "No soy …"); solo con un perfil abierto en la app.
-          onCerrarSesion={modoApp && (vista.tipo === "perfil" || vista.tipo === "pin" || vista.tipo === "listo") ? noSoyYo : undefined}
-        />
+        <div className="ml-auto flex items-center gap-2">
+          {sesion && <CampanaSocio novedades={novedades} push={push} />}
+          <MenuSocio
+            modoApp={modoApp}
+            paleta={paleta}
+            onPaleta={setPaleta}
+            colorGimnasio={marca.color}
+            // Cerrar sesión: desvincula este celular (como el viejo "No soy …"); solo con un perfil abierto en la app.
+            onCerrarSesion={modoApp && (vista.tipo === "perfil" || vista.tipo === "pin" || vista.tipo === "listo") ? noSoyYo : undefined}
+          />
+        </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
@@ -490,7 +507,6 @@ export function IngresoQR({
           >
             <PerfilVista
               perfil={vista.perfil}
-              bienvenida={marca.bienvenida}
               etiquetaVolver={vista.r ? "Volver" : "Cerrar perfil"}
               onVolver={() =>
                 vista.r
@@ -520,14 +536,7 @@ export function IngresoQR({
                 toast.success("Rutina eliminada.")
                 await recargarPerfil(vista)
               }}
-              avisos={
-                <AvisosPush
-                  onClave={() => clavePush().catch(() => null)}
-                  onActivar={(sub) => conConexion(() => activarPush(token, vista.dispositivo, vista.pin, sub))}
-                  onDesactivar={(endpoint) => conConexion(() => desactivarPush(token, vista.dispositivo, vista.pin, endpoint))}
-                />
-              }
-              novedades={<NovedadesSocio socioId={vista.perfil.socioId} onCargar={() => conCopia(gymId, "novedades", () => cargarNovedades(token, vista.dispositivo, vista.pin))} />}
+              novedades={<NovedadSinLeer novedades={novedades} />}
               isla={<IslaEntrenamiento gymId={gymId} socioId={vista.perfil.socioId} rutinas={vista.perfil.rutinas} onAbrir={(rutina, diaIdx) => empezarEntrenamiento(vista, rutina, diaIdx)} />}
               pendiente={pendiente}
             />
