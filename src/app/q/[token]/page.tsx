@@ -6,6 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server"
 import Link from "next/link"
 import { LogoMarca } from "@/components/layout/logo"
 import { SplashGimnasio } from "@/components/layout/splash-app"
+import { COLOR_RE } from "@/lib/color"
 import { IngresoQR } from "./ingreso-qr"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { mpConfigurado } from "@/lib/mercadopago"
@@ -65,8 +66,9 @@ export default async function IngresoQRPage({
       {/* Pantalla de carga de la app instalada, con la marca del gimnasio (solo en modo app). */}
       <SplashGimnasio
         nombre={gym.nombre}
-        iconoUrl={gym.logo_url ? `/q/${encodeURIComponent(token)}/icono/192` : null}
+        iconoUrl={gym.logo_url ? `/q/${encodeURIComponent(token)}/icono/512?solo=1` : null}
         frase={gym.msg_bienvenida}
+        color={gym.color_acento && COLOR_RE.test(gym.color_acento) ? gym.color_acento : null}
       />
       <IngresoQR
         token={token}

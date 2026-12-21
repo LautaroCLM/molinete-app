@@ -746,3 +746,113 @@
     animation: none;
   }
 }
+
+/* Inicio de la app del socio (SplashGimnasio): sigue a la pantalla de carga de Android sin salto.
+   1) el logo arranca del tamaño y lugar del ícono de Android, 2) se achica y se corre mientras el nombre
+   sale de atrás, 3) la pantalla sube con el borde curvo y una franja del color del gimnasio detrás.
+   Con movimiento reducido la regla global de arriba anula las demoras y no se muestra. */
+.splash-gym {
+  --splash-grande: min(59vw, 15rem);
+  --splash-chico: 6.5rem;
+  --splash-mover: cubic-bezier(0.3, 1.12, 0.6, 1);
+  --splash-irse: cubic-bezier(0.76, 0, 0.24, 1);
+  overflow: hidden;
+}
+@media (display-mode: standalone) {
+  .splash-app.splash-gym {
+    background: transparent;
+    animation: splash-gym-fin 0s linear 2.5s forwards;
+  }
+}
+.splash-gym-panel,
+.splash-gym-franja {
+  position: absolute;
+  inset: 0;
+  animation: splash-gym-subir 0.7s var(--splash-irse) 1.75s both;
+}
+.splash-gym-panel {
+  display: grid;
+  place-items: center;
+  background: #0b100e;
+}
+.splash-gym-franja {
+  background: var(--splash-acento, #2fd68f);
+  animation-delay: 1.775s;
+}
+.splash-gym-marca {
+  display: flex;
+  align-items: center;
+  padding: 0 1.5rem;
+}
+.splash-gym-logo {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--splash-chico);
+  aspect-ratio: 1;
+  /* El ícono trae aire transparente alrededor: se compensa para que el nombre quede cerca del logo. */
+  margin-right: -0.85rem;
+  animation: splash-gym-logo 0.75s var(--splash-mover) 0.35s both;
+}
+.splash-gym-texto {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  animation: splash-gym-abrir 0.75s var(--splash-mover) 0.35s both;
+}
+.splash-gym-texto > div {
+  min-width: 0;
+  overflow: hidden;
+  /* Ancho fijo desde el principio: el nombre se destapa sin reacomodarse mientras se abre la columna. */
+  width: max-content;
+  max-width: 58vw;
+  padding-left: 0.25rem;
+  animation: splash-gym-texto 0.45s cubic-bezier(0.23, 1, 0.32, 1) 0.6s both;
+}
+.splash-gym-nombre {
+  max-width: 55vw;
+  font-family: var(--font-barlow-condensed), sans-serif;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.splash-gym-lema {
+  margin-top: 0.4rem;
+  max-width: 55vw;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: #a3ada8;
+}
+@keyframes splash-gym-logo {
+  from {
+    width: var(--splash-grande);
+    margin-right: 0;
+  }
+}
+@keyframes splash-gym-abrir {
+  from {
+    grid-template-columns: 0fr;
+  }
+}
+@keyframes splash-gym-texto {
+  from {
+    opacity: 0;
+    transform: translateX(-0.75rem);
+  }
+}
+@keyframes splash-gym-subir {
+  to {
+    transform: translateY(-112%);
+    border-radius: 0 0 50% 50% / 0 0 18vh 18vh;
+  }
+}
+@keyframes splash-gym-fin {
+  to {
+    visibility: hidden;
+  }
+}
+

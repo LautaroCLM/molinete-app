@@ -34,8 +34,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     categories: ["health", "fitness"],
     icons: gym.logo_url
       ? [
-          { src: `/q/${token}/icono/192`, sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: `/q/${token}/icono/512`, sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: `/q/${token}/icono/192?solo=1`, sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: `/q/${token}/icono/512?solo=1`, sizes: "512x512", type: "image/png", purpose: "any" },
           { src: `/q/${token}/icono/512?maskable=1`, sizes: "512x512", type: "image/png", purpose: "maskable" },
         ]
       : [
