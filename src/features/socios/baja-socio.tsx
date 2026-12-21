@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { cambiarEstadoSocio } from "@/lib/actions"
 import { toast } from "sonner"
-import { UserX, UserCheck } from "lucide-react"
+import { UserX, UserCheck } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState, useTransition, type CSSProperties } from "react"
 import { estiloAcento } from "@/lib/color"
-import { Check, Clock, Info, UserRound } from "lucide-react"
+import { Check, Clock, Info, UserRound } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"

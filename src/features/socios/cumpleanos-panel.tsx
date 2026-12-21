@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
-import { Cake, MessageCircle } from "lucide-react"
+import { Cake, MessageCircle } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Panel } from "@/components/shared/page-header"
 import { SocioAvatar } from "@/components/shared/socio-avatar"

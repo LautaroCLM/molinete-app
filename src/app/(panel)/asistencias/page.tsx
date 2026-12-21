@@ -1,7 +1,7 @@
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
 import { addDays, format, isToday, parseISO, startOfDay, subDays, endOfDay, isValid } from "date-fns"
-import { ChevronLeft, ChevronRight, DoorOpen, QrCode } from "lucide-react"
+import { ChevronLeft, ChevronRight, DoorOpen, QrCode } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { PageHeader, Panel, EmptyState } from "@/components/shared/page-header"

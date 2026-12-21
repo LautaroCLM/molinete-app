@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 import Link from "next/link"
-import { UserRound } from "lucide-react"
+import { UserRound } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { leerPerfilGuardado } from "@/lib/perfil-guardado"
 

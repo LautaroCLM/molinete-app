@@ -1,4 +1,4 @@
-import { ShoppingBag } from "lucide-react"
+import { ShoppingBag } from "@/components/iconos"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { PageHeader, Panel } from "@/components/shared/page-header"
 import { TabsLink } from "@/components/shared/tabs-link"

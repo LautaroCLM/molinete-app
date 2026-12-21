@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { parseISO, startOfDay, startOfMonth } from "date-fns"
-import { TriangleAlert, Wallet } from "lucide-react"
+import { TriangleAlert, Wallet } from "@/components/iconos"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador } from "@/components/shared/tablero"

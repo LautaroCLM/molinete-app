@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { isToday } from "date-fns"
-import { CloudUpload, TriangleAlert, Wifi, WifiOff } from "lucide-react"
+import { CloudUpload, TriangleAlert, Wifi, WifiOff } from "@/components/iconos"
 import { toast } from "sonner"
 import { enviarPendientes, useCola, useConexion, verificarConexion } from "@/lib/offline"
 import { horaDeCopia, precargarPaginas } from "@/lib/offline/paginas"

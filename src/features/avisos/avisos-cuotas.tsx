@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { BellRing } from "lucide-react"
+import { BellRing } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { SocioAvatar } from "@/components/shared/socio-avatar"

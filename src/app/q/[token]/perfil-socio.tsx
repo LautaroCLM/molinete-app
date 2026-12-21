@@ -4,7 +4,7 @@ import { BotonVideo } from "@/components/shared/video-tecnica"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from "react"
-import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, Megaphone, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Siren, Snowflake, Store, Trash2, Trophy, UserRound } from "lucide-react"
+import { ArrowLeft, Cake, CalendarClock, ChartLine, ChevronDown, ChevronRight, Ellipsis, ListChecks, CreditCard, Megaphone, CalendarCheck2, Plus, Delete, Dumbbell, Flame, House, IdCard, Mail, Pencil, Phone, PersonStanding, ShieldCheck, Siren, Snowflake, Store, Trash2, Trophy, UserRound } from "@/components/iconos"
 import { Disco, ESTILO_ESTADO } from "@/components/shared/estado-badge"
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { CalendarioAsistencias } from "@/features/socios/calendario-asistencias"
@@ -168,9 +168,10 @@ function Tecla({ children, onClick, disabled, etiqueta }: { children: React.Reac
 
 /** Perfil del socio: su estado, constancia, pagos (sin montos) y sus datos enmascarados. */
 type Pestana = "inicio" | "entrenar" | "perfil"
-const PESTANAS: { id: Pestana; etiqueta: string; Icono: typeof House }[] = [
+const PESTANAS: { id: Pestana; etiqueta: string; Icono: typeof House; animacion?: "levantar" }[] = [
   { id: "inicio", etiqueta: "Inicio", Icono: House },
-  { id: "entrenar", etiqueta: "Entrenamiento", Icono: Dumbbell },
+  // Al activarla, las pesas se levantan (globals.css, "Íconos vivos").
+  { id: "entrenar", etiqueta: "Entrenamiento", Icono: Dumbbell, animacion: "levantar" },
   { id: "perfil", etiqueta: "Perfil", Icono: UserRound },
 ]
 const CLAVE_PESTANA = "molinete:pestana-perfil"
@@ -528,7 +529,7 @@ export function PerfilVista({
           <li aria-hidden className="pastilla-pestana pointer-events-none absolute top-2 left-0 flex h-8 w-1/3 justify-center" style={{ transform: `translateX(${indice * 100}%)` }}>
             <span className="h-8 w-14 rounded-full bg-primary/15" />
           </li>
-          {PESTANAS.map(({ id, etiqueta, Icono }) => {
+          {PESTANAS.map(({ id, etiqueta, Icono, animacion }) => {
             const activa = pestana === id
             return (
               <li key={id}>
@@ -539,7 +540,7 @@ export function PerfilVista({
                   className={cn("group/pestana relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-[color,background-color,border-color,scale] duration-200", activa ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground")}
                 >
                   <span className={cn("grid h-8 w-14 place-items-center transition-transform duration-200 ease-(--ease-out) group-active/pestana:scale-90", activa && "icono-activo")}>
-                    <Icono className="size-5" aria-hidden />
+                    <Icono data-anim={animacion} className="size-5" aria-hidden />
                   </span>
                   {etiqueta}
                 </button>

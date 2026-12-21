@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Camera } from "lucide-react"
+import { Camera } from "@/components/iconos"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 
 /** Detector de códigos de Chrome (Android); no está en los tipos de TypeScript. */

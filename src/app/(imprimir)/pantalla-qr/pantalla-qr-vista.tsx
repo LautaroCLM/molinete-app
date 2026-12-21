@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Maximize } from "lucide-react"
+import { ArrowLeft, Maximize } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { pantallaQR, type PantallaQR } from "@/lib/actions"
 

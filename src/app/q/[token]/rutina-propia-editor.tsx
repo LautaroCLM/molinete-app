@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowDown, ArrowUp, Dumbbell, LayoutGrid, Plus, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Dumbbell, LayoutGrid, Plus, Trash2 } from "@/components/iconos"
 import { cn } from "@/lib/utils"
 import { SelectorEjercicio, type EjercicioElegido } from "@/components/shared/selector-ejercicio"
 import { Button } from "@/components/ui/button"

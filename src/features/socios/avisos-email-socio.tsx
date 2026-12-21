@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import { toast } from "sonner"
-import { BellRing } from "lucide-react"
+import { BellRing } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { cambiarAvisosEmailSocio } from "@/lib/actions"
 

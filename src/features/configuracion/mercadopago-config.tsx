@@ -3,7 +3,7 @@
 import { useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { CircleCheck, CreditCard, Unplug } from "lucide-react"
+import { CircleCheck, CreditCard, Unplug } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { EmptyState, Panel } from "@/components/shared/page-header"
 import { desconectarMercadoPago } from "@/lib/actions"

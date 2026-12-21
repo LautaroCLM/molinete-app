@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState, useTransition } from "react"
-import { ArrowLeft, CalendarCheck2, CalendarX2, Hourglass, CircleAlert } from "lucide-react"
+import { ArrowLeft, CalendarCheck2, CalendarX2, Hourglass, CircleAlert } from "@/components/iconos"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import type { ClaseSocio, ResultadoClases, ResultadoSimple } from "@/lib/actions/qr"

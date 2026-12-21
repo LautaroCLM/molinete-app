@@ -6,7 +6,7 @@
  */
 import { useState } from "react"
 import { isToday } from "date-fns"
-import { Banknote, CircleAlert, CloudUpload, DoorOpen, RotateCw, ShoppingBag, Trash2, Wallet } from "lucide-react"
+import { Banknote, CircleAlert, CloudUpload, DoorOpen, RotateCw, ShoppingBag, Trash2, Wallet } from "@/components/iconos"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"

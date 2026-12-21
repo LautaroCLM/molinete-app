@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Check, Copy, Plus, Trash2 } from "lucide-react"
+import { Check, Copy, Plus, Trash2 } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/shared/field"

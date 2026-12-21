@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import { Check, ChevronDown, Search, X } from "lucide-react"
+import { Check, ChevronDown, Search, X } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { CATALOGO, EQUIPOS, MUSCULOS, etiquetaEquipo, etiquetaMusculo, fotoEjercicio, type EquipoId, type MusculoId } from "@/lib/catalogo-ejercicios"

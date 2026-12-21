@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft } from "@/components/iconos"
 import { PageHeader, Panel } from "@/components/shared/page-header"
 import { getGimnasioAdmin } from "@/lib/data/admin"
 import { fecha, num } from "@/lib/format"

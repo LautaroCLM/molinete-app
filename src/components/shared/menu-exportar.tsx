@@ -1,6 +1,6 @@
 "use client"
 
-import { FileSpreadsheet } from "lucide-react"
+import { FileSpreadsheet } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { BookOpen, Dumbbell, Plus } from "lucide-react"
+import { BookOpen, Dumbbell, Plus } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { AccionesRutina } from "@/features/rutinas/acciones-rutina"

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Copy, MonitorSmartphone, Printer, RefreshCw } from "lucide-react"
+import { Copy, MonitorSmartphone, Printer, RefreshCw } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"

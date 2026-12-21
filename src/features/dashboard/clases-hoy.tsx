@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { CalendarDays, ChevronRight, Hourglass } from "lucide-react"
+import { CalendarDays, ChevronRight, Hourglass } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Panel } from "@/components/shared/page-header"
 import { horaFin } from "@/lib/format"

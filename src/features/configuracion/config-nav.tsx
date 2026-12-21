@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BadgePercent, Building2, Tags, UsersRound, History, QrCode, TrendingUp, MapPin, CreditCard } from "lucide-react"
+import { BadgePercent, Building2, Tags, UsersRound, History, QrCode, TrendingUp, MapPin, CreditCard } from "@/components/iconos"
 import { cn } from "@/lib/utils"
 
 const ITEMS = [

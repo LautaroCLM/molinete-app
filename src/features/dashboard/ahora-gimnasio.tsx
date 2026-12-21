@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { TriangleAlert } from "lucide-react"
+import { TriangleAlert } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Panel } from "@/components/shared/page-header"
 import { SocioAvatar } from "@/components/shared/socio-avatar"

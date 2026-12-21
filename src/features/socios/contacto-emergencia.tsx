@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { HeartPulse, MessageCircle, PhoneCall } from "lucide-react"
+import { HeartPulse, MessageCircle, PhoneCall } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 
 /** Número para tel: y wa.me. Si ya trae prefijo internacional (+…) se respeta; si no, se asume celular argentino. */

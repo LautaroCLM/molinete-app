@@ -3,7 +3,7 @@
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { DoorOpen, Banknote, ShoppingBag, UserPlus, Wallet } from "lucide-react"
+import { DoorOpen, Banknote, ShoppingBag, UserPlus, Wallet } from "@/components/iconos"
 import {
   Command,
   CommandDialog,

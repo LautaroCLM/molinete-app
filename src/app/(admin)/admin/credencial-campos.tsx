@@ -1,6 +1,6 @@
 "use client"
 
-import { Dices } from "lucide-react"
+import { Dices } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/shared/field"

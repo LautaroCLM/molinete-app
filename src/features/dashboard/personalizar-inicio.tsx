@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
-import { ArrowDown, ArrowUp, SlidersHorizontal } from "lucide-react"
+import { ArrowDown, ArrowUp, SlidersHorizontal } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"

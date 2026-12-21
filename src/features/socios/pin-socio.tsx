@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
-import { Copy, KeyRound } from "lucide-react"
+import { Copy, KeyRound } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { generarCodigoApp } from "@/lib/actions"

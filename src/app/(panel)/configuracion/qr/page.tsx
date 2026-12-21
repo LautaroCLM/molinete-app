@@ -1,5 +1,5 @@
 import { EmptyState, Panel } from "@/components/shared/page-header"
-import { MapPin } from "lucide-react"
+import { MapPin } from "@/components/iconos"
 import { QRControles } from "@/features/configuracion/qr-controles"
 import { getConfigQR } from "@/lib/data"
 import { qrSvg, urlIngreso } from "@/lib/qr"

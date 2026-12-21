@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, useSyncExternalStore } from "react"
-import { ChevronRight, ScanLine, Search } from "lucide-react"
+import { ChevronRight, ScanLine, Search } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LogoMarca } from "@/components/layout/logo"

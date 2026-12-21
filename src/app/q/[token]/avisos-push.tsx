@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Bell, BellOff, BellRing } from "lucide-react"
+import { Bell, BellOff, BellRing } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import type { ResultadoSimple } from "@/lib/actions/qr"
 

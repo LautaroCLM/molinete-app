@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
-import { PackagePlus, Search, ShoppingCart, Trash2, TriangleAlert } from "lucide-react"
+import { PackagePlus, Search, ShoppingCart, Trash2, TriangleAlert } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"

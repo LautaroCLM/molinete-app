@@ -1,6 +1,6 @@
 import { SocioAvatar } from "@/components/shared/socio-avatar"
 import Link from "next/link"
-import { MessageCircle } from "lucide-react"
+import { MessageCircle } from "@/components/iconos"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { PageHeader, Panel } from "@/components/shared/page-header"
 import { Tablero, Indicador } from "@/components/shared/tablero"

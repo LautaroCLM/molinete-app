@@ -1,6 +1,6 @@
 "use client"
 
-import { LogOut } from "lucide-react"
+import { LogOut } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { cerrarSesion } from "@/lib/actions"
 

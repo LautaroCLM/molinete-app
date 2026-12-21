@@ -1,6 +1,6 @@
 "use client"
 
-import { Banknote, Landmark, CreditCard, QrCode } from "lucide-react"
+import { Banknote, Landmark, CreditCard, QrCode } from "@/components/iconos"
 import { cn } from "@/lib/utils"
 import { MEDIOS_PAGO } from "@/lib/labels"
 import type { MedioPago } from "@/types/domain"

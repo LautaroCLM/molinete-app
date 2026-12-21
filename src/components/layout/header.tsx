@@ -4,7 +4,7 @@ import { ItemInstalarApp } from "@/components/layout/boton-instalar"
 import { GymAvatar } from "@/components/layout/gym-avatar"
 import { useState } from "react"
 import { useTheme } from "next-themes"
-import { Menu, Search, Moon, Sun, Monitor, LogOut, UserRound, Settings2, DoorOpen, ShoppingBag, Banknote } from "lucide-react"
+import { Menu, Search, Moon, Sun, Monitor, LogOut, UserRound, Settings2, DoorOpen, ShoppingBag, Banknote } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import {

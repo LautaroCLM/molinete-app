@@ -1,14 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CalendarClock, CalendarHeart, DoorOpen, Dumbbell, Flame, Trophy, Weight, type LucideIcon, TrendingUp } from "lucide-react"
+import { CalendarClock, CalendarHeart, DoorOpen, Dumbbell, Flame, Trophy, Weight, type Icono, TrendingUp } from "@/components/iconos"
 import type { ResultadoMiProgreso } from "@/lib/actions/qr"
 import { calcularLogros, type CategoriaLogro, type TotalesProgreso } from "@/lib/domain/logros"
 import { num } from "@/lib/format"
 import { NumeroAnimado } from "@/components/shared/numero-animado"
 import { cn } from "@/lib/utils"
 
-export const ICONO_LOGRO: Record<CategoriaLogro, LucideIcon> = {
+export const ICONO_LOGRO: Record<CategoriaLogro, Icono> = {
   visitas: DoorOpen,
   racha: Flame,
   antiguedad: CalendarHeart,

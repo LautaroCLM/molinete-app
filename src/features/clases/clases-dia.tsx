@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { CalendarClock, Check, Hourglass, Smartphone, UserPlus, UserX, X } from "lucide-react"
+import { CalendarClock, Check, Hourglass, Smartphone, UserPlus, UserX, X } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/shared/page-header"

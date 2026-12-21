@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { RotateCw } from "lucide-react"
+import { RotateCw } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { LogoMarca } from "@/components/layout/logo"
 import { reportarError } from "@/lib/reportar-error"

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ChevronUp, Trash2 } from "lucide-react"
+import { ChevronUp, Trash2 } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import type { RutinaPerfil } from "@/lib/actions/qr"
 import { descartarEntreno, duracionCorta, entrenoEnCurso, RUTINA_LIBRE_ID, rutinaLibre } from "./entrenamiento"

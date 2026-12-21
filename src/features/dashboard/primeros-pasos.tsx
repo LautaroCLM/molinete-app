@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 import Link from "next/link"
-import { Check, ChevronDown, ChevronRight, CircleHelp, Rocket } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, CircleHelp, Rocket } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Panel } from "@/components/shared/page-header"
 import type { PasoId } from "@/lib/data"

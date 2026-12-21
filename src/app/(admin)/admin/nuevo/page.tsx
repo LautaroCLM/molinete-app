@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft } from "@/components/iconos"
 import { PageHeader } from "@/components/shared/page-header"
 import { AltaForm } from "./alta-form"
 

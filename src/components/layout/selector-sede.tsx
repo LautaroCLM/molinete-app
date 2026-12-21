@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import { toast } from "sonner"
-import { ChevronDown, MapPin } from "lucide-react"
+import { ChevronDown, MapPin } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,

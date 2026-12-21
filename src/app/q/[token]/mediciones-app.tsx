@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Ruler } from "lucide-react"
+import { Ruler } from "@/components/iconos"
 import { Mediciones } from "@/features/mediciones/mediciones"
 import type { ResultadoMediciones, ResultadoSimple } from "@/lib/actions/qr"
 import type { Medicion } from "@/lib/domain/mediciones"

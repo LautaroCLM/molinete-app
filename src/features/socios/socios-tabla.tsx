@@ -14,7 +14,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, Snowflake, X, UserCheck } from "lucide-react"
+import { ArrowDownUp, Search, MoreHorizontal, ChevronLeft, ChevronRight, Snowflake, X, UserCheck } from "@/components/iconos"
 import { congelamiento } from "@/lib/domain/cuota"
 import { differenceInCalendarDays, parseISO, startOfMonth, subMonths, subYears } from "date-fns"
 import { Checkbox } from "@/components/ui/checkbox"

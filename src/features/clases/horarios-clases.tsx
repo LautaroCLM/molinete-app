@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
-import { Archive, ArchiveRestore, CalendarPlus, Pencil } from "lucide-react"
+import { Archive, ArchiveRestore, CalendarPlus, Pencil } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft } from "@/components/iconos"
 import { PageHeader } from "@/components/shared/page-header"
 import { SocioForm } from "@/features/socios/socio-form"
 import { exigirPermiso, getPlanes, getSocio } from "@/lib/data"

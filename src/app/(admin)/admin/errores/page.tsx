@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowLeft, Bug, Monitor, Server } from "lucide-react"
+import { ArrowLeft, Bug, Monitor, Server } from "@/components/iconos"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"
 import { listarErrores } from "@/lib/data/admin"
 import { hace, num } from "@/lib/format"

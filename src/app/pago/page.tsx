@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { CircleCheck, Clock, CircleX } from "lucide-react"
+import { CircleCheck, Clock, CircleX } from "@/components/iconos"
 import { LogoMarca } from "@/components/layout/logo"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { buscarPorReferencia } from "@/lib/mercadopago"

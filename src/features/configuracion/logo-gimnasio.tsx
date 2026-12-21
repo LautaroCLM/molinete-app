@@ -2,7 +2,7 @@
 
 import { useRef, useTransition } from "react"
 import { toast } from "sonner"
-import { ImageUp, Trash2 } from "lucide-react"
+import { ImageUp, Trash2 } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Panel } from "@/components/shared/page-header"
 import { GymAvatar } from "@/components/layout/gym-avatar"

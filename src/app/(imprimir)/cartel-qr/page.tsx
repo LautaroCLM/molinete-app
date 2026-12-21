@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft } from "@/components/iconos"
 import { redirect } from "next/navigation"
 import { LogoMarca } from "@/components/layout/logo"
 import { COLOR_RE } from "@/lib/color"

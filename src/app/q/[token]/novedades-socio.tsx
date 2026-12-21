@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, Megaphone } from "lucide-react"
+import { ChevronDown, Megaphone } from "@/components/iconos"
 import type { Novedad, ResultadoNovedades } from "@/lib/actions/qr"
 import { fechaCorta } from "@/lib/format"
 import { cn } from "@/lib/utils"

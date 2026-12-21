@@ -1,7 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { Download, Smartphone } from "lucide-react"
+import { Download, Smartphone } from "@/components/iconos"
 import { toast } from "sonner"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"

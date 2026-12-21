@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { format } from "date-fns"
 import { toast } from "sonner"
-import { Plus, Ruler, Trash2 } from "lucide-react"
+import { Plus, Ruler, Trash2 } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"

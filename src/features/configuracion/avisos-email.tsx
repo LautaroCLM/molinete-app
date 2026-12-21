@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import { toast } from "sonner"
-import { MailCheck, Send } from "lucide-react"
+import { MailCheck, Send } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Panel } from "@/components/shared/page-header"

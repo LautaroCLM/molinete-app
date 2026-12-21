@@ -1,7 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { Venus } from "lucide-react"
+import { Venus } from "@/components/iconos"
 import { cn } from "@/lib/utils"
 
 /** Figura del cuerpo elegida por el socio ("hombre" o "mujer"), guardada en el celular y compartida por todas las figuras. */

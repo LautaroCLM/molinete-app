@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useState } from "react"
 import { useTheme } from "next-themes"
-import { ArrowLeftRight, Check, LogOut, Menu, Moon, Sun } from "lucide-react"
+import { ArrowLeftRight, Check, LogOut, Menu, Moon, Sun } from "@/components/iconos"
+import { CreditoIconos } from "@/components/iconos/credito"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { COLOR_RE } from "@/lib/color"
 import { COOKIE_PALETA_SOCIO, PALETAS, type PaletaSocio } from "@/lib/preferencias"
@@ -147,6 +148,7 @@ export function MenuSocio({
                 <LogOut className="size-4" /> Cerrar sesión
               </button>
             )}
+            <CreditoIconos className={cn("px-1 text-center", !onCerrarSesion && "mt-auto")} />
           </div>
         </SheetContent>
       </Sheet>

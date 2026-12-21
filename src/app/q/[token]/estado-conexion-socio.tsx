@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { CircleAlert, CloudUpload, RotateCw, Trash2, WifiOff } from "lucide-react"
+import { CircleAlert, CloudUpload, RotateCw, Trash2, WifiOff } from "@/components/iconos"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { fechaHora } from "@/lib/format"

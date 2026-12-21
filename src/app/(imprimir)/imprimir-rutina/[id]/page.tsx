@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft } from "@/components/iconos"
 import { LogoMarca } from "@/components/layout/logo"
 import { getRutina, getSesion, getSocioIndice } from "@/lib/data"
 import { fecha } from "@/lib/format"

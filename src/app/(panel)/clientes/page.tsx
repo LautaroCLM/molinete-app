@@ -1,7 +1,7 @@
 import { AvisosCuotas } from "@/features/avisos/avisos-cuotas"
 import { aAviso } from "@/features/avisos/a-aviso"
 import Link from "next/link"
-import { FileSpreadsheet, HeartHandshake, UserPlus } from "lucide-react"
+import { FileSpreadsheet, HeartHandshake, UserPlus } from "@/components/iconos"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { SociosTabla, type FiltroTabla } from "@/features/socios/socios-tabla"

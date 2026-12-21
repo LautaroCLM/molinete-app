@@ -566,6 +566,31 @@
   from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
   to { opacity: 1; transform: none; filter: none; }
 }
+/* Íconos vivos: un gesto breve, propio de cada ícono (las pesas se levantan, el engranaje gira…).
+   Se disparan al pasar el mouse por el ítem del menú (.group) o al activar una pestaña del socio. */
+@keyframes icono-levantar {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-22%); }
+  60% { transform: translateY(-18%); }
+}
+@keyframes icono-sacudir {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-12deg); }
+  40% { transform: rotate(9deg); }
+  60% { transform: rotate(-5deg); }
+  80% { transform: rotate(3deg); }
+}
+@keyframes icono-crecer {
+  0% { transform: scaleY(1); }
+  35% { transform: scaleY(0.7); }
+  100% { transform: scaleY(1); }
+}
+@keyframes icono-latir {
+  0%, 100% { transform: none; }
+  25% { transform: scale(1.16); }
+  50% { transform: scale(1); }
+  70% { transform: scale(1.08); }
+}
 
 @layer utilities {
   .pestana-der { animation: pestana-der 260ms var(--ease-out) both; }
@@ -573,6 +598,18 @@
   /* La pastilla viaja entre pestañas con curva tipo iOS */
   .pastilla-pestana { transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1); }
   .icono-activo { animation: icono-pop 360ms var(--ease-out); }
+  /* data-anim en el ícono: ver "Íconos vivos" (keyframes) y src/components/layout/nav.ts */
+  .icono-activo > [data-anim="levantar"] { animation: icono-levantar 520ms var(--ease-out) 60ms; }
+  @media (hover: hover) {
+    .group:hover > [data-anim="pop"] { animation: icono-pop 360ms var(--ease-out); }
+    .group:hover > [data-anim="levantar"] { animation: icono-levantar 520ms var(--ease-out); }
+    .group:hover > [data-anim="sacudir"] { animation: icono-sacudir 520ms var(--ease-out); }
+    .group:hover > [data-anim="latir"] { animation: icono-latir 640ms var(--ease-out); }
+    .group:hover > [data-anim="crecer"] { transform-origin: 50% 85%; animation: icono-crecer 480ms var(--ease-out); }
+    /* El engranaje gira y vuelve con transición (si se cortara la animación, saltaría). */
+    .group > [data-anim="girar"] { transition: transform 500ms var(--ease-out); }
+    .group:hover > [data-anim="girar"] { transform: rotate(90deg); }
+  }
   .isla-entra { animation: isla-sube 460ms cubic-bezier(0.32, 0.72, 0, 1) both; }
   /* Entrada suave de un bloque */
   .enter { animation: enter-up 280ms var(--ease-out) both; }

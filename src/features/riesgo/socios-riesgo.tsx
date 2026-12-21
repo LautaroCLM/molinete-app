@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Check, HeartHandshake, MessageCircle } from "lucide-react"
+import { Check, HeartHandshake, MessageCircle } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { EmptyState, Panel } from "@/components/shared/page-header"
 import { EstadoBadge } from "@/components/shared/estado-badge"

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { format, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
-import { ArrowLeft, ChartColumn, ChevronDown, Lock, Medal } from "lucide-react"
+import { ArrowLeft, ChartColumn, ChevronDown, Lock, Medal } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import type { ProgresoMensual, ResultadoMiProgreso, ResultadoProgresoMensual } from "@/lib/actions/qr"

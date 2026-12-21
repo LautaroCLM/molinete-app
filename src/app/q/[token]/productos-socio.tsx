@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ArrowLeft, ChevronLeft, ChevronRight, Pointer, CircleAlert } from "lucide-react"
+import { ArrowLeft, ChevronLeft, ChevronRight, Pointer, CircleAlert } from "@/components/iconos"
 import { pesos } from "@/lib/format"
 import { CATEGORIAS_PRODUCTO, UBICACIONES_PRODUCTO } from "@/lib/labels"
 import { cn } from "@/lib/utils"

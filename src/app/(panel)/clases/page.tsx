@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { addDays, format, parseISO, subDays } from "date-fns"
 import { es } from "date-fns/locale"
-import { CalendarCog } from "lucide-react"
+import { CalendarCog } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/shared/page-header"
 import { ClasesDelDia } from "@/features/clases/clases-dia"

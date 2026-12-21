@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Check, MessageCircle } from "lucide-react"
+import { Check, MessageCircle } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { hace } from "@/lib/format"
 import { cn } from "@/lib/utils"

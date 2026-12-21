@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Bug, Building2, Plus } from "lucide-react"
+import { Bug, Building2, Plus } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header"

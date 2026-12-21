@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Lock } from "lucide-react"
+import { Lock } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "./page-header"
 

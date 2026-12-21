@@ -161,6 +161,13 @@ src/
   types/database.ts        Tipos generados desde la base
 ```
 
+## Íconos
+
+Los íconos son del Solar Icon Set (480 Design, licencia CC BY 4.0; el crédito está en Preferencias y en el menú del socio).
+No se cargan de una librería: `npm run iconos` genera `src/components/iconos/index.tsx` solo con los que usa la app.
+Para sumar uno, agregalo al `MAPA` de `scripts/generar-iconos.ts` (estilo `bold-duotone`; `linear` para flechas, cerrar y similares) y volvé a correr el script.
+El gesto al pasar el mouse por el menú se elige con `animacion` en `src/components/layout/nav.ts`.
+
 ## Publicación
 - **App:** https://molinete-pi.vercel.app (Vercel, región São Paulo). Se publica con `vercel deploy --prod`.
 - **Base:** proyecto `molinete` en Supabase (São Paulo). Las migraciones se aplican con `npx supabase db push --remote`.

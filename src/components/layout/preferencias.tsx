@@ -2,8 +2,9 @@
 
 import { useState } from "react"
 import { useTheme } from "next-themes"
-import { Check, ChevronDown, ChevronUp, RotateCcw, Volume2, VolumeX } from "lucide-react"
+import { Check, ChevronDown, ChevronUp, RotateCcw, Volume2, VolumeX } from "@/components/iconos"
 import { Switch } from "@/components/ui/switch"
+import { CreditoIconos } from "@/components/iconos/credito"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { COOKIE_PALETA, COOKIE_TAMANO, PALETAS, TAMANOS, escalaDe, paletaValida, tamanoValido, type Paleta, type Tamano } from "@/lib/preferencias"
@@ -114,6 +115,7 @@ export function PreferenciasDialog({ open, onOpenChange }: { open: boolean; onOp
             <Volume2 aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </div>
         </section>
+        <CreditoIconos className="border-t pt-3" />
       </DialogContent>
     </Dialog>
   )

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { isToday } from "date-fns"
-import { UserPlus, WifiOff } from "lucide-react"
+import { UserPlus, WifiOff } from "@/components/iconos"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { EstadoBadge } from "@/components/shared/estado-badge"
 import { Button } from "@/components/ui/button"

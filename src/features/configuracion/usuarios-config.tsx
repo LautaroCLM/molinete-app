@@ -1,7 +1,7 @@
 "use client"
 
 import { toast } from "sonner"
-import { MoreHorizontal } from "lucide-react"
+import { MoreHorizontal } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"

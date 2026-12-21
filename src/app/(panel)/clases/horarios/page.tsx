@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft } from "@/components/iconos"
 import { PageHeader } from "@/components/shared/page-header"
 import { HorariosClases } from "@/features/clases/horarios-clases"
 import { getHorariosClases, getSesion, getUsuarios } from "@/lib/data"

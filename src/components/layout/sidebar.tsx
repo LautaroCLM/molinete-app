@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronsLeft } from "lucide-react"
+import { ChevronsLeft } from "@/components/iconos"
 import { cn } from "@/lib/utils"
 import { useOrdenMenu } from "./orden-menu"
 import { GymAvatar } from "@/components/layout/gym-avatar"
@@ -53,7 +53,7 @@ export function SidebarNav({ onNavigate, compacto = false }: { onNavigate?: () =
               )}
             >
               {activo && <span aria-hidden className="bar-in absolute top-2 bottom-2 -left-3 w-1 rounded-r-full bg-brand" />}
-              <Icono className={cn("size-[1.15rem] shrink-0 opacity-70 group-hover:opacity-100", activo && "text-[var(--brand-from)] opacity-100")} />
+              <Icono data-anim={item.animacion ?? "pop"} className={cn("size-[1.15rem] shrink-0 opacity-70 group-hover:opacity-100", activo && "text-[var(--brand-from)] opacity-100")} />
               {!compacto && item.label}
             </Link>
           </ConTooltip>

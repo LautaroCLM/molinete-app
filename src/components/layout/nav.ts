@@ -9,28 +9,32 @@ import {
   ChartColumnBig,
   Settings,
   Megaphone,
-  type LucideIcon,
-} from "lucide-react"
+  type Icono,
+} from "@/components/iconos"
 import type { Permiso } from "@/lib/permissions"
+
+/** Gesto del ícono al pasar el mouse (globals.css, "Íconos vivos"). Por defecto, "pop". */
+export type AnimacionIcono = "pop" | "levantar" | "sacudir" | "latir" | "crecer" | "girar"
 
 export interface ItemNav {
   href: string
   label: string
-  icono: LucideIcon
+  icono: Icono
+  animacion?: AnimacionIcono
   permiso?: Permiso
 }
 
 export const NAV: ItemNav[] = [
   { href: "/", label: "Inicio", icono: LayoutDashboard, permiso: "inicio" },
   { href: "/clientes", label: "Socios", icono: Users, permiso: "socios.ver" },
-  { href: "/asistencias", label: "Asistencias", icono: CalendarCheck2, permiso: "asistencias.ver" },
-  { href: "/clases", label: "Clases", icono: CalendarClock, permiso: "clases.ver" },
+  { href: "/asistencias", label: "Asistencias", icono: CalendarCheck2, animacion: "latir", permiso: "asistencias.ver" },
+  { href: "/clases", label: "Clases", icono: CalendarClock, animacion: "sacudir", permiso: "clases.ver" },
   { href: "/caja", label: "Caja", icono: Wallet, permiso: "caja.ver" },
-  { href: "/inventario", label: "Inventario", icono: Package, permiso: "inventario.ver" },
-  { href: "/rutinas", label: "Rutinas", icono: Dumbbell, permiso: "rutinas.ver" },
-  { href: "/mensajes", label: "Mensajes", icono: Megaphone, permiso: "mensajes.ver" },
-  { href: "/reportes", label: "Reportes", icono: ChartColumnBig, permiso: "reportes.ver" },
-  { href: "/configuracion", label: "Configuración", icono: Settings, permiso: "configuracion.ver" },
+  { href: "/inventario", label: "Inventario", icono: Package, animacion: "levantar", permiso: "inventario.ver" },
+  { href: "/rutinas", label: "Rutinas", icono: Dumbbell, animacion: "levantar", permiso: "rutinas.ver" },
+  { href: "/mensajes", label: "Mensajes", icono: Megaphone, animacion: "sacudir", permiso: "mensajes.ver" },
+  { href: "/reportes", label: "Reportes", icono: ChartColumnBig, animacion: "crecer", permiso: "reportes.ver" },
+  { href: "/configuracion", label: "Configuración", icono: Settings, animacion: "girar", permiso: "configuracion.ver" },
 ]
 
 /** Identificador corto de un módulo (para guardar el orden en una cookie). */

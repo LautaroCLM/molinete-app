@@ -1,13 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { BellRing, CalendarClock, CreditCard, Dumbbell, DoorOpen, HeartHandshake, Repeat, Snowflake, UserPlus, Wallet, type LucideIcon } from "lucide-react"
+import { BellRing, CalendarClock, CreditCard, Dumbbell, DoorOpen, HeartHandshake, Repeat, Snowflake, UserPlus, Wallet, type Icono } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import type { CategoriaEvento, EventoSocio } from "@/lib/data"
 import { fechaLarga, hora } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const ICONOS: Record<EventoSocio["tipo"], { icono: LucideIcon; clase: string }> = {
+const ICONOS: Record<EventoSocio["tipo"], { icono: Icono; clase: string }> = {
   alta: { icono: UserPlus, clase: "bg-ok-soft text-ok" },
   pago: { icono: Wallet, clase: "bg-ok-soft text-ok" },
   cambio_plan: { icono: Repeat, clase: "bg-muted text-foreground" },

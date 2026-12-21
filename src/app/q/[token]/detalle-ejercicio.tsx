@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useRef, useState } from "react"
-import { ArrowLeft, Trophy } from "lucide-react"
+import { ArrowLeft, Trophy } from "@/components/iconos"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { CreditoIlustraciones } from "@/components/shared/credito-ilustraciones"
 import { ejercicioPorNombre, etiquetaEquipo, etiquetaMusculo, fotoEjercicio, musculosDeNombre, tieneIlustracion } from "@/lib/catalogo-ejercicios"

@@ -3,7 +3,7 @@
 import { useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Archive, ArchiveRestore, Copy, Pencil, Printer } from "lucide-react"
+import { Archive, ArchiveRestore, Copy, Pencil, Printer } from "@/components/iconos"
 import { Button } from "@/components/ui/button"
 import { archivarRutina, duplicarRutina } from "@/lib/actions"
 
